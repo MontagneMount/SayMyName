@@ -39,6 +39,8 @@ const emptyDay = () => ({
   retellScoreSum: 0,
   drills: 0, // 1.3.2 最小对立词对（辨音 + 发音）
   drillsOk: 0,
+  mistakes: 0, // 2.3.3 错题本：新记的错题次数 / 重练移出的题数
+  mistakesCleared: 0,
 });
 
 /** 把一个事件累加进当天的汇总（纯函数，重建和实时写共用） */
@@ -78,6 +80,12 @@ function applyEvent(daily, ev) {
     case 'pron.drill':
       d.drills++;
       if (ev.right) d.drillsOk++;
+      break;
+    case 'mistake.add':
+      d.mistakes++;
+      break;
+    case 'mistake.cleared':
+      d.mistakesCleared++;
       break;
     default:
       break;

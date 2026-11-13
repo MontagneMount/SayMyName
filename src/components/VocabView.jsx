@@ -8,6 +8,7 @@ import { wordDiff } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { QUIZ_TYPES, buildQuestion, pickType } from '../lib/quiz.js';
 import ChoiceCard from './quiz/ChoiceCard.jsx';
+import MistakesView from './MistakesView.jsx';
 
 const api = window.api;
 
@@ -258,9 +259,9 @@ export default function VocabView() {
     return () => { alive = false; };
   }, [qkey, pos, quizType]);
 
-  function onQuizPick(correct) {
+  function onQuizPick(correct, picked) {
     // 选择题：答对记 Good，答错记 Again
-    openAnswer(correct ? 'correct' : 'unknown', { quiz: true });
+    openAnswer(correct ? 'correct' : 'unknown', { quiz: true, picked: (picked && picked.label) || '' });
   }
 
   async function buildSession() {
@@ -307,6 +308,12 @@ export default function VocabView() {
     });
   }
 
+  /** 2.3.3 错题本 */
+  function logMistake(view, answer, d) {
+    if (!api.mistakesAdd || !cur) return;
+    api.mistakesAdd({ kind: 'word', target: cur.word, answer, zh: (d && d.zh) || '', source: { view } }).catch(() => {});
+  }
+
   async function openAnswer(reason, meta = {}) {
     setPhase('reveal');
     setResult(reason === 'correct' ? { ok: true, ...meta } : { ok: false, reason, ...meta });
@@ -319,9 +326,12 @@ export default function VocabView() {
     if (reason === 'unknown') {
       setStats((s) => ({ ...s, unknown: s.unknown + 1 }));
       api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
+      // 选择题选错才算错题；自己点「不认识」不算
+      if (meta.quiz) logMistake('quiz', meta.picked || '', d);
     } else if (reason === 'wrong') {
       setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
       api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
+      logMistake('vocab', input, d);
     } else {
       setStats((s) => ({ ...s, correct: s.correct + 1 }));
       api.vocabMark({ word: cur.word, correct: 1, seen: 1, ...extra }).catch(() => {});
@@ -607,6 +617,9 @@ export default function VocabView() {
           <button className={`seg-tab ${tab === 'library' ? 'active' : ''}`} onClick={() => setTab('library')}>
             生词库（{bankList.length}）
           </button>
+          <button className={`seg-tab mistakes-tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>
+            错题本
+          </button>
         </div>
         <div className="spell-head-right">
           <button
@@ -642,7 +655,9 @@ export default function VocabView() {
         </div>
       </div>
 
-      {tab === 'study' ? (
+      {tab === 'mistakes' ? (
+        <MistakesView voice={storeVoice()} rate={rate} />
+      ) : tab === 'study' ? (
         <>
           <div className="vocab-bar">
             <span className="ctrl-label">词源</span>

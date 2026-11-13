@@ -1551,3 +1551,30 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .ab-title { font-size: 13px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
 .ab-step { font-size: 12px; font-weight: 500; color: var(--accent); }
 .ab-modes { margin-left: auto; }
+/* 2.3.3 错题本 */
+.mistakes-page { padding: 4px 0 16px; }
+.mk-bar { flex-wrap: wrap; }
+.mk-stats { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+.mk-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mistake-item { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.mk-main { min-width: 0; flex: 1; }
+.mk-target { font-size: 15px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.mk-say { width: 22px; height: 22px; }
+.mk-zh { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.mk-answer { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+.mk-answer s { color: var(--red); margin-right: 8px; }
+.mk-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 12px; color: var(--ink-3); max-width: 46%; }
+.mk-tag { padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.mk-streak { color: var(--accent); }
+.mk-src { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-practice { max-width: 640px; margin: 24px auto; padding: 20px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 14px; }
+.mk-practice-head { display: flex; align-items: center; gap: 10px; }
+.mk-practice-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+.mk-practice-sub { font-size: 12.5px; color: var(--ink-2); margin-right: auto; }
+.mk-practice-body { display: flex; align-items: center; gap: 12px; }
+.mk-feedback { font-size: 13px; font-weight: 600; }
+.mk-feedback.ok { color: var(--accent); }
+.mk-feedback.bad { color: var(--red); }
+.mk-answer-line { font-weight: 400; color: var(--ink); margin-top: 4px; }
+.mk-practice-actions { display: flex; justify-content: flex-end; }
+.mk-finished { align-items: center; text-align: center; }
