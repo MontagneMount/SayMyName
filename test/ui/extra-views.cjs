@@ -374,4 +374,40 @@ module.exports = [
     expect: `!document.querySelector('.ai-banner') && document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
     after: `(async () => { ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
+  // 2.2.1 语音模式：打开语音模式 → 按住麦克风 1 秒（假麦克风）→ 识别（自检用预设文字）→ AI 流式回复并分句配音播放
+  {
+    name: 'ai-chat-voice',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
+        ${clickText('.tab', 'AI 练习')};
+        for (let i = 0; i < 40 && !document.querySelector('.chat-role[data-role="barista"]'); i++) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.chat-role[data-role="barista"]').click();
+        await new Promise((r) => setTimeout(r, 200));
+        document.querySelector('.chat-voice-toggle').click();
+        for (let i = 0; i < 40 && !document.querySelector('.chat-mic'); i++) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 500));
+        const mic = document.querySelector('.chat-mic');
+        mic.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 1200));
+        window.__voiceRec = document.querySelector('.chat-voice-bar').dataset.phase;
+        mic.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        for (let i = 0; i < 150 && !document.querySelector('.chat-latency')?.textContent.includes('开口'); i++) await new Promise((r) => setTimeout(r, 100));
+      })()`;
+    },
+    wait: 300,
+    check: [
+      '.chat-voice-toggle.on',
+      '.chat-mic-label',
+      '.chat-voice-phase',
+      '.chat-latency',
+      '.chat-msg.me .chat-bubble',
+      '.chat-msg.ai .chat-bubble',
+    ],
+    expect: `window.__voiceRec === 'recording' && document.querySelectorAll('.chat-msg.me').length === 1 && /iced latte/.test(document.querySelector('.chat-msg.me').textContent) && document.querySelectorAll('.chat-msg.ai').length === 2 && /开口/.test(document.querySelector('.chat-latency').textContent)`,
+    after: `(async () => { document.querySelector('.chat-voice-toggle').click(); ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
+  },
 ];
