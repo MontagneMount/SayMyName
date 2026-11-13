@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('api', {
   smoke: !!process.env.SMOKE_SCRIPT,
   setTitleBar: (p) => invoke('window:titlebar', p),
   winMin: () => invoke('window:minimize'),
+  setZoom: (pct) => invoke('window:zoom', pct),
   winToggleMax: () => invoke('window:toggleMax'),
   winClose: () => invoke('window:close'),
   mediaUrl,
