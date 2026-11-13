@@ -11,6 +11,7 @@ const correctIpc = require('./correct');
 const chatIpc = require('./chat');
 const examIpc = require('./exam');
 const retellIpc = require('./retell');
+const pronIpc = require('./pron');
 
 /** 返回各模块对外暴露的函数（比如 srs.applyReview 给 vocab:mark 复用） */
 function registerModules(ipcMain, ctx) {
@@ -28,6 +29,7 @@ function registerModules(ipcMain, ctx) {
   chatIpc.register(ipcMain, aiCtx);
   examIpc.register(ipcMain, aiCtx);
   retellIpc.register(ipcMain, aiCtx);
+  pronIpc.register(ipcMain, aiCtx);
   return { srs };
 }
 

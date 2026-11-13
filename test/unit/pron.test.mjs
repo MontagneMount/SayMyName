@@ -215,3 +215,21 @@ test('scorer：从模型输出到界面结构，带 IPA；空白 id 取自词表
   assert.equal(rr.ms, 12);
   assert.equal(rr.model, 'm');
 });
+
+const { comparePair } = require('../../electron/lib/pron/scorer.js');
+
+test('comparePair：同一段录音分别按目标词和对立词对齐，判断更像哪个', () => {
+  const vocab = { ...VOCAB, e: 16, ɪ: 17, ɡ: 35, eɪ: 44, ə: 7, ɛ: 14, ʃ: 38, p: 18, iː: 30, ɪŋ: 60 };
+  // 读的是 "Say sink again"（s ɛ ɪ s ɪ ŋ k ə ɡ ɛ n），目标 think、对立词 sink → other
+  const frames = ['_', 's', 'eɪ', '_', 's', 's', 'ɪ', 'ŋ', 'k', '_', 'ə', 'ɡ', 'ɛ', 'n', '_'];
+  const T = frames.length;
+  const logits = new Float32Array(T * V);
+  frames.forEach((tok, t) => (logits[t * V + (tok === '_' ? 0 : vocab[tok])] = 8));
+  const out = { logits, T, V, vocab };
+  const r = comparePair(out, { word: 'think', other: 'sink' });
+  assert.equal(r.verdict, 'other', JSON.stringify(r));
+  assert.ok(r.other > r.target);
+  assert.equal(r.phones[0].ipa, 'θ');
+  const r2 = comparePair(out, { word: 'sink', other: 'think' });
+  assert.equal(r2.verdict, 'ok');
+});

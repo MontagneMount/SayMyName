@@ -43,4 +43,25 @@ async function scoreRecording(wavPath, text, { phonemeLogits, ...opts }) {
   return { ...scoreFromLogits(out, text), ms: out.ms, model: out.model };
 }
 
-module.exports = { scoreFromLogits, scoreRecording };
+/**
+ * 最小对立词对的发音题（规划 1.3.2 + 2.1.1）：同一段录音分别按「目标词」和「对立词」的载体句做强制对齐，
+ * 比较这个词的音素得分。目标词明显更像 → ok；对立词明显更像 → other；差不多 → unclear。
+ */
+function comparePair(out, { word, other, carrier = (w) => `Say ${w} again.`, margin = 5 }) {
+  const a = scoreFromLogits(out, carrier(word));
+  const b = scoreFromLogits(out, carrier(other));
+  const pick = (r, w) => {
+    if (!r.ok) return null;
+    const x = r.words.find((v) => v.word.toLowerCase().replace(/[^a-z']/g, '') === w.toLowerCase());
+    return x ? x.score : null;
+  };
+  const sa = pick(a, word);
+  const sb = pick(b, other);
+  let verdict = 'unclear';
+  if (sa != null && sb != null)
+    verdict = sa - sb >= margin ? 'ok' : sb - sa >= margin ? 'other' : sa >= 70 ? 'ok' : 'unclear';
+  const target = a.ok ? a.words.find((v) => v.word.toLowerCase().replace(/[^a-z']/g, '') === word.toLowerCase()) : null;
+  return { target: sa, other: sb, verdict, phones: target ? target.phones : [] };
+}
+
+module.exports = { scoreFromLogits, scoreRecording, comparePair };

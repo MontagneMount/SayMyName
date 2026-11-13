@@ -595,18 +595,30 @@ module.exports = [
   {
     // 1.3.2：发音题（假麦克风 + 预设识别结果，识别不出目标词时提示再读）
     name: 'pron-speak',
-    go: `(async () => {
+    go: async () => {
+      // 发音题打开音素评分：主进程给一段「读成了 th」的假 logits，不下载模型
+      global.__smokePairLogits = () => {
+        const vocab = { '<pad>': 0, s: 5, 'eɪ': 44, 'θ': 52, 'ɪ': 17, 'ŋ': 42, 'k': 11, 'ə': 7, 'ɡ': 35, 'ɛ': 14, n: 4, 'iː': 30, 'æ': 36, t: 6, 'ð': 22, f: 23, 'ʌ': 33, 'ɹ': 27, l: 8, 'ɔ': 40, z: 21, w: 32, v: 25, 'ʃ': 38, m: 13, d: 12, p: 18, b: 26, 'oʊ': 49, 'aɪ': 37, 'aʊ': 53, 'uː': 46, 'ʊ': 29, h: 39, j: 24, 'tʃ': 66, 'dʒ': 60, 'ʒ': 65, 'ɑː': 41, 'ɜː': 63, 'ɚ': 43, 'ɔɪ': 100 };
+        const frames = ['_', 's', 'eɪ', '_', 'θ', 'ɪ', 'ŋ', '_', 'ə', 'ɡ', 'ɛ', 'n', '_'].flatMap((f) => [f, f, f]);
+        const V = 101;
+        const logits = new Float32Array(frames.length * V);
+        frames.forEach((tok, t) => (logits[t * V + (tok === '_' ? 0 : vocab[tok])] = 8));
+        return { logits, T: frames.length, V, vocab };
+      };
+      return `(async () => {
+      await window.api.setSettings({ phonemeScoring: true });
       ${clickText('.mp-modes .mode-btn', '发音')};
       await new Promise((r) => setTimeout(r, 200));
       document.querySelector('.mp-rec').click();
       await new Promise((r) => setTimeout(r, 1200));
       document.querySelector('.mp-rec').click();
       for (let i = 0; i < 80 && !document.querySelector('.mp-q[data-mode="speak"] .mp-result'); i++) await new Promise((r) => setTimeout(r, 100));
-    })()`,
+    })()`;
+    },
     wait: 300,
-    check: ['.mp-prompt', '.mp-carrier', '.mp-target', '.mp-zh-line', '.mp-rec', '.mp-result', '.mp-heard', '.mp-note'],
-    expect: `/Say .+ again/.test(document.querySelector('.mp-carrier').textContent) && /latte/.test(document.querySelector('.mp-heard').textContent) && document.querySelector('.mp-result').classList.contains('bad')`,
-    after: `(async () => { ${clickText('.mp-modes .mode-btn', '辨音')}; ${clickText('.tab', '学习跟读')}; })()`,
+    check: ['.mp-prompt', '.mp-carrier', '.mp-target', '.mp-zh-line', '.mp-rec', '.mp-result', '.mp-heard', '.mp-gop', '.mp-note'],
+    expect: `/Say .+ again/.test(document.querySelector('.mp-carrier').textContent) && /latte/.test(document.querySelector('.mp-heard').textContent) && !!document.querySelector('.mp-gop') && document.querySelectorAll('.mp-gop .ph').length >= 2`,
+    after: `(async () => { await window.api.setSettings({ phonemeScoring: false }); ${clickText('.mp-modes .mode-btn', '辨音')}; ${clickText('.tab', '学习跟读')}; })()`,
   },
   {
     // 2.1.6：自由复述（切到 10 句的示例素材，假麦克风 + 预设识别结果 + 假 AI）
