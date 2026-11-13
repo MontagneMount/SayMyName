@@ -57,7 +57,25 @@ export const useStore = create((set, get) => ({
       ready: true,
       currentIdx: 0,
     });
+    // 2.5.4 上次没做完的后台任务重新排队（等监听装好再恢复，做完的结果才能送到界面）
+    setTimeout(() => {
+      if (api.queueRestore)
+        api
+          .queueRestore()
+          .then((n) => n && get().notify(translate(get().settings && get().settings.uiLang === 'en' ? enDict : null, '已恢复 {n} 个上次没做完的后台任务', { n }), 'info'))
+          .catch(() => {});
+    }, 0);
     api.onProgress((p) => {
+      // 2.5.4 重启后恢复的任务做完了：新导入的素材加进列表并补翻译配音；翻译 / 配音任务刷新这篇素材
+      if (p.type === 'queue-restored') {
+        const d = p.doc;
+        if (d && d.id) {
+          const isNew = !get().docs.some((x) => x.id === d.id);
+          set((st) => ({ docs: replaceDocIn(st.docs, d), doc: st.activeId === d.id ? d : st.doc }));
+          if (isNew && ['file', 'url', 'web', 'rss'].includes(p.kind)) get().enrichDoc(d.id).catch(() => {});
+        }
+        return;
+      }
       if (p.scope === 'import' && p.taskId) {
         set((st) => ({
           tasks: st.tasks.map((t) => (t.id === p.taskId

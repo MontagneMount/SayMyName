@@ -1384,4 +1384,84 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 2.5.4 暂停 / 继续：配音并发调成 1，两篇素材同时配音，第二个（排队中）暂停 → 面板显示「已暂停」和「继续」（截图）；
+  // 继续后两个都做完；并发改回 2
+  {
+    name: 'queue-pause',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      ${clickText('.tab', '学习跟读')};
+      await window.api.queueLimit('tts', 1);
+      const stamp = String(Date.now() % 100000);
+      const mk = (n) => Array.from({ length: 8 }, (_, i) => 'Pause test ' + n + ' run ' + stamp + ' sentence ' + (i + 1) + ' is right here.').join(' ');
+      const d1 = await window.api.importText({ text: mk('one'), title: 'Pause test one' });
+      const d2 = await window.api.importText({ text: mk('two'), title: 'Pause test two' });
+      window.__qpIds = [d1.id, d2.id];
+      window.__qpP = [window.api.ttsDoc(d1.id, true, true).then(() => 'done', (e) => e.message), window.api.ttsDoc(d2.id, true, true).then(() => 'done', (e) => e.message)];
+      let j2 = null;
+      for (let i = 0; i < 40 && !j2; i++) {
+        await sleep(25);
+        j2 = (await window.api.queueList()).jobs.find((j) => j.kind === 'tts' && j.meta && j.meta.docId === d2.id && j.state === 'queued');
+      }
+      window.__qpJob = j2 && j2.id;
+      if (j2) await window.api.queuePause(j2.id);
+      await sleep(300);
+      window.__qpState = ((await window.api.queueList()).jobs.find((j) => j.id === window.__qpJob) || {}).state;
+    })()`,
+    wait: 200,
+    check: ['.queue-panel', '.queue-state'],
+    expect: `window.__qpState === 'paused' && !!document.querySelector('.queue-item.paused .queue-resume')`,
+    after: `(async () => {
+      if (window.__qpJob) await window.api.queueResume(window.__qpJob);
+      const r = await Promise.all(window.__qpP || []);
+      await window.api.queueLimit('tts', 2);
+      for (const id of window.__qpIds || []) await window.api.removeDoc(id).catch(() => {});
+      await window.api.queueClear();
+      if (r.some((x) => x !== 'done')) throw new Error('继续后没有做完：' + r.join(','));
+      delete window.__qpIds; delete window.__qpP; delete window.__qpJob; delete window.__qpState;
+    })()`,
+  },
+  // 2.5.4 重启恢复：往数据目录写一份 queue.json（一个网页导入任务，模拟上次没做完），让程序按启动流程恢复；
+  // 任务重新入队并做完，新素材出现在列表里
+  {
+    name: 'queue-restore',
+    go: async () => {
+      const http = require('http');
+      const path = require('path');
+      const { DIRS } = require('../../electron/lib/paths');
+      const { saveQueue } = require('../../electron/lib/queueStore');
+      const para = '<p>' + 'The old lighthouse keeper climbed the stairs every evening and lit the great lamp for the ships at sea. '.repeat(3) + '</p>';
+      const port = await new Promise((resolve) => {
+        const srv = http.createServer((req, res) => {
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+          res.end('<html><head><title>The Lighthouse Keeper</title></head><body><article><h1>The Lighthouse Keeper</h1>' + para + para + '</article></body></html>');
+        });
+        srv.listen(0, '127.0.0.1', () => resolve(srv.address().port));
+        srv.unref();
+      });
+      saveQueue(path.join(DIRS().base, 'queue.json'), [{ type: 'web', args: { url: 'http://127.0.0.1:' + port + '/lh' }, title: 'restore test' }]);
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const S = window.__msStore;
+        window.__qrN = await window.api.queueRestore({ force: true });
+        let d = null;
+        for (let i = 0; i < 80 && !d; i++) {
+          await sleep(100);
+          d = S.getState().docs.find((x) => x.title === 'The Lighthouse Keeper');
+        }
+        window.__qrId = d && d.id;
+      })()`;
+    },
+    wait: 300,
+    check: [],
+    expect: `window.__qrN === 1 && !!window.__qrId`,
+    after: `(async () => {
+      const S = window.__msStore;
+      await new Promise((r) => setTimeout(r, 1500));
+      if (window.__qrId) S.getState().removeDoc(window.__qrId);
+      await window.api.queueClear();
+      delete window.__qrN; delete window.__qrId;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];
