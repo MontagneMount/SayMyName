@@ -7,7 +7,7 @@ const LEVELS = ['A2', 'B1', 'B2', 'C1'];
 let seq = 0;
 
 /** 对话陪练（规划 2.2.1 第一版：文字对话）。选角色 → 打字对话（流式回复）→ 结束后保存为素材、给我的发言纠错 */
-export default function ChatPanel({ onNoLlm }) {
+export default function ChatPanel({ onNoLlm, onLlmOk }) {
   const notify = useStore((s) => s.notify);
   const importText = useStore((s) => s.importText);
   const [roles, setRoles] = useState([]);
@@ -53,6 +53,7 @@ export default function ChatPanel({ onNoLlm }) {
       });
       if (reqRef.current !== reqId) return;
       setHistory((h) => [...h, { role: 'assistant', content: out.text }]);
+      if (onLlmOk) onLlmOk();
     } catch (e) {
       if (reqRef.current !== reqId) return;
       const err = parseAiError(e);

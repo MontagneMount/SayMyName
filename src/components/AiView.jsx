@@ -21,10 +21,15 @@ export default function AiView() {
   const reqRef = useRef(null);
   const [tab, setTab] = useState('chat'); // chat | correct
 
+  useEffect(() => () => reqRef.current && window.api.aiCancel(reqRef.current), []);
+  // 每次切换面板都重新检查一次（用户可能刚在设置里加了模型）
   useEffect(() => {
-    window.api.aiReady('explain').then(setReady, () => setReady({ ready: false }));
-    return () => reqRef.current && window.api.aiCancel(reqRef.current);
-  }, []);
+    window.api.aiReady(tab === 'chat' ? 'chat' : 'explain').then(setReady, () => setReady({ ready: false }));
+  }, [tab]);
+  const llmOk = () => {
+    setReady({ ready: true });
+    setState((st) => (st === 'nollm' ? 'idle' : st));
+  };
 
   async function run(refresh = false) {
     if (!text.trim()) {
@@ -40,6 +45,7 @@ export default function AiView() {
       if (reqRef.current !== reqId) return;
       setResult(r);
       setState('done');
+      setReady({ ready: true });
     } catch (e) {
       if (reqRef.current !== reqId) return;
       const err = parseAiError(e);
@@ -107,7 +113,7 @@ export default function AiView() {
 
       {/* 两个面板都保持挂载，切换不丢对话 */}
       <div className={tab === 'chat' ? '' : 'view-hidden'}>
-        <ChatPanel onNoLlm={(msg) => setError(msg) || setState('nollm')} />
+        <ChatPanel onNoLlm={(msg) => setError(msg) || setState('nollm')} onLlmOk={llmOk} />
       </div>
 
       <div className={tab === 'correct' ? '' : 'view-hidden'}>

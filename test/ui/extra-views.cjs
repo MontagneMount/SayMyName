@@ -43,12 +43,19 @@ function startFakeAi() {
         if (!j.stream) {
           // 2.2.3 纠错：非流式 JSON
           res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(CORRECT_REPLY) } }], usage: { prompt_tokens: 120, completion_tokens: 80 } }));
+          res.end(
+            JSON.stringify({
+              choices: [{ message: { content: JSON.stringify(CORRECT_REPLY) } }],
+              usage: { prompt_tokens: 120, completion_tokens: 80 },
+            }),
+          );
           return;
         }
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         const sys = (j.messages && j.messages[0] && j.messages[0].content) || '';
-        const reply = /practise speaking/.test(sys) ? 'Sure! One iced latte coming up. Would you like it large or medium?' : EXPLAIN_MD;
+        const reply = /practise speaking/.test(sys)
+          ? 'Sure! One iced latte coming up. Would you like it large or medium?'
+          : EXPLAIN_MD;
         for (const piece of reply.match(/[\s\S]{1,12}/g)) {
           res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: piece } }] }) + '\n\n');
           await new Promise((r) => setTimeout(r, 15));
@@ -112,7 +119,20 @@ module.exports = [
     name: 'stats',
     go: `(async () => { ${clickText('.tab', '学习统计')}; for (let i = 0; i < 40 && !document.querySelector('.stat-card'); i++) await new Promise((r) => setTimeout(r, 100)); })()`,
     wait: 800,
-    check: ['.stats-head h2', '.stat-label', '.stat-value', '.stat-sub', '.lc-tick', '.srs-legend', '.stats-foot', '.mode-btn.on', '.streak-today', '.streak-current', '.hm-legend', '.streak-rule'],
+    check: [
+      '.stats-head h2',
+      '.stat-label',
+      '.stat-value',
+      '.stat-sub',
+      '.lc-tick',
+      '.srs-legend',
+      '.stats-foot',
+      '.mode-btn.on',
+      '.streak-today',
+      '.streak-current',
+      '.hm-legend',
+      '.streak-rule',
+    ],
     // 2.4.2：近一年热力图 ≥ 358 格；老录音那几天是浅色格；今天没达标显示“今天还差”
     expect: `document.querySelectorAll('.stat-card').length === 4 && !!document.querySelector('.stats-wrap .line-chart') && !!document.querySelector('.srs-bar') && /跟读 3 次/.test(document.querySelector('.stats-foot').textContent) && document.querySelectorAll('.hm-cell').length >= 358 && document.querySelectorAll('.hm-cell.hm-l1').length >= 3 && /今天/.test(document.querySelector('.streak-today').textContent)`,
     after: `${clickText('.tab', '学习跟读')}`,
@@ -149,7 +169,18 @@ module.exports = [
       for (let i = 0; i < 40 && document.querySelectorAll('.library-done').length <= window.__libBefore; i++) await new Promise((r) => setTimeout(r, 100));
     })()`,
     wait: 600,
-    check: ['.stats-head h2', '.library-title', '.library-preview', '.library-preview-zh', '.library-meta', '.level-badge', '.library-topic', '.library-foot', '.library-done', '.library-card .btn.primary'],
+    check: [
+      '.stats-head h2',
+      '.library-title',
+      '.library-preview',
+      '.library-preview-zh',
+      '.library-meta',
+      '.level-badge',
+      '.library-topic',
+      '.library-foot',
+      '.library-done',
+      '.library-card .btn.primary',
+    ],
     expect: `['A2', 'B1', 'B2'].every((l) => document.querySelectorAll('.library-card[data-level="' + l + '"]').length >= 3) && document.querySelectorAll('.library-pack').length === 3 && document.querySelectorAll('.library-done').length > window.__libBefore`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
@@ -168,7 +199,16 @@ module.exports = [
       document.querySelector('.ai-models').scrollIntoView({ block: 'start' });
     })()`,
     wait: 600,
-    check: ['.ai-models h3', '.ai-row-name', '.ai-row-sub', '.ai-key.ok', '.ai-key.missing', '.ai-sub-title', '.ai-usage', '.ai-del'],
+    check: [
+      '.ai-models h3',
+      '.ai-row-name',
+      '.ai-row-sub',
+      '.ai-key.ok',
+      '.ai-key.missing',
+      '.ai-sub-title',
+      '.ai-usage',
+      '.ai-del',
+    ],
     expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
   },
@@ -200,7 +240,17 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.explain-title', '.explain-sentence', '.explain-zh', '.md h4', '.md li', '.md strong', '.md p', '.explain-meta', '.explain-foot .btn'],
+    check: [
+      '.explain-title',
+      '.explain-sentence',
+      '.explain-zh',
+      '.md h4',
+      '.md li',
+      '.md strong',
+      '.md p',
+      '.explain-meta',
+      '.explain-foot .btn',
+    ],
     expect: `window.__ex.first === 'done' && /刚刚生成/.test(window.__ex.firstMeta) && /来自缓存/.test(window.__ex.secondMeta) && document.querySelectorAll('.explain-md h4').length === 4 && document.querySelectorAll('.explain-md li').length === 5`,
     after: `(async () => { document.querySelector('.explain-head .iconb').click(); const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
   },
@@ -241,7 +291,27 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.stats-head h2', '.corr-title', '.corr-input', '.corr-hint', '.corr-count', '.corr-overall', '.corr-diff span', '.corr-del', '.corr-ins', '.corr-label', '.corr-type', '.corr-type.t-chinglish', '.corr-from', '.corr-to', '.corr-reason', '.corr-alt-text', '.corr-alt-note', '.corr-foot', '.mode-btn.on'],
+    check: [
+      '.stats-head h2',
+      '.corr-title',
+      '.corr-input',
+      '.corr-hint',
+      '.corr-count',
+      '.corr-overall',
+      '.corr-diff span',
+      '.corr-del',
+      '.corr-ins',
+      '.corr-label',
+      '.corr-type',
+      '.corr-type.t-chinglish',
+      '.corr-from',
+      '.corr-to',
+      '.corr-reason',
+      '.corr-alt-text',
+      '.corr-alt-note',
+      '.corr-foot',
+      '.mode-btn.on',
+    ],
     expect: `document.querySelectorAll('.corr-edits li').length === 2 && document.querySelector('.corr-del').textContent.trim() === 'go' && document.querySelector('.corr-ins').textContent.trim() === 'went' && /改了 2 处/.test(document.querySelector('.corr-count').textContent) && !!document.querySelector('.corr-add')`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
@@ -253,7 +323,17 @@ module.exports = [
       for (let i = 0; i < 40 && document.querySelectorAll('.chat-role').length < 6; i++) await new Promise((r) => setTimeout(r, 100));
     })()`,
     wait: 300,
-    check: ['.corr-title', '.chat-pick-hint', '.chat-role-name', '.chat-role-en', '.chat-role-scene', '.level-badge', '.corr-label', '.ai-tabs .mode-btn.on', '.ai-tabs .mode-btn:not(.on)'],
+    check: [
+      '.corr-title',
+      '.chat-pick-hint',
+      '.chat-role-name',
+      '.chat-role-en',
+      '.chat-role-scene',
+      '.level-badge',
+      '.corr-label',
+      '.ai-tabs .mode-btn.on',
+      '.ai-tabs .mode-btn:not(.on)',
+    ],
     expect: `document.querySelectorAll('.chat-role').length === 6 && !!document.querySelector('.chat-role[data-role="barista"]')`,
   },
   // 2.2.1 对话陪练：选咖啡店店员 → 开场白 → 发一句 → 流式回复 → 纠错我的发言
@@ -281,8 +361,17 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.chat-head .corr-title', '.chat-head-sub', '.chat-msg.ai .chat-bubble', '.chat-msg.me .chat-bubble', '.chat-head-actions .btn', '.chat-input', '.chat-report .corr-label', '.chat-report .corr-ins'],
-    expect: `document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
+    check: [
+      '.chat-head .corr-title',
+      '.chat-head-sub',
+      '.chat-msg.ai .chat-bubble',
+      '.chat-msg.me .chat-bubble',
+      '.chat-head-actions .btn',
+      '.chat-input',
+      '.chat-report .corr-label',
+      '.chat-report .corr-ins',
+    ],
+    expect: `!document.querySelector('.ai-banner') && document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
     after: `(async () => { ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
 ];
