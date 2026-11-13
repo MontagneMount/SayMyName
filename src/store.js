@@ -1,3 +1,4 @@
+import BRAND from './brand.js';
 import { create } from 'zustand';
 import * as player from './lib/player.js';
 
@@ -123,6 +124,18 @@ export const useStore = create((set, get) => ({
         const name = String(p).split(/[\\/]/).pop() || '素材';
         set((st) => ({ tasks: [{ id: taskId, title: name, kind: 'file', percent: 15, phase: '读取素材…' }, ...st.tasks] }));
         try {
+          if (String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
+            // 1.1.6 素材包：一个包里可能有多篇，配音和译文通常已经带着
+            const r = await api.packImport(p);
+            set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId) }));
+            for (const d of r.docs) {
+              const needs = d.segments.some((s) => !s.zh) || (!d.playbackPath && d.segments.some((s) => !s.ttsFile));
+              const ready = needs ? (await get().enrichDoc(d.id).catch(() => null)) || d : d;
+              set((st) => ({ docs: replaceDocIn(st.docs, ready) }));
+              added.push(ready);
+            }
+            continue;
+          }
           const doc = await api.importFile(p);
           set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
           const ready = (await get().enrichDoc(doc.id).catch(() => null)) || doc;

@@ -17,6 +17,16 @@ export default function Sidebar() {
   const importText = useStore((s) => s.importText);
   const renameDoc = useStore((s) => s.renameDoc);
   const togglePinDoc = useStore((s) => s.togglePinDoc);
+  const notify = useStore((s) => s.notify);
+  /** 1.1.6：导出为素材包（带每句配音；withMedia 时连原声一起放进去） */
+  const exportPack = async (id, withMedia) => {
+    try {
+      const r = await window.api.packExport({ docIds: [id], withAudio: true, withMedia });
+      if (r) notify(`已导出素材包（${(r.bytes / 1048576).toFixed(1)} MB，含 ${r.audio} 句配音）：${r.file}`);
+    } catch (e) {
+      notify(e.message || '导出失败', 'error');
+    }
+  };
   const settings = useStore((s) => s.settings);
   const busy = useStore((s) => s.busy);
   const tasks = useStore((s) => s.tasks);
@@ -185,6 +195,10 @@ export default function Sidebar() {
             <div className="lib-menu" style={{ left: ctx.x, top: ctx.y }}>
               <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>改名</button>
               <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? '取消置顶' : '置顶'}</button>
+              <button onClick={() => { setCtx(null); exportPack(d.id, false); }}>导出为素材包</button>
+              {d.playbackPath ? (
+                <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>导出为素材包（含原声）</button>
+              ) : null}
               <button className="danger" onClick={() => { setCtx(null); setConfirmDel({ id: d.id, title: d.title }); }}>删除</button>
             </div>
           </>

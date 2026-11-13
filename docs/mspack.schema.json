@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mspack-manifest-v1",
+  "title": "mspack manifest v1",
+  "type": "object",
+  "required": ["format", "version", "id", "title", "docs"],
+  "properties": {
+    "format": { "const": "mspack" },
+    "version": { "type": "integer", "minimum": 1 },
+    "kind": { "enum": ["docs", "wordlist"], "default": "docs" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "title": { "type": "string", "minLength": 1 },
+    "author": { "type": "string" },
+    "license": { "type": "string" },
+    "source": { "type": "string" },
+    "level": { "type": "string" },
+    "description": { "type": "string" },
+    "createdAt": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "app": { "type": "object", "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+    "docs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["id", "file"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+          "file": { "type": "string", "pattern": "^docs/[A-Za-z0-9_-]{1,64}\\.json$" },
+          "title": { "type": "string" },
+          "level": { "type": "string" },
+          "segments": { "type": "integer" },
+          "hasAudio": { "type": "boolean" },
+          "hasMedia": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

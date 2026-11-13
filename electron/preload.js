@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const invoke = (ch, arg) => ipcRenderer.invoke(ch, arg);
 
@@ -24,6 +24,18 @@ contextBridge.exposeInMainWorld('api', {
 
   pickFiles: () => invoke('import:pickFiles'),
   importFile: (p) => invoke('import:file', p),
+  packImport: (p) => invoke('pack:import', p),
+  packExport: (payload) => invoke('pack:export', payload),
+  packExt: () => invoke('pack:ext'),
+  packPending: () => invoke('pack:pending'),
+  /** 拖进窗口的文件拿真实路径（Electron 32+ 不再有 File.path） */
+  pathForFile: (f) => {
+    try {
+      return webUtils.getPathForFile(f);
+    } catch (_) {
+      return '';
+    }
+  },
   importText: (payload) => invoke('import:text', payload),
   importUrl: (u, taskId) => invoke('import:url', u, taskId),
 
@@ -101,6 +113,12 @@ contextBridge.exposeInMainWorld('api', {
     const handler = (e, d) => cb(d);
     ipcRenderer.on('vocab-export-progress', handler);
     return () => ipcRenderer.removeListener('vocab-export-progress', handler);
+  },
+  /** 双击 .mspack 打开 / 已经开着时再次双击：主进程把文件路径发过来 */
+  onOpenFiles: (cb) => {
+    const handler = (e, d) => cb(d);
+    ipcRenderer.on('open-files', handler);
+    return () => ipcRenderer.removeListener('open-files', handler);
   },
   onProgress: (cb) => {
     const handler = (e, d) => cb(d);

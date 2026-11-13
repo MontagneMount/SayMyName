@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
+    "fflate": "^0.8.3",
     "ffmpeg-static": "^5.3.0",
     "mammoth": "^1.13.0",
     "msedge-tts": "^2.1.1",
@@ -123,6 +124,15 @@
       "en-US",
       "zh-CN",
       "zh-TW"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "mspack",
+        "name": "素材包",
+        "description": "英语跟读素材包",
+        "icon": "resources/icon.ico",
+        "role": "Viewer"
+      }
     ]
   },
   "allowScripts": {

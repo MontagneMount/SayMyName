@@ -20,6 +20,7 @@ const { registerModules } = require('./ipc');
 const { parseWordList } = require('./lib/wordimport');
 const { createHistory, migrateStore, reconcileSegments, lastRecOf } = require('./lib/history');
 const { createActivity, backfill } = require('./lib/activity');
+const packs = require('./lib/packs');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -165,6 +166,7 @@ function createWindow() {
     });
     win.webContents.on('did-finish-load', async () => {
       console.log('SMOKE_OK: renderer loaded');
+      if (process.env.SMOKE_OPEN) pendingOpen = pendingOpen.concat([process.env.SMOKE_OPEN]);
       if (process.env.SMOKE_JS) {
         try {
           const r = await win.webContents.executeJavaScript(process.env.SMOKE_JS);
@@ -310,6 +312,28 @@ function listAsrModels() {
 
 function progress(scope, p) {
   send('progress', { scope, ...p });
+}
+
+// 1.1.6：双击素材包打开。命令行里带的素材包路径先记下，窗口加载好再交给渲染进程导入
+const PACK_EXT = '.' + (BRAND.packExt || 'mspack');
+const packArgs = (argv) => (argv || []).filter((a) => typeof a === 'string' && a.toLowerCase().endsWith(PACK_EXT) && fs.existsSync(a));
+let pendingOpen = packArgs(process.argv);
+function sendOpenFiles(files) {
+  if (!files.length) return;
+  if (win && !win.webContents.isLoading()) win.webContents.send('open-files', files);
+  else pendingOpen = pendingOpen.concat(files);
+}
+// 只允许开一个窗口：再次双击素材包时交给已打开的窗口（自检/测试时不加锁，免得和正在用的软件互相影响）
+if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (e, argv) => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+    sendOpenFiles(packArgs(argv));
+  });
 }
 
 // 界面自检时窗口可能被挡住，关掉 Windows 原生遮挡检测，保证截图是当前画面
@@ -467,10 +491,11 @@ function registerIpc() {
       title: '选择要导入的英语素材',
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: '全部支持格式', extensions: ['txt', 'md', 'pdf', 'docx', 'srt', 'vtt', 'lrc', 'mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'mp4', 'mov', 'mkv', 'webm', 'avi'] },
+        { name: '全部支持格式', extensions: [PACK_EXT.slice(1), 'txt', 'md', 'pdf', 'docx', 'srt', 'vtt', 'lrc', 'mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'mp4', 'mov', 'mkv', 'webm', 'avi'] },
         { name: '文本 / 字幕', extensions: ['txt', 'md', 'pdf', 'docx', 'srt', 'vtt', 'lrc'] },
         { name: '音频', extensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'] },
         { name: '视频', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi'] },
+        { name: '素材包', extensions: [PACK_EXT.slice(1)] },
       ],
     });
     return r.canceled ? [] : r.filePaths;
@@ -486,6 +511,38 @@ function registerIpc() {
     store.upsertDoc(doc);
     activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
     return doc;
+  });
+
+  // ---------------------------------------------------------------- 素材包 1.1.6
+  ipcMain.handle('pack:ext', () => PACK_EXT.slice(1));
+  ipcMain.handle('pack:pending', () => {
+    const f = pendingOpen;
+    pendingOpen = [];
+    return f;
+  });
+  ipcMain.handle('pack:import', async (e, filePath) => {
+    const { manifest, docs } = packs.importPack(filePath, { dirs });
+    for (const doc of docs) {
+      store.upsertDoc(doc);
+      activity.log('doc.import', { docId: doc.id, sourceType: 'pack', packId: manifest.id });
+    }
+    return { manifest: { id: manifest.id, title: manifest.title, license: manifest.license, source: manifest.source }, docs };
+  });
+  ipcMain.handle('pack:export', async (e, { docIds, withAudio = true, withMedia = false, out = '' } = {}) => {
+    const docs = (docIds || []).map((id) => store.getDoc(id)).filter(Boolean);
+    if (!docs.length) throw new Error('素材不存在');
+    let file = out;
+    if (!file) {
+      const safe = String(docs[0].title || 'pack').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
+      const r = await dialog.showSaveDialog(win, {
+        title: '导出为素材包',
+        defaultPath: path.join(dirs['export'] || dirs.base, `${safe}${PACK_EXT}`),
+        filters: [{ name: '素材包', extensions: [PACK_EXT.slice(1)] }],
+      });
+      if (r.canceled || !r.filePath) return null;
+      file = r.filePath;
+    }
+    return packs.exportPack(docs, { out: file, withAudio, withMedia, app: { name: BRAND.name, version: app.getVersion() } });
   });
 
   ipcMain.handle('import:text', async (e, { text, title }) => {

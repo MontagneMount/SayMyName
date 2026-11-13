@@ -60,4 +60,24 @@ module.exports = [
     expect: `document.querySelectorAll('.stat-card').length === 4 && !!document.querySelector('.stats-wrap .line-chart') && !!document.querySelector('.srs-bar') && /跟读 3 次/.test(document.querySelector('.stats-foot').textContent) && document.querySelectorAll('.hm-cell').length >= 358 && document.querySelectorAll('.hm-cell.hm-l1').length >= 3 && /今天/.test(document.querySelector('.streak-today').textContent)`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // 1.1.6 素材包：右键菜单有“导出为素材包”；通过 IPC 导出第一篇再导入，检查往返（配音文件也带上）
+  {
+    name: 'lib-menu-pack',
+    go: `(async () => {
+      ${clickText('.tab', '学习跟读')};
+      await new Promise((r) => setTimeout(r, 300));
+      const docs = await window.api.getDocs();
+      const info = await window.api.vocabExportInfo();
+      const out = info.dir + '/ui-test-' + Date.now() + '.mspack';
+      const r = await window.api.packExport({ docIds: [docs[0].id], out });
+      const im = await window.api.packImport(out);
+      window.__pack = { bytes: r.bytes, n: im.docs.length, same: im.docs[0].segments.map((s) => s.text).join('|') === docs[0].segments.map((s) => s.text).join('|'), title: im.docs[0].title === docs[0].title };
+      const item = document.querySelector('.lib-item');
+      item.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 120, clientY: 200 }));
+    })()`,
+    wait: 500,
+    check: ['.lib-menu button'],
+    expect: `!!window.__pack && window.__pack.n === 1 && window.__pack.same && window.__pack.title && [...document.querySelectorAll('.lib-menu button')].some((b) => b.textContent.includes('导出为素材包'))`,
+    after: `document.querySelector('.menu-mask').click()`,
+  },
 ];
