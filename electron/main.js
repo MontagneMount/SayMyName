@@ -457,6 +457,27 @@ function registerIpc() {
         }
       }
     },
+    // 1.3.2 发音题：录音 → 音素模型 logits（音素级评分打开时用）；界面自检下用 global.__smokePairLogits
+    phonemeLogitsOfBytes: async ({ bytes, mime = 'audio/webm', signal }) => {
+      if (process.env.SMOKE_SCRIPT && typeof global.__smokePairLogits === 'function') return global.__smokePairLogits();
+      const s = store.getSettings();
+      const stamp = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+      const ext = mime.includes('wav') ? '.wav' : mime.includes('ogg') ? '.ogg' : '.webm';
+      fs.mkdirSync(dirs.tmp, { recursive: true });
+      const raw = path.join(dirs.tmp, `pair-${stamp}${ext}`);
+      const wav = path.join(dirs.tmp, `pair-${stamp}.wav`);
+      fs.writeFileSync(raw, Buffer.from(bytes));
+      try {
+        await ff.normalizeWav(raw, wav);
+        return await phonemeLogits(wav, { remoteHost: s.modelHost, cacheDir: dirs.models, signal });
+      } finally {
+        for (const f of [raw, wav]) {
+          try {
+            fs.unlinkSync(f);
+          } catch (_) {}
+        }
+      }
+    },
     warmChatAsr: () => {
       const s = store.getSettings();
       const model = s.chatAsrModel || 'Xenova/whisper-base.en';

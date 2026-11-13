@@ -48,7 +48,13 @@ export default function MinimalPairs() {
     if (answer) return;
     const right = word === q.word;
     setAnswer({ chosen: word, right });
+    record(right);
+  }
+
+  // 本页统计 + 写进学习统计（activity 日志 pron.drill）
+  function record(right) {
     setLog((l) => [...l, { group: gid, mode, right }]);
+    window.api.activityLog({ type: 'pron.drill', group: gid, mode, right }).catch(() => {});
   }
 
   async function toggleRec() {
@@ -64,14 +70,18 @@ export default function MinimalPairs() {
       }
       setRec('recognizing');
       try {
-        const res = await window.api.chatListen({
+        const res = await window.api.pronPair({
           reqId: `mp-${Date.now()}`,
           bytes: new Uint8Array(out.buffer),
           mime: out.mime,
+          word: q.word,
+          other: q.other,
         });
-        const verdict = judgeHeard(res.text, q.word, q.other);
-        setAnswer({ verdict, heard: res.text });
-        setLog((l) => [...l, { group: gid, mode, right: verdict === 'ok' }]);
+        const asrVerdict = judgeHeard(res.heard, q.word, q.other);
+        // 打开了音素级评分时以音素模型为准（不受识别「脑补」影响），否则看识别结果
+        const verdict = res.gop ? res.gop.verdict : asrVerdict;
+        setAnswer({ verdict, heard: res.heard, asrVerdict, gop: res.gop, gopError: res.gopError });
+        record(verdict === 'ok');
       } catch (e) {
         notify('识别失败：' + parseAiError(e).message, 'error');
       }
@@ -210,8 +220,22 @@ export default function MinimalPairs() {
                 <span className="mp-heard">（识别结果：{answer.heard || '空'}）</span>
               </div>
             )}
+            {answer && answer.gop && (
+              <div className="mp-gop">
+                <span className="mp-gop-title">音素评分（实验）：</span>
+                {q.word} {answer.gop.target ?? '—'} 分 ｜ {q.other} {answer.gop.other ?? '—'} 分
+                <span className="phoneme-phones mp-gop-phones">
+                  {answer.gop.phones.map((p, j) => (
+                    <span key={j} className={`ph ph-${p.level}`} title={p.heard ? `听起来像 /${p.heard}/` : ''}>
+                      {p.ipa}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            )}
+            {answer && answer.gopError && <div className="phoneme-error">音素评分没做成：{answer.gopError}</div>}
             <div className="mp-note">
-              判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」可以在跟读页看每个音的得分。
+              判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。
             </div>
           </div>
         )}
