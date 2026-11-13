@@ -26,7 +26,7 @@ export default function AboutModal({ onClose }) {
             <div className="about-name">{BRAND.name}</div>
             <div className="about-tag">{BRAND.taglineLong || BRAND.tagline}</div>
           </div>
-          <button className="icon-btn about-close" onClick={onClose}><IconClose size={15} /></button>
+          <button className="icon-btn about-close" title={t('关闭')} aria-label={t('关闭')} onClick={onClose}><IconClose size={15} /></button>
         </div>
 
         <div className="about-meta">
