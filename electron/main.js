@@ -329,7 +329,7 @@ function registerIpc() {
   });
 
   // 已拆分到 electron/ipc/ 的模块（约定 E）
-  registerModules(ipcMain, { getWin: () => win });
+  registerModules(ipcMain, { getWin: () => win, getVocab: () => vocab });
 
   ipcMain.handle('asr:models', () => ({ models: listAsrModels() }));
   ipcMain.handle('app:info', () => ({

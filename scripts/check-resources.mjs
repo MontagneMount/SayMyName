@@ -15,6 +15,7 @@ const MIN = 1024 * 1024;
 const required = [
   { file: path.join('resources', 'bin', `ffmpeg${exe}`), why: '音频处理（导入、评分、导出都要用）' },
   { file: path.join('resources', 'bin', `yt-dlp${exe}`), why: '视频链接导入' },
+  { file: path.join('resources', 'dict', 'ecdict-lite.json.gz'), why: '离线词典和考试词表（npm run build:dict 生成）' },
 ];
 
 let missing = 0;
