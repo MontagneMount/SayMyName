@@ -1791,3 +1791,12 @@ html[data-theme="light"][data-accent="blue"] { --accent: #1d4ed8; --accent-hi: #
 html[data-theme="light"][data-accent="purple"] { --accent: #6d28d9; --accent-hi: #7c3aed; --accent-soft: #f1eafd; --focus-ring: 0 0 0 3px rgba(124, 58, 237, 0.35); }
 html[data-theme="dark"][data-accent="blue"] { --accent: #60a5fa; --accent-hi: #93c5fd; --accent-soft: #13243d; --on-accent: #04142b; --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.4); }
 html[data-theme="dark"][data-accent="purple"] { --accent: #c4b5fd; --accent-hi: #ddd6fe; --accent-soft: #261a40; --on-accent: #1a0b3a; --focus-ring: 0 0 0 3px rgba(196, 181, 253, 0.4); }
+
+/* 1.1.3 场景对话 / 角色扮演 */
+.seg-speaker { user-select: none; display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: var(--accent); background: var(--accent-soft); vertical-align: 1px; }
+.rp-block .ctrl-line { gap: 8px; }
+.rp-select { min-width: 140px; }
+.rp-turn { margin-top: 10px; padding: 10px; border: 1px solid var(--accent); border-radius: 8px; display: grid; gap: 6px; }
+.rp-turn-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+.rp-turn-text { font-size: 14px; color: var(--ink); }
+.rp-turn .rp-done { justify-self: start; }

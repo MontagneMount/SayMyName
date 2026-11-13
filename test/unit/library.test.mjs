@@ -72,7 +72,7 @@ test('library IPC：列出内置包、按篇导入、不重复导入', async (t)
   assert.ok(demo, '找到 A2 包');
   assert.ok(['cefr-b1', 'cefr-b2'].every((id) => list.some((p) => p.id === id)));
   assert.ok(demo.docs.length >= 3 && demo.docs.every((d) => d.level === 'A2'));
-  assert.ok(demo.docs.every((d) => d.preview && d.previewZh && d.words >= 80));
+  assert.ok(demo.docs.every((d) => d.preview && d.previewZh && d.words >= 70)); // A2 下限 70 词（对话体不计名字）;
   const first = demo.docs[0].id;
   const got = await h['library:import']({}, { packId: 'cefr-a2', docIds: [first] });
   assert.equal(got.length, 1);

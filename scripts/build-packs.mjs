@@ -17,6 +17,7 @@ const OUT = path.join(ROOT, 'resources', 'packs');
 const { estimateTimeline, wordCount } = require('../electron/lib/text.js');
 const { exportPack } = require('../electron/lib/packs.js');
 const { levelText, LEVELS } = require('../electron/lib/leveler.js');
+const { splitPackLine } = require('../electron/lib/dialogue.js');
 
 export const WORDS_MIN = 70;
 export const WORDS_MAX = 300;
@@ -61,22 +62,27 @@ export function checkArticle({ meta, lines }) {
   for (const k of ['title', 'level', 'license', 'source']) if (!meta[k]) errors.push(`缺少 ${k}`);
   if (meta.level && !LEVELS.includes(meta.level)) errors.push(`level 应为 ${LEVELS.join('/')}`);
   if (meta.genre && !GENRES.includes(meta.genre)) errors.push(`genre 应为 ${GENRES.join('/')}`);
-  const words = lines.reduce((n, l) => n + wordCount(l.en), 0);
+  // 对话体按去掉「Name:」前缀后的台词计算词数和等级
+  const enOf = (l) => (meta.genre === 'dialogue' ? splitPackLine(l.en).text : l.en);
+  const words = lines.reduce((n, l) => n + wordCount(enOf(l)), 0);
   const [lo, hi] = WORDS_BY_LEVEL[meta.level] || [WORDS_MIN, WORDS_MAX];
   if (words < lo || words > hi) errors.push(`词数 ${words} 不在 ${meta.level || ''} 的 ${lo}–${hi}`);
   lines.forEach((l, i) => {
     if (!l.zh) errors.push(`第 ${i + 1} 句没有译文`);
     if (!/[.!?]["']?$/.test(l.en)) warnings.push(`第 ${i + 1} 句没有句末标点`);
   });
-  const lv = levelText(lines.map((l) => l.en));
+  const lv = levelText(lines.map(enOf));
   if (meta.level && lv.level !== meta.level)
     warnings.push(`标注 ${meta.level}，自动定级 ${lv.level}（${lv.score}），请调整文本或人工确认`);
   return { errors, warnings, words, suggested: lv };
 }
 
 export function buildDoc(packId, file, art) {
+  // 1.1.3 对话体：「Waiter: …」拆出说话人，句子里不再带名字（角色扮演和分角色配音用）
+  const dialog = art.meta.genre === 'dialogue';
+  const lines = art.lines.map((l) => (dialog ? splitPackLine(l.en, l.zh) : { text: l.en, zh: l.zh, speaker: '' }));
   const timeline = estimateTimeline(
-    art.lines.map((l) => l.en),
+    lines.map((l) => l.text),
     { wpm: 140, gap: 0.4 },
   );
   const id = `${packId}-${path.basename(file, '.md')}`.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 64);
@@ -96,10 +102,11 @@ export function buildDoc(packId, file, art) {
       id: `s${i + 1}`,
       idx: i,
       text: s.text,
-      zh: art.lines[i].zh,
+      zh: lines[i].zh,
       start: s.start,
       end: s.end,
       timed: false,
+      ...(lines[i].speaker ? { speaker: lines[i].speaker } : {}),
     })),
   };
 }

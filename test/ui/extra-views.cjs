@@ -958,4 +958,46 @@ module.exports = [
     expect: `(() => { const cb = document.querySelector('.ghk-on'); const f = cb.closest('.field'); const lab = f.querySelector('.field-label'); const dy = Math.abs(cb.getBoundingClientRect().top - lab.getBoundingClientRect().top); return lab.textContent === '全局快捷键' && f.classList.contains('field-top') && dy < 14 && cb.parentElement.textContent.includes('开启全局快捷键'); })()`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // 1.1.3 角色扮演：粘贴一段「Name: 台词」对话 → 句子带说话人标签 → 选我演 Tom 开始：Waiter 的句子先播放，轮到 Tom 时不播放而是进入录音（假麦克风）；结束后删掉这篇
+  {
+    name: 'roleplay',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      ${clickText('.tab', '学习跟读')};
+      await sleep(300);
+      const act = document.querySelector('.lib-item.active .lib-title');
+      window.__rpPrev = act ? act.textContent : '';
+      ${clickText('.btn', '粘贴文本')};
+      for (let i = 0; i < 20 && !document.querySelector('.modal-textarea'); i++) await sleep(100);
+      ${setText('.modal-textarea', 'Waiter: Good morning. What would you like?\nTom: A coffee with milk, please.\nWaiter: Small or large?\nTom: A small one, please.')};
+      await sleep(100);
+      ${clickText('.modal-foot .btn.primary', '导入')};
+      for (let i = 0; i < 300 && !document.querySelector('.rp-select'); i++) await sleep(100);
+      ${setSelect('.rp-select', 'Tom')};
+      await sleep(200);
+      window.__rpTrace = [];
+      document.querySelector('.rp-start').click();
+      for (let i = 0; i < 300 && !document.querySelector('.rp-turn'); i++) await sleep(100);
+    })()`,
+    wait: 400,
+    check: ['.rp-block .panel-title', '.rp-turn-head', '.rp-turn-text', '.seg-speaker'],
+    expect: `(() => { const t = window.__rpTrace || []; const rec = t.find((x) => x.kind === 'record'); return document.querySelectorAll('.seg-speaker').length === 5 && !!document.querySelector('.rp-turn') && t[0] && t[0].kind === 'play' && t[0].i === 0 && !!rec && rec.i === 2 && rec.playing === false && !t.some((x) => x.kind === 'play' && x.i === 2); })()`,
+    after: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      document.querySelector('.rp-start').click();
+      await sleep(300);
+      delete window.__rpTrace;
+      const item = document.querySelector('.lib-item.active');
+      item.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 120, clientY: 200 }));
+      for (let i = 0; i < 20 && !document.querySelector('.lib-menu .danger'); i++) await sleep(100);
+      document.querySelector('.lib-menu .danger').click();
+      for (let i = 0; i < 20 && !document.querySelector('.confirm-modal .btn.primary.danger'); i++) await sleep(100);
+      document.querySelector('.confirm-modal .btn.primary.danger').click();
+      await sleep(400);
+      const prev = [...document.querySelectorAll('.lib-item')].find((x) => x.querySelector('.lib-title').textContent === window.__rpPrev);
+      if (prev) prev.click();
+      delete window.__rpPrev;
+      await sleep(300);
+    })()`,
+  },
 ];
