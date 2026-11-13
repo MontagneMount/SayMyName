@@ -659,6 +659,8 @@ module.exports = [
   {
     name: 'mistakes',
     go: `(async () => {
+      // 前面的听写 / 背词界面自检也会记错题，先清空再造数据
+      for (const x of (await window.api.mistakesList({})).items) await window.api.mistakesRemove({ id: x.id });
       await window.api.mistakesAdd({ kind: 'word', target: 'though', answer: 'tho', zh: 'conj. 虽然；尽管', source: { view: 'vocab' } });
       await window.api.mistakesAdd({ kind: 'word', target: 'though', answer: 'thogh', source: { view: 'vocab' } });
       await window.api.mistakesAdd({ kind: 'sentence', target: 'I usually wake up at half past six.', answer: 'I usually wake up at half pass six.', zh: '我通常六点半起床。', source: { view: 'spelling', title: 'My Morning' } });
