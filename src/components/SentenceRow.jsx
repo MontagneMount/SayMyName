@@ -1,6 +1,7 @@
 import React from 'react';
 import { IconPlay, IconMic, IconHeadphone } from './Icons.jsx';
 import { fmtTime, scoreColor } from '../lib/utils.js';
+import ProsodyText from './ProsodyText.jsx';
 
 /**
  * 四种显示模式：
@@ -9,7 +10,7 @@ import { fmtTime, scoreColor } from '../lib/utils.js';
  * 一行句子右侧固定五个位置：评分 · 播放 · 跟读 · 回放我的录音 · A/B 对比（2.1.4）。
  * 模糊模式下只有鼠标移到「左边文字区」才临时变清晰，移到右侧按钮区不变。
  */
-export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onCompare, comparing = false, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel }) {
+export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onCompare, comparing = false, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel, pros = null }) {
   const score = seg.bestScore || seg.lastScore;
   const badgeClass = score >= 85 ? 'great' : score >= 70 ? 'mid' : 'low';
   const showEn = mode !== 'zh';
@@ -67,7 +68,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
                 e.stopPropagation();
                 onWord(w, e.clientX, e.clientY, seg, { phrase: true });
               }}
-            >{seg.speaker ? <span className="seg-speaker">{seg.speaker}</span> : null}{seg.text}</div>
+            >{seg.speaker ? <span className="seg-speaker">{seg.speaker}</span> : null}{pros ? <ProsodyText pros={pros} /> : seg.text}</div>
           )}
           {mode === 'zh' && !seg.zh && !editing && <div className="row-en muted">{seg.text}</div>}
           {showZh && !editing && <div className="row-zh">{seg.zh}</div>}
