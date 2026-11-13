@@ -1436,3 +1436,41 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .chat-voice-bar[data-phase='recording'] .chat-voice-phase { color: var(--red); font-weight: 600; }
 .chat-latency { color: var(--ink-3); font-size: 11.5px; }
 .chat-voice-mark { opacity: 0.8; }
+
+/* 雅思口语模考（规划 2.2.2） */
+.exam-desc { font-size: 13px; color: var(--ink-2); line-height: 1.7; margin: 8px 0; }
+.exam-disclaimer { font-size: 12px; color: var(--amber); background: var(--amber-soft); border-radius: 8px; padding: 6px 10px; margin: 8px 0; }
+.exam-start { margin-top: 6px; }
+.exam-top { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+.exam-part { font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; }
+.exam-progress { margin-left: auto; }
+.exam-timer { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+.exam-timer.over { color: var(--red); }
+.exam-topic { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+.exam-question { margin: 8px 0; font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+.exam-points { margin: 4px 0 8px; padding-left: 20px; font-size: 13.5px; color: var(--ink); }
+.exam-points-head { list-style: none; margin-left: -20px; color: var(--ink-2); }
+.exam-notes, .exam-answer { width: 100%; min-height: 96px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13.5px; background: var(--panel); color: var(--ink); resize: vertical; }
+.exam-mynotes { font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; }
+.exam-actions { display: flex; gap: 8px; margin-top: 10px; }
+.exam-rec.on { border-color: var(--red); color: var(--red); }
+.exam-wait { padding: 24px 0; text-align: center; color: var(--ink-2); }
+.exam-error { color: var(--red); }
+.exam-report-head { display: flex; gap: 20px; align-items: center; }
+.exam-overall { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 104px; height: 104px; border-radius: 50%; background: var(--accent-soft); flex: none; }
+.exam-overall-num { font-size: 32px; font-weight: 800; color: var(--accent); }
+.exam-overall-label { font-size: 11.5px; color: var(--ink-2); }
+.exam-bands { flex: 1; }
+.exam-band-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.exam-band-name { width: 128px; font-size: 12.5px; color: var(--ink-2); }
+.exam-band-row .bar-fill { background: var(--accent); }
+.exam-band-val { width: 30px; text-align: right; font-weight: 700; color: var(--ink); }
+.exam-comment { font-size: 13px; color: var(--ink); margin: 6px 0; line-height: 1.6; }
+.exam-list { margin-top: 10px; }
+.exam-list-title { font-weight: 700; font-size: 13px; color: var(--ink); margin-bottom: 4px; }
+.exam-list ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink); line-height: 1.6; }
+.exam-better { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.exam-better-text { font-size: 13.5px; color: var(--ink); line-height: 1.6; }
+.exam-transcript { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+.exam-tr-item { margin: 6px 0; }
+.exam-tr-q { font-weight: 600; color: var(--ink); }
