@@ -69,6 +69,8 @@ const DIRS = () => ({
   llmUsage: path.join(base(), 'llm-usage.json'),
   // 2.2.4：AI 讲解等结果缓存
   aiCache: path.join(base(), 'ai-cache'),
+  // 2.7.1：自动备份和恢复前的保险备份
+  backups: path.join(base(), 'backups'),
 });
 
 function ensureDirs() {

@@ -41,6 +41,9 @@ contextBridge.exposeInMainWorld('api', {
   importText: (payload) => invoke('import:text', payload),
   importUrl: (u, taskId, opts) => invoke('import:url', u, taskId, opts),
   docClip: (args) => invoke('doc:clip', args),
+  backupList: () => invoke('backup:list'),
+  backupCreate: (opts) => invoke('backup:create', opts),
+  backupRestore: (opts) => invoke('backup:restore', opts),
 
   getDocs: () => invoke('store:docs'),
   getDoc: (id) => invoke('store:doc', id),
