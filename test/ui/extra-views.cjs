@@ -18,7 +18,7 @@ module.exports = [
   // 2.3.1 FSRS：默认顺序是「今日到期 + 新词」，开始后显示“新词/复习”标签和今日待复习计数；点不认识后进入揭晓页
   {
     name: 'vocab-srs',
-    go: `(async () => { document.querySelectorAll('.tab')[2].click(); await new Promise((r) => setTimeout(r, 400)); ${clickText('.vocab-bar .btn.primary', '开始')}; await new Promise((r) => setTimeout(r, 600)); document.querySelector('.known-half.unknown').click(); })()`,
+    go: `(async () => { document.querySelectorAll('.tab')[2].click(); await new Promise((r) => setTimeout(r, 400)); ${clickText('.vocab-bar .btn.primary', '开始')}; for (let i = 0; i < 50 && !document.querySelector('.known-half.unknown'); i++) await new Promise((r) => setTimeout(r, 100)); document.querySelector('.known-half.unknown').click(); })()`,
     wait: 1500,
     check: ['.srs-today', '.srs-today b', '.tag-srs', '.result-banner'],
     expect: `!!document.querySelector('.srs-today') && !!document.querySelector('.tag-srs') && !!document.querySelector('.result-banner')`,
