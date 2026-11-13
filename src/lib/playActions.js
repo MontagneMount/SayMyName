@@ -52,8 +52,10 @@ export function playSegOriginal(index, opts = {}) {
   }
   const seg = doc.segments[index];
   if (!seg) return;
+  // 2.5.2 学习页挂着原视频时用视频元素播（画面和声音一起），否则播抽出来的音轨
+  const vsrc = doc.videoPath ? api.mediaUrl(doc.videoPath) : '';
   player.play({
-    src: api.mediaUrl(doc.playbackPath),
+    src: vsrc && player.hasVideo(vsrc) ? vsrc : api.mediaUrl(doc.playbackPath),
     start: seg.start,
     end: seg.end,
     rate: opts.rate || st.playbackRate || 1,

@@ -204,6 +204,17 @@ export default function SettingsView() {
 
           <GlobalHotkeys settings={settings} save={save} notify={notify} />
 
+          <Field top label="视频画面" help="本地视频导入后在学习页显示原画面（不能直接播的格式会转成 mp4）；链接导入默认只下载音频，勾选后下载 ≤720p 的画面，文件会大很多。">
+            <div className="goal-inputs">
+              <label className="goal-input">
+                <input type="checkbox" className="video-local" checked={settings.videoPanel !== false} onChange={(e) => save({ videoPanel: e.target.checked })} /> 本地视频保留画面
+              </label>
+              <label className="goal-input">
+                <input type="checkbox" className="video-url" checked={!!settings.urlVideo} onChange={(e) => save({ urlVideo: e.target.checked })} /> 链接导入带画面（≤720p）
+              </label>
+            </div>
+          </Field>
+
           <Field label="每日目标" help="顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项">
             <div className="goal-inputs">
               {[

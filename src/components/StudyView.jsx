@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import VideoPanel from './VideoPanel.jsx';
 import { useStore } from '../store.js';
 import SentenceRow from './SentenceRow.jsx';
 import PlayerPanel from './PlayerPanel.jsx';
@@ -413,6 +414,7 @@ export default function StudyView() {
           </div>
         </div>
 
+        {doc.videoPath ? <VideoPanel doc={doc} /> : null}
         <div className="sentence-list" ref={listRef}>
           {segs.map((seg, i) => (
             <SentenceRow
