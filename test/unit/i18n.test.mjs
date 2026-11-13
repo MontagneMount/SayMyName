@@ -93,3 +93,19 @@ test('2.6.4 主进程抛出的中文错误、notify 里的中文提示都有英�
   walk(root + 'src');
   assert.deepEqual(missing, []);
 });
+
+test('2.6.4 「前半句：原因」拼接的提示，前半句都有英文', () => {
+  const missing = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (/\.jsx?$/.test(e.name)) {
+        for (const m of fs.readFileSync(p, 'utf8').matchAll(/'([^'\n]*[\u4e00-\u9fa5][^'\n]*：)' \+/g))
+          if (!en[m[1]]) missing.push(`${p}: ${m[1]}`);
+      }
+    }
+  };
+  walk(new URL('../../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+  assert.deepEqual(missing, []);
+});

@@ -81,7 +81,13 @@ export const useStore = create((set, get) => ({
     // 2.6.4 提示和主进程错误也翻译：去掉 IPC 前缀后按原文查表（查不到原样显示）
     const raw = String(message0 == null ? '' : message0).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
     const st0 = get().settings;
-    const message = st0 && st0.uiLang === 'en' ? translate(enDict, raw) : raw;
+    let message = raw;
+    if (st0 && st0.uiLang === 'en') {
+      message = translate(enDict, raw);
+      // 「配音失败：原因」这类拼接的提示：前半句查表，后面的原因原样保留（原因本身能查到也翻）
+      const i = raw.indexOf('：');
+      if (message === raw && i > 0) message = translate(enDict, raw.slice(0, i + 1)) + ' ' + translate(enDict, raw.slice(i + 1).trim());
+    }
     set({ toast: { message, type, id } });
     setTimeout(() => {
       if (get().toast && get().toast.id === id) set({ toast: null });
