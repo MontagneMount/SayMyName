@@ -183,6 +183,8 @@ export default function SettingsView() {
             />
           </Field>
 
+          <GlobalHotkeys settings={settings} save={save} notify={notify} />
+
           <Field label="每日目标" help="顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项">
             <div className="goal-inputs">
               {[
@@ -780,6 +782,52 @@ function StoragePanel({ notify }) {
         ) : (
           <div className="storage-none">没有可以清理的孤立文件。</div>
         )}
+      </div>
+    </Field>
+  );
+}
+
+const GLOBAL_DEFAULTS = { play: 'Ctrl+Alt+Space', next: 'Ctrl+Alt+Right', prev: 'Ctrl+Alt+Left', record: 'Ctrl+Alt+R', mini: 'Ctrl+Alt+M' };
+const GLOBAL_LABELS = { play: '播放当前句', next: '下一句', prev: '上一句', record: '开始 / 停止跟读', mini: '打开 / 关闭迷你窗' };
+
+/** 2.6.1 全局快捷键：开关 + 每个动作的组合键（失焦保存并重新注册），显示注册失败的 */
+function GlobalHotkeys({ settings, save, notify }) {
+  const cur = { ...GLOBAL_DEFAULTS, ...((settings.hotkeys && settings.hotkeys.global) || {}) };
+  const [draft, setDraft] = React.useState(cur);
+  const [status, setStatus] = React.useState(null);
+  React.useEffect(() => setDraft(cur), [JSON.stringify(cur)]);
+  async function apply(patch) {
+    await save(patch);
+    try {
+      const r = await window.api.hotkeysApply();
+      setStatus(r);
+      if (r.failed && r.failed.length) notify(`有 ${r.failed.length} 个全局快捷键被别的程序占用：${r.failed.map((x) => x.accel).join('、')}，请换一个组合`, 'error');
+    } catch (_) {}
+  }
+  return (
+    <Field label="全局快捷键" help="开启后，程序在后台（比如你在看视频、读网页）也能用这些组合键控制跟读；单键不能当全局快捷键。默认关闭。">
+      <div className="ghk">
+        <label className="goal-input">
+          <input type="checkbox" className="ghk-on" checked={!!settings.globalHotkeysEnabled} onChange={(e) => apply({ globalHotkeysEnabled: e.target.checked })} /> 开启
+        </label>
+        <div className="ghk-list">
+          {Object.keys(GLOBAL_DEFAULTS).map((k) => {
+            const bad = status && status.failed && status.failed.some((x) => x.action === k);
+            return (
+              <label key={k} className={`ghk-row ${bad ? 'bad' : ''}`}>
+                <span className="ghk-label">{GLOBAL_LABELS[k]}</span>
+                <input
+                  className="ghk-input"
+                  data-action={k}
+                  value={draft[k]}
+                  onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                  onBlur={() => draft[k] !== cur[k] && apply({ hotkeys: { ...(settings.hotkeys || {}), global: { ...cur, [k]: draft[k] } } })}
+                />
+                {bad && <span className="ghk-bad">被占用</span>}
+              </label>
+            );
+          })}
+        </div>
       </div>
     </Field>
   );

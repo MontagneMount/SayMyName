@@ -801,7 +801,7 @@ module.exports = [
       document.querySelector('[data-goal="attempts"]').scrollIntoView({ block: 'center' });
     })()`,
     wait: 400,
-    check: ['.goal-ring', '.goal-ring-fg', '.goal-ring-pct', '.exam-countdown', '.goal-inputs', '.goal-input', '.exam-date', '.reminder-on', '.reminder-times', '.reminder-test'],
+    check: ['.goal-ring', '.goal-ring-fg', '.goal-ring-pct', '.exam-countdown', '.goal-inputs', '.goal-input', '.exam-date', '.reminder-on', '.reminder-times', '.reminder-test', '.ghk-on', '.ghk-input'],
     expect: `document.querySelector('.reminder-times').value === '20:30' && document.querySelector('.exam-countdown').textContent.replace(/\\s+/g, '') === '距雅思30天' && /^\\d+%$/.test(document.querySelector('.goal-ring-pct').textContent) && document.querySelector('.goal-ring').title.includes('背词 ')`,
     after: `(async () => {
       const pause = () => new Promise((r) => setTimeout(r, 250));
@@ -883,5 +883,31 @@ module.exports = [
     check: ['.report-card', '.report-head', '.report-range', '.report-week.active', '.report-png'],
     expect: `window.__rpMonth.startsWith('上月') && document.querySelector('.report-card h3').textContent.startsWith('上周') && /ui-report\\.png$/.test(window.__rpFile || '') && !!(document.querySelector('.report-grid') || document.querySelector('.report-empty'))`,
     after: `(async () => { delete window.__rpMonth; delete window.__rpFile; ${clickText('.tab', '学习跟读')}; })()`,
+  },
+  // 2.6.1 迷你窗：打开迷你窗，用迷你窗的「下一句 / 上一句」命令（经主进程转发）控制主窗口切句，再关掉
+  {
+    name: 'mini',
+    go: `(async () => {
+      ${clickText('.tab', '学习跟读')};
+      await new Promise((r) => setTimeout(r, 300));
+      const rows = () => [...document.querySelectorAll('.sentence-row')];
+      rows()[0].click();
+      await new Promise((r) => setTimeout(r, 200));
+      window.__miniOpened = await window.api.miniToggle(true);
+      await new Promise((r) => setTimeout(r, 800));
+      await window.api.miniCommand('next');
+      await new Promise((r) => setTimeout(r, 300));
+      window.__miniAfterNext = rows().findIndex((x) => x.classList.contains('active'));
+      const st = await window.api.miniGet();
+      window.__miniState = st && st.idx === window.__miniAfterNext && !!st.en;
+      await window.api.miniCommand('prev');
+      await new Promise((r) => setTimeout(r, 300));
+      window.__miniAfterPrev = rows().findIndex((x) => x.classList.contains('active'));
+      window.__miniBad = await window.api.miniCommand('rm -rf');
+    })()`,
+    wait: 200,
+    check: ['.mini-open', '.sentence-row.active'],
+    expect: `window.__miniOpened === true && window.__miniAfterNext === 1 && window.__miniAfterPrev === 0 && window.__miniState === true && window.__miniBad === false`,
+    after: `(async () => { await window.api.miniToggle(false); for (const k of ['__miniOpened', '__miniAfterNext', '__miniAfterPrev', '__miniState', '__miniBad']) delete window[k]; })()`,
   },
 ];

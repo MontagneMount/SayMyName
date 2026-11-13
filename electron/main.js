@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage, Notification } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage, Notification, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -10,6 +10,7 @@ const { parseRange } = require('./lib/clip');
 const backup = require('./lib/backup');
 const { mergeBackup } = require('./lib/backupMerge');
 const storage = require('./lib/storage');
+const globalKeys = require('./lib/globalKeys');
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
 const { createLlm, migrateLegacy } = require('./lib/llm');
@@ -239,6 +240,61 @@ function createWindow() {
   }
 }
 
+// ---------------------------------------------------------------- 2.6.1 迷你窗 + 全局快捷键
+let mini = null;
+let lastMiniState = null;
+function toggleMini(force) {
+  const want = force == null ? !(mini && !mini.isDestroyed()) : !!force;
+  if (!want) {
+    if (mini && !mini.isDestroyed()) mini.close();
+    mini = null;
+    return false;
+  }
+  if (mini && !mini.isDestroyed()) {
+    mini.show();
+    return true;
+  }
+  const s = (store && store.getSettings()) || {};
+  mini = new BrowserWindow({
+    width: 440,
+    height: 132,
+    minWidth: 360,
+    minHeight: 110,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: true,
+    maximizable: false,
+    fullscreenable: false,
+    show: false,
+    backgroundColor: s.theme === 'dark' ? '#111819' : '#ffffff',
+    title: BRAND.name + ' 迷你窗',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: false },
+  });
+  mini.setAlwaysOnTop(true, 'floating');
+  mini.setOpacity(Math.max(0.4, Math.min(1, Number(s.miniOpacity) || 0.95)));
+  mini.once('ready-to-show', () => mini && mini.showInactive());
+  mini.on('closed', () => {
+    mini = null;
+    send('remote', { cmd: 'mini-closed' });
+  });
+  const devUrl = process.env.VITE_DEV_URL;
+  if (devUrl) mini.loadURL(devUrl + (devUrl.includes('?') ? '&' : '?') + 'mode=mini');
+  else mini.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { query: { mode: 'mini' } });
+  return true;
+}
+function applyGlobalKeys() {
+  const s = (store && store.getSettings()) || {};
+  globalShortcut.unregisterAll();
+  if (!s.globalHotkeysEnabled) return { enabled: false, ok: [], failed: [] };
+  const map = globalKeys.resolveGlobal((s.hotkeys && s.hotkeys.global) || {});
+  const r = globalKeys.registerAll(globalShortcut, map, (action) => {
+    if (action === 'mini') toggleMini();
+    else send('remote', { cmd: action, from: 'global' });
+  });
+  return { enabled: true, ...r };
+}
+
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
@@ -425,6 +481,11 @@ app.whenReady().then(() => {
   };
   if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) createReminder({ getSettings: () => store.getSettings(), getGoalDone: goalDoneNow, notify: showReminder });
   ipcMain.handle('reminder:test', () => showReminder(''));
+  // 2.6.1 全局快捷键（设置里开启后才注册）
+  if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) {
+    const r = applyGlobalKeys();
+    if (r.failed && r.failed.length) console.warn('[hotkeys] 注册失败：', r.failed.map((x) => x.accel).join(', '));
+  }
   // 2.7.1：每天第一次启动做一份轻量备份（不带录音和媒体），保留最近 7 份；冒烟测试不做
   if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) {
     setTimeout(() => {
@@ -465,6 +526,12 @@ app.on('before-quit', () => {
   } catch (_) {}
   try {
     stopAsr(); // F1：结束常驻识别进程
+  } catch (_) {}
+});
+
+app.on('will-quit', () => {
+  try {
+    globalShortcut.unregisterAll();
   } catch (_) {}
 });
 
@@ -665,6 +732,36 @@ function registerIpc() {
     }
     return true;
   });
+
+  // 2.6.1 迷你窗：迷你窗的按钮转发给主窗口执行；主窗口把当前句广播给迷你窗
+  ipcMain.handle('mini:toggle', (e, force) => toggleMini(force));
+  ipcMain.handle('mini:command', (e, cmd) => {
+    if (cmd === 'main') {
+      if (win && !win.isDestroyed()) {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+      }
+      return true;
+    }
+    if (cmd === 'close') return toggleMini(false);
+    if (!['play', 'next', 'prev', 'record'].includes(cmd)) return false;
+    send('remote', { cmd, from: 'mini' });
+    return true;
+  });
+  ipcMain.handle('mini:state', (e, st) => {
+    lastMiniState = st;
+    if (mini && !mini.isDestroyed()) mini.webContents.send('mini-state', st);
+    return true;
+  });
+  ipcMain.handle('mini:get', () => lastMiniState);
+  ipcMain.handle('mini:opacity', (e, v) => {
+    const o = Math.max(0.4, Math.min(1, Number(v) || 1));
+    if (mini && !mini.isDestroyed()) mini.setOpacity(o);
+    store.setSettings({ miniOpacity: o });
+    return o;
+  });
+  ipcMain.handle('hotkeys:apply', () => applyGlobalKeys());
 
   // 2.7.1：磁盘占用和清理孤立文件
   ipcMain.handle('storage:usage', () => ({ ...storage.usage(dirs.base), cleanup: (({ groups, bytes }) => ({ groups, bytes }))(storage.planCleanup(dirs.base, store.getDocs())) }));
