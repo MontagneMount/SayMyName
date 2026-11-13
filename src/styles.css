@@ -1161,3 +1161,12 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4a5a5e; b
 .wl-bar i { display: block; height: 100%; }
 .wl-mastered { background: var(--green); }
 .wl-learning { background: var(--amber); opacity: .75; }
+
+/* ---------------- 2.3.1 间隔重复 ---------------- */
+.srs-today { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.srs-today b { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tag-srs { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tag-srs.new { background: var(--amber-soft); color: var(--amber); }
+.easy-actions { position: absolute; top: 2px; right: 4px; display: flex; gap: 6px; align-items: center; }
+.easy-actions .easy-btn { position: static; }
+.easy-btn:disabled { opacity: .6; cursor: default; }

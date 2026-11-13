@@ -112,6 +112,7 @@ let win = null;
 let store = null;
 let dirs = null;
 let vocab = null;
+let modules = {};
 
 function createWindow() {
   win = new BrowserWindow({
@@ -329,7 +330,11 @@ function registerIpc() {
   });
 
   // 已拆分到 electron/ipc/ 的模块（约定 E）
-  registerModules(ipcMain, { getWin: () => win, getVocab: () => vocab });
+  modules = registerModules(ipcMain, {
+    getWin: () => win,
+    getVocab: () => vocab,
+    getSettings: () => store.getSettings(),
+  });
 
   ipcMain.handle('asr:models', () => ({ models: listAsrModels() }));
   ipcMain.handle('app:info', () => ({
@@ -892,7 +897,9 @@ function registerIpc() {
     return { ok: true, words: uniq, total: uniq.length };
   });
 
-  ipcMain.handle('vocab:mark', (e, { word, correct = 0, wrong = 0, seen = 0, zh = '', source = '' }) => {
+  ipcMain.handle('vocab:mark', (e, { word, correct = 0, wrong = 0, seen = 0, zh = '', source = '', rating = null }) => {
+    // 2.3.1：带评级时先按 FSRS 排下次复习（新词会顺带记下中文和来源）
+    if (rating && modules.srs) modules.srs.applyReview({ word, rating, zh, source });
     const payload = {};
     // 从考试词表第一次进生词本的词：记下中文和来源（已有的词不覆盖）
     if (!vocab.get(word)) {

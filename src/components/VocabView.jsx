@@ -16,6 +16,7 @@ const DEFAULT_KEYS = {
 const DEFAULT_COLS = [34, 146, 104, 264, 118, 77];
 
 const ORDERS = [
+  { key: 'due', label: '今日到期 + 新词（推荐）' },
   { key: 'shuffle', label: '随机' },
   { key: 'az', label: '字母顺序 A–Z' },
   { key: 'addedDesc', label: '加入时间（新→旧）' },
@@ -74,7 +75,8 @@ export default function VocabView() {
 
   const [tab, setTab] = useState('study'); // study | library
   const [bank, setBank] = useState({});
-  const [order, setOrder] = useState('shuffle');
+  const [order, setOrder] = useState('due');
+  const [srsInfo, setSrsInfo] = useState(null); // 2.3.1 今日待复习 / 剩余新词
   const [goal, setGoal] = useState(10);
   const [session, setSession] = useState([]);
   const [pos, setPos] = useState(0);
@@ -135,6 +137,9 @@ export default function VocabView() {
     if (api.wordlists) api.wordlists().then((l) => setLists(l || [])).catch(() => {});
   }, []);
   useEffect(() => {
+    if (finished && api.srsStats) api.srsStats().then(setSrsInfo).catch(() => {});
+  }, [finished]);
+  useEffect(() => {
     if (source === 'bank' || !api.wordlistProgress) { setListProgress(null); return; }
     api.wordlistProgress(source).then(setListProgress).catch(() => setListProgress(null));
   }, [source, bank, finished]);
@@ -153,6 +158,7 @@ export default function VocabView() {
       const b = await api.vocabList();
       setBank(b || {});
     } catch (_) { setBank({}); }
+    if (api.srsStats) api.srsStats().then(setSrsInfo).catch(() => {});
   }
 
   const bankList = useMemo(() => Object.values(bank || {}), [bank]);
@@ -228,10 +234,24 @@ export default function VocabView() {
     const size = Math.max(1, Math.min(9999, parseInt(goal, 10) || 10));
     let list;
     if (source !== 'bank') {
-      // 按考试词表学：取这个词表里还没学过的词（常用词在前），答过的词会自动进生词本
-      const fresh = await api.wordlistFresh(source, size).catch(() => []);
-      if (!fresh.length) { notify('这个词表的词都已经在生词本里了，可以切回「我的生词库」复习', 'info'); return; }
-      list = fresh.map((word) => ({ word, source: 'wordlist:' + source }));
+      // 按考试词表学：先复习这个词表里到期的词，再补还没学过的新词（常用词在前，受每日新词配额限制）
+      const due = await api.srsDue({ limit: size, tag: source }).catch(() => ({ words: [], newLeft: size }));
+      const reviews = (due.words || []).filter((w) => w.fsrs);
+      const room = Math.min(size - reviews.length, due.newLeft == null ? size : due.newLeft);
+      const fresh = room > 0 ? await api.wordlistFresh(source, room).catch(() => []) : [];
+      list = [...reviews, ...fresh.map((word) => ({ word, source: 'wordlist:' + source }))];
+      if (!list.length) {
+        notify(due.newLeft === 0 ? '今天的新词配额用完了，到期的词也复习完了。可以在设置里调高每天新词数' : '这个词表今天没有要背的词了', 'info');
+        return;
+      }
+    } else if (order === 'due') {
+      // 2.3.1：今日到期的词（按到期时间）+ 新词配额
+      const due = await api.srsDue({ limit: size }).catch(() => null);
+      list = (due && due.words) || [];
+      if (!list.length) {
+        notify(bankList.length ? '今天到期的词都复习完了，新词配额也用完了。想多背可以把「背的顺序」换成随机' : '生词库还是空的，可以先去听写，或从文件导入生词', 'info');
+        return;
+      }
     } else {
       if (!bankList.length) { notify('生词库还是空的，可以先去听写，或从文件导入生词', 'info'); return; }
       list = sortWords(bankList.map((x) => ({ ...x })), order);
@@ -257,10 +277,12 @@ export default function VocabView() {
   async function openAnswer(reason) {
     setPhase('reveal');
     setResult(reason === 'correct' ? { ok: true } : { ok: false, reason });
+    // FSRS 评级：不认识 → again，认识但拼错 → hard，拼对 → good（之后还可以改判为 easy）
+    const rating = reason === 'unknown' ? 'again' : reason === 'wrong' ? 'hard' : 'good';
     const d = await ensureDetail(cur.word);
     setDetail(d);
     // 从词表来的新词：第一次作答时带上中文和来源，进生词本后能直接显示
-    const extra = cur.source ? { zh: (d && d.zh) || '', source: cur.source } : {};
+    const extra = { rating, ...(cur.source ? { zh: (d && d.zh) || '', source: cur.source } : {}) };
     if (reason === 'unknown') {
       setStats((s) => ({ ...s, unknown: s.unknown + 1 }));
       api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
@@ -294,6 +316,14 @@ export default function VocabView() {
   function nextWord() {
     if (pos + 1 >= session.length) setFinished(true);
     else setPos(pos + 1);
+  }
+
+  /** 拼对后觉得太简单：改判为 Easy，下次隔更久才出现（不删除） */
+  async function markEasy() {
+    if (!cur || !result || !result.ok || result.easy) return;
+    await api.srsRegrade({ word: cur.word, rating: 'easy' }).catch(() => {});
+    setResult((r) => ({ ...r, easy: true }));
+    notify('已标为简单，会隔更久再出现', 'info');
   }
 
   async function deleteCurrent() {
@@ -339,7 +369,7 @@ export default function VocabView() {
       } else if (matchKey(e, keys.next) && phase === 'reveal') {
         e.preventDefault(); nextWord();
       } else if (matchKey(e, keys.tooEasy) && phase === 'reveal' && result && result.ok) {
-        e.preventDefault(); deleteCurrent();
+        e.preventDefault(); markEasy();
       } else if (matchKey(e, keys.rewrite) && phase === 'reveal') {
         e.preventDefault();
         setPhase('spell'); setInput('');
@@ -606,6 +636,11 @@ export default function VocabView() {
             <button className="btn sm" onClick={cancelSession} disabled={!session.length} title="结束这次背单词，回到开始页">
               取消
             </button>
+            {srsInfo ? (
+              <span className="srs-today" title="FSRS 间隔重复：今天到期要复习的词 / 今天还能学的新词">
+                今日待复习 <b>{srsInfo.dueNow}</b> · 新词 <b>{Math.min(srsInfo.newLeft, srsInfo.new)}</b>
+              </span>
+            ) : null}
             <span className="bar-sep" />
             <button
               className={`toggle ${settings && settings.autoSpeakVocab ? 'on' : ''}`}
@@ -673,6 +708,7 @@ export default function VocabView() {
                 <span>第 {pos + 1} / {session.length} 个</span>
                 <div className="spell-progress"><div style={{ width: `${(progress / Math.max(1, session.length)) * 100}%` }} /></div>
                 <span>已背 {progress}</span>
+                {cur.fsrs ? <span className="tag-srs" title="FSRS 间隔重复：这是一个到期复习的词">复习</span> : <span className="tag-srs new" title="第一次学的新词">新词</span>}
                 {cur.wrong ? <span className="tag-bank">不认识 {cur.wrong} 次</span> : null}
               </div>
 
@@ -734,9 +770,14 @@ export default function VocabView() {
               {phase === 'reveal' ? (
                 <div className="spell-result">
                   {result && result.ok && (
-                    <button className="easy-btn" onClick={deleteCurrent} title={`从生词库移除（${keys.tooEasy}）`}>
-                      太简单了！
-                    </button>
+                    <div className="easy-actions">
+                      <button className="easy-btn" onClick={markEasy} disabled={result.easy} title={`标为简单，隔更久再出现（${keys.tooEasy}）`}>
+                        {result.easy ? '已标为简单' : '太简单了！'}
+                      </button>
+                      <button className="btn ghost sm" onClick={deleteCurrent} title="从生词库移除，以后不再出现">
+                        移出生词本
+                      </button>
+                    </div>
                   )}
                   <div className={`result-banner ${result && result.ok ? 'right' : 'wrong'}`}>
                     {result && result.ok ? <IconCheck size={16} /> : <IconClose size={16} />}
