@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IconVolume } from '../Icons.jsx';
 import ClozePrompt from './ClozeCard.jsx';
+import { t as tr } from '../../i18n/index.js';
 
 const KIND_TITLE = {
   en2zh: '选出这个词的中文意思',
@@ -48,10 +49,10 @@ export default function ChoiceCard({ question, onPick, onPlay }) {
   const { kind, prompt, options } = question;
   return (
     <div className={`quiz-card quiz-${kind}`} data-kind={kind}>
-      <div className="quiz-title">{KIND_TITLE[kind]}</div>
+      <div className="quiz-title">{tr(KIND_TITLE[kind])}</div>
       <div className="quiz-prompt">
         {kind === 'listen' ? (
-          <button className="spell-btn quiz-play" onClick={onPlay} title="再听一遍">
+          <button className="spell-btn quiz-play" onClick={onPlay} title={tr('再听一遍')}>
             <IconVolume size={20} />
           </button>
         ) : kind === 'cloze' ? (
@@ -60,7 +61,7 @@ export default function ChoiceCard({ question, onPick, onPlay }) {
           <span className={kind === 'en2zh' ? 'quiz-word' : 'quiz-zh'}>{prompt}</span>
         )}
         {kind === 'en2zh' && onPlay ? (
-          <button className="icon-btn" onClick={onPlay} title="听发音">
+          <button className="icon-btn" onClick={onPlay} title={tr('听发音')}>
             <IconVolume size={14} />
           </button>
         ) : null}

@@ -1464,4 +1464,35 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 2.6.4 剩余文字：英文界面下设置、发音、AI、素材库页面里的中文字符占比（素材内容本身可能是中文，所以只限比例）（截图：设置页）
+  {
+    name: 'i18n-en-rest',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      await S.getState().patchSettings({ uiLang: 'en' });
+      const ratio = () => {
+        const txt = (document.querySelector('.main') || document.body).innerText;
+        return (txt.match(/[\u4e00-\u9fa5]/g) || []).length / Math.max(1, txt.replace(/\\s/g, '').length);
+      };
+      const r = {};
+      for (const v of ['pron', 'ai', 'library', 'settings']) {
+        S.getState().setView(v);
+        await sleep(600);
+        r[v] = Math.round(ratio() * 1000) / 1000;
+      }
+      window.__enRest = r;
+      console.log('i18n-en-rest', JSON.stringify(r));
+    })()`,
+    wait: 300,
+    check: ['.tab'],
+    expect: `window.__enRest && window.__enRest.settings < 0.08 && window.__enRest.pron < 0.15 && window.__enRest.ai < 0.15 && window.__enRest.library < 0.2`,
+    after: `(async () => {
+      const S = window.__msStore;
+      await S.getState().patchSettings({ uiLang: 'zh-CN' });
+      S.getState().setView('study');
+      delete window.__enRest;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];
