@@ -219,7 +219,7 @@ module.exports = [
       '.library-done',
       '.library-card .btn.primary',
     ],
-    expect: `['A2', 'B1', 'B2'].every((l) => document.querySelectorAll('.library-card[data-level="' + l + '"]').length >= 3) && document.querySelectorAll('.library-pack').length === 3 && document.querySelectorAll('.library-done').length > window.__libBefore`,
+    expect: `['A2', 'B1', 'B2'].every((l) => document.querySelectorAll('.library-card[data-level="' + l + '"]').length >= 3) && document.querySelectorAll('.library-pack').length === 4 && document.querySelectorAll('.library-done').length > window.__libBefore`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
   // 2.2.5 AI 模型：用 IPC 加一个本机 Ollama 服务（不需要 Key）和一个缺 Key 的 DeepSeek，设置页列出两行，Key 不回显

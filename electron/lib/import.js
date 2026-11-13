@@ -148,8 +148,9 @@ async function importText(rawText, { settings, dirs, title = '' }) {
     ? dialogueSegments(dlg, { wpm: settings.wpm, gap: settings.gap })
     : buildSegments(text, { wpm: settings.wpm, gap: settings.gap });
   if (!segs.length) throw new Error('这段文字里没有识别到英文句子，请粘贴英文内容');
+  const head = dlg ? dlg.map((l) => l.text).join(' ') : text; // 对话不拿「Waiter:」当标题
   const autoTitle = title
-    || (text.slice(0, 40).replace(/\s+/g, ' ').trim() + (text.length > 40 ? '…' : ''));
+    || (head.slice(0, 40).replace(/\s+/g, ' ').trim() + (head.length > 40 ? '…' : ''));
   return {
     id,
     title: autoTitle,
