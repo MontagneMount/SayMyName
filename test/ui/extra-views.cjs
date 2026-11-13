@@ -490,8 +490,8 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.word-chip.ok', '.word-chip.ok .word-ipa', '.word-chip.wrong', '.phone-issue', '.phone-tips li'],
-    expect: `document.querySelectorAll('.word-ipa').length >= 2 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了|漏了|多了/.test(document.querySelector('.phone-issue')?.textContent || '') && !!document.querySelector('.word-chip.ok .word-ipa')`,
+    check: ['.word-chip.ok', '.word-chip.ok .word-ipa', '.word-chip.wrong', '.phone-issue', '.phone-tips li', '.pace-block', '.pace-title', '.pace-wpm', '.pace-note'],
+    expect: `document.querySelectorAll('.pace-word').length >= 2 && /词\\/分/.test(document.querySelector('.pace-wpm').textContent) && document.querySelectorAll('.word-ipa').length >= 2 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了|漏了|多了/.test(document.querySelector('.phone-issue')?.textContent || '') && !!document.querySelector('.word-chip.ok .word-ipa')`,
     after: `(async () => { if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
   },
   {

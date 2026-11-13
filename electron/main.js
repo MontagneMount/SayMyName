@@ -23,6 +23,7 @@ const { removeDocFiles } = require('./lib/cleanup');
 const { registerModules } = require('./ipc');
 const { parseWordList } = require('./lib/wordimport');
 const { createHistory, migrateStore, reconcileSegments, lastRecOf } = require('./lib/history');
+const { analyzePauses } = require('./lib/pace');
 const { createActivity, backfill } = require('./lib/activity');
 const packs = require('./lib/packs');
 
@@ -814,6 +815,15 @@ function registerIpc() {
       wpm: s.wpm,
     });
     annotatePron(result); // 补音标和「哪个音读错了」（规划 2.1.1）
+    // 语速与停顿（规划 2.1.3）：停顿位置按比例估算，失败不影响评分
+    try {
+      result.pace = analyzePauses({
+        silences: audio.silences,
+        duration: info.duration,
+        target: text,
+        referenceDuration: referenceDuration || (seg && seg.ttsDuration) || 0,
+      });
+    } catch (_) {}
     // 音素级评分（规划 2.1.1 第二步，实验功能，默认关）：失败不影响原有评分
     if (s.phonemeScoring) {
       progress('score', { phase: 'phonemes', percent: 85, message: '音素评分' });
