@@ -77,7 +77,7 @@ test('角色扮演：轮到我的句子录音、别人的播放；录音时长�
 test('场景对话包：每篇都是对话、每句都有说话人、至少 2 个角色，中文不带名字前缀', () => {
   const dir = path.join(ROOT, 'content', 'packs', 'scenes');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
-  assert.ok(files.length >= 6, `只有 ${files.length} 篇`);
+  assert.ok(files.length >= 12, `只有 ${files.length} 篇`);
   for (const f of files) {
     const art = parseArticle(fs.readFileSync(path.join(dir, f), 'utf8'));
     assert.equal(art.meta.genre, 'dialogue', f);
