@@ -35,6 +35,14 @@ function migrateFrom(oldDir, newDir) {
 
 function base() {
   if (cached) return cached;
+  // 开发/测试时可以用环境变量把数据放到任意目录，例如 set APP_DATA_DIR=D:\tmp\ms-data
+  const envDir = process.env.APP_DATA_DIR;
+  if (envDir && writable(envDir)) {
+    cached = path.resolve(envDir);
+    return cached;
+  }
+  // TODO(0.3 待定)：新名字定下来后，在这里加「从原版 M-shadow Studio 数据目录只复制、不移动」的迁移
+  // （原版位置：程序目录\userdata 或 %APPDATA%\M-shadow Studio），并写 migrated-from.json 标记。
   const exeBase = path.join(programDir(), 'userdata');
   if (writable(exeBase)) {
     migrateFrom(app.getPath('userData'), exeBase);
