@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
 
 const api = window.api;
-const KIND = { asr: '识别', net: '联网', cpu: '处理' };
+const KIND = { asr: '识别', net: '联网', cpu: '处理', translate: '翻译', tts: '配音' };
 const STATE = { queued: '排队中', running: '进行中', done: '完成', failed: '失败', canceled: '已取消' };
 const fmtEta = (s) => (s == null ? '' : s >= 60 ? `约 ${Math.round(s / 60)} 分钟` : `约 ${Math.max(1, s)} 秒`);
 

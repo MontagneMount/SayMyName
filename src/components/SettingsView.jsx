@@ -918,7 +918,7 @@ function QueueLimits() {
   if (!l) return null;
   const set = (kind, v) => window.api.queueLimit(kind, v).then(setL).catch(() => {});
   return (
-    <Field label="后台任务并发数" help="导入时识别语音很吃 CPU，默认一次只做 1 个；下载链接等联网任务默认同时 3 个。">
+    <Field label="后台任务并发数" help="导入时识别语音很吃 CPU，默认一次只做 1 个；下载链接等联网任务默认同时 3 个；翻译和配音默认各 2 个。">
       <div className="goal-inputs">
         <label className="goal-input">
           识别
@@ -927,6 +927,14 @@ function QueueLimits() {
         <label className="goal-input">
           联网
           <input type="number" className="queue-limit-net" min={1} max={8} style={{ width: 60 }} value={l.net} onChange={(e) => set('net', e.target.value)} />个
+        </label>
+        <label className="goal-input">
+          翻译
+          <input type="number" className="queue-limit-translate" min={1} max={8} style={{ width: 60 }} value={l.translate || 2} onChange={(e) => set('translate', e.target.value)} />个
+        </label>
+        <label className="goal-input">
+          配音
+          <input type="number" className="queue-limit-tts" min={1} max={8} style={{ width: 60 }} value={l.tts || 2} onChange={(e) => set('tts', e.target.value)} />个
         </label>
       </div>
     </Field>

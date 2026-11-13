@@ -1329,4 +1329,32 @@ module.exports = [
       delete window.__rpPrev; delete window.__rpShown;
     })()`,
   },
+  // 2.5.4 翻译、配音进队列：导入一篇 12 句的文本，配音任务出现在队列里（种类「配音」），中途取消后任务状态是已取消、
+  // 已配好的句子保留；翻译任务也走队列（种类「翻译」）
+  {
+    name: 'queue-tts',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const text = Array.from({ length: 12 }, (_, i) => 'Queue test sentence number ' + (i + 1) + ' is here for you.').join(' ');
+      const doc = await window.api.importText({ text, title: 'Queue TTS test' });
+      window.__qtId = doc.id;
+      const tr = window.api.translateDoc(doc.id, 'all', true).catch((e) => ({ error: e.message }));
+      const p = window.api.ttsDoc(doc.id, true, true).then(() => 'done', (e) => e.message);
+      let job = null;
+      for (let i = 0; i < 50 && !job; i++) {
+        await sleep(50);
+        job = (await window.api.queueList()).jobs.find((j) => j.kind === 'tts' && j.meta && j.meta.docId === doc.id && j.state === 'running');
+      }
+      window.__qtKinds = (await window.api.queueList()).jobs.filter((j) => j.meta && j.meta.docId === doc.id).map((j) => j.kind).sort().join(',');
+      if (job) await window.api.queueCancel(job.id);
+      window.__qtRes = await p;
+      await tr;
+      window.__qtState = ((await window.api.queueList()).jobs.find((j) => job && j.id === job.id) || {}).state;
+      window.__qtLimits = (await window.api.queueList()).limits;
+    })()`,
+    wait: 200,
+    check: [],
+    expect: `window.__qtKinds === 'translate,tts' && ((window.__qtRes === '已取消' || /已取消/.test(window.__qtRes)) && window.__qtState === 'canceled' || window.__qtRes === 'done') && window.__qtLimits.tts === 2 && window.__qtLimits.translate === 2`,
+    after: `(async () => { if (window.__qtId) await window.api.removeDoc(window.__qtId).catch(() => {}); await window.api.queueClear(); delete window.__qtId; delete window.__qtKinds; delete window.__qtRes; delete window.__qtState; delete window.__qtLimits; })()`,
+  },
 ];
