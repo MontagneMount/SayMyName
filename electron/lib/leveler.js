@@ -42,12 +42,29 @@ function baseOf(token) {
   return token.replace(/'[a-z]+$/i, '');
 }
 
+// 英式拼写按美式词条也查一遍，取较低的等级：colourful → colorful、centre → center
 function wordLevel(word) {
   const w = String(word || '').toLowerCase();
+  const us = w
+    .replace(/our/, 'or')
+    .replace(/is(e|ed|es|ing)$/, 'iz$1')
+    .replace(/tre$/, 'ter');
+  const a = rawLevel(w);
+  if (us === w) return a;
+  const b = rawLevel(us);
+  if (a == null) return b;
+  return b == null ? a : Math.min(a, b);
+}
+
+function rawLevel(w) {
   if (IRREGULAR[w]) return 0;
   let base = ecdict.lemma(w) || w; // 变形词（joined）按原形算
   if (!Number.isFinite(ecdict.freqRank(base))) {
     // 词典没收录的变形：简单去掉词尾再试（scrolling → scroll）
+    const us = w
+      .replace(/our/, 'or')
+      .replace(/is(e|ed|es|ing)$/, 'iz$1')
+      .replace(/tre$/, 'ter');
     const stem = [
       w.replace(/ies$/, 'y'),
       w.replace(/(ing|ed|es|s)$/, ''),

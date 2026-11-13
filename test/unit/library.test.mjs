@@ -96,3 +96,13 @@ test('leveler：缩写和所有格还原成原词，不再被当成难词', () =
   const r = levelText(["I don't know. It's six o'clock, and we can't wait."]);
   assert.deepEqual(r.hardWords, []);
 });
+
+test('leveler：英式拼写按美式词条定级', () => {
+  for (const [gb, us] of [
+    ['colourful', 'colorful'],
+    ['centre', 'center'],
+    ['organised', 'organized'],
+  ]) {
+    assert.equal(wordLevel(gb), wordLevel(us), gb);
+  }
+});
