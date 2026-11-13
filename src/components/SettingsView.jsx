@@ -162,6 +162,14 @@ export default function SettingsView() {
             />
           </Field>
 
+          <Field label="每句保留几条跟读录音" help="跟读历史里每句只留最近这么多条录音，更旧的自动删除，省磁盘空间。默认 10">
+            <input
+              type="number" min={1} max={100} style={{ width: 100 }}
+              value={settings.historyKeep || 10}
+              onChange={(e) => save({ historyKeep: Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 10)) })}
+            />
+          </Field>
+
           <Field label="每天最多学几个新词" help="背单词的「今日到期 + 新词」模式里，每天新加入复习的词数上限（FSRS 间隔重复）">
             <input
               type="number" min={1} max={500} style={{ width: 100 }}

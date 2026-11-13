@@ -41,4 +41,13 @@ module.exports = [
     expect: `document.querySelectorAll('.quiz-option').length === 4 && document.querySelector('.quiz-card').dataset.kind === '${kind}'`,
     after: `(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true })); await new Promise((r) => setTimeout(r, 1300)); const ok = !!document.querySelector('.result-banner'); ${clickText('.vocab-bar .btn', '取消')}; ${setSelect('.quiz-type-select', 'spell')}; ${setSelect('.order-select', 'due')}; if (!ok) throw new Error('选完没有进入揭晓页'); })()`,
   })),
+  // 2.1.5 跟读历史：老格式录音已迁移（3 条），点“已跟读 3 次”打开历史，右侧显示进步曲线
+  {
+    name: 'study-history',
+    go: `(async () => { document.querySelectorAll('.tab')[0].click(); await new Promise((r) => setTimeout(r, 500)); document.querySelector('.row-history').click(); })()`,
+    wait: 900,
+    check: ['.history-sentence', '.hi-time', '.hi-break', '.hi-tag', '.pc-title', '.row-history'],
+    expect: `document.querySelectorAll('.history-item').length === 3 && !!document.querySelector('.history-chart') && !!document.querySelector('.progress-curve') && document.querySelector('.row-history').textContent.includes('3')`,
+    after: `[...document.querySelectorAll('.history-modal .btn')].find((b) => b.textContent.includes('关闭')).click()`,
+  },
 ];

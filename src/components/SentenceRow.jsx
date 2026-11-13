@@ -9,12 +9,15 @@ import { fmtTime, scoreColor } from '../lib/utils.js';
  * 一行句子右侧固定四个位置：评分 · 播放 · 跟读 · 回放我的录音。
  * 模糊模式下只有鼠标移到「左边文字区」才临时变清晰，移到右侧按钮区不变。
  */
-export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel }) {
+export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel }) {
   const score = seg.bestScore || seg.lastScore;
   const badgeClass = score >= 85 ? 'great' : score >= 70 ? 'mid' : 'low';
   const showEn = mode !== 'zh';
   const showZh = (mode === 'both' || mode === 'zh') && !!seg.zh;
-  const lastRec = seg.recordings && seg.recordings.length ? seg.recordings[seg.recordings.length - 1] : null;
+  // 2.1.5 之后明细在 history 里，句子上只有 attempts / lastRec；老数据兜底读 recordings
+  const legacy = Array.isArray(seg.recordings) ? seg.recordings : [];
+  const attempts = seg.attempts != null ? seg.attempts : legacy.length;
+  const lastRec = seg.lastRec || (legacy.length ? legacy[legacy.length - 1] : null);
 
   return (
     <div className={`sentence-row ${active ? 'active' : ''}`}>
@@ -70,7 +73,15 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
           {showZh && !editing && <div className="row-zh">{seg.zh}</div>}
           <div className="row-sub">
             <span>{fmtTime(seg.start)} – {fmtTime(seg.end)}</span>
-            {seg.recordings && seg.recordings.length ? <span>已跟读 {seg.recordings.length} 次</span> : null}
+            {attempts ? (
+              <button
+                className="row-history"
+                title="查看这句的跟读历史和进步"
+                onClick={(e) => { e.stopPropagation(); onHistory && onHistory(idx); }}
+              >
+                已跟读 {attempts} 次
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
