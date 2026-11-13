@@ -1679,3 +1679,16 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .report-line { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .report-badge { margin-left: 8px; color: var(--ink); }
 .report-empty { margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+
+/* 2.7.1 磁盘占用 */
+.storage-panel { display: grid; gap: 8px; max-width: 520px; }
+.storage-total { font-size: 13px; color: var(--ink-2); }
+.storage-total b { color: var(--ink); }
+.storage-areas { display: grid; gap: 4px; }
+.storage-area { display: grid; grid-template-columns: 150px 1fr 80px; align-items: center; gap: 8px; font-size: 12px; }
+.storage-label { color: var(--ink); }
+.storage-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.storage-bar i { display: block; height: 100%; background: var(--accent); }
+.storage-size { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.storage-clean { display: grid; gap: 6px; justify-items: start; }
+.storage-none { font-size: 12px; color: var(--ink-3); }

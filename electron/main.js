@@ -8,6 +8,8 @@ const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx, clipDoc } = require('./lib/import');
 const { parseRange } = require('./lib/clip');
 const backup = require('./lib/backup');
+const { mergeBackup } = require('./lib/backupMerge');
+const storage = require('./lib/storage');
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
 const { createLlm, migrateLegacy } = require('./lib/llm');
@@ -664,6 +666,10 @@ function registerIpc() {
     return true;
   });
 
+  // 2.7.1：磁盘占用和清理孤立文件
+  ipcMain.handle('storage:usage', () => ({ ...storage.usage(dirs.base), cleanup: (({ groups, bytes }) => ({ groups, bytes }))(storage.planCleanup(dirs.base, store.getDocs())) }));
+  ipcMain.handle('storage:cleanup', (e, { kinds = [] } = {}) => storage.runCleanup(dirs.base, store.getDocs(), (kinds || []).filter((k) => ['media', 'recordings', 'tts', 'tmp'].includes(k))));
+
   // 2.4.5：把学习报告卡片截成 PNG（rect 是页面里的区域，单位 CSS 像素）
   ipcMain.handle('report:png', async (e, { rect, name = '学习报告', out = '' } = {}) => {
     if (!win || win.isDestroyed()) return null;
@@ -702,7 +708,7 @@ function registerIpc() {
     if (activity) activity.flush();
     return backup.createBackup(dirs.base, file, { recordings, media }, { app: app.getVersion() });
   });
-  ipcMain.handle('backup:restore', async (e, { file = '' } = {}) => {
+  ipcMain.handle('backup:restore', async (e, { file = '', mode = 'overwrite' } = {}) => {
     let f = file;
     if (!f) {
       const r = await dialog.showOpenDialog(win, { title: '从备份恢复', properties: ['openFile'], filters: [{ name: '备份', extensions: ['msbackup'] }] });
@@ -712,7 +718,7 @@ function registerIpc() {
     backup.readBackup(f); // 先校验，坏文件不动当前数据
     if (activity) activity.flush();
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const res = backup.restoreBackup(dirs.base, f, {
+    const res = (mode === 'merge' ? mergeBackup : backup.restoreBackup)(dirs.base, f, {
       // 恢复前先把当前数据（含录音，不含媒体）备份一份，失败就不恢复
       before: () => backup.createBackup(dirs.base, path.join(backupsDir(), `before-restore-${stamp}.msbackup`), { recordings: true, media: false }, { app: app.getVersion() }).file,
     });

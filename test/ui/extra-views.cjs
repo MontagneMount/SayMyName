@@ -841,12 +841,12 @@ module.exports = [
       const info = await window.api.info();
       window.__bk = await window.api.backupCreate({ recordings: false, out: info.dataDir + '/backups/ui-test.msbackup' });
       document.querySelector('.top-right .iconb[title="设置"]').click();
-      for (let i = 0; i < 30 && !document.querySelector('.backup-item'); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 30 && !(document.querySelector('.backup-item') && document.querySelector('.storage-area')); i++) await new Promise((r) => setTimeout(r, 100));
       document.querySelector('.backup-panel').scrollIntoView({ block: 'center' });
     })()`,
     wait: 300,
-    check: ['.backup-panel', '.backup-rec', '.backup-media', '.backup-create', '.backup-restore', '.backup-list', '.backup-item', '.backup-item-restore'],
-    expect: `window.__bk && window.__bk.files > 0 && !document.querySelector('.backup-media').checked && [...document.querySelectorAll('.backup-name')].some((x) => x.textContent.includes('ui-test.msbackup'))`,
+    check: ['.backup-panel', '.backup-rec', '.backup-media', '.backup-create', '.backup-restore', '.backup-list', '.backup-item', '.backup-item-restore', '.restore-mode', '.restore-merge', '.storage-panel', '.storage-total', '.storage-area'],
+    expect: `window.__bk && window.__bk.files > 0 && document.querySelector('.restore-merge').checked && document.querySelectorAll('.storage-area').length >= 2 && !document.querySelector('.backup-media').checked && [...document.querySelectorAll('.backup-name')].some((x) => x.textContent.includes('ui-test.msbackup'))`,
     after: `(async () => { delete window.__bk; ${clickText('.tab', '学习跟读')}; })()`,
   },
   // 2.4.4 成就徽章：学习统计页的徽章墙，种子数据里有跟读记录，「开口第一句」应已解锁，其余显示进度
