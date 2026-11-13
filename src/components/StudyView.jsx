@@ -225,7 +225,7 @@ export default function StudyView() {
     segs.splice(mergeModal.idx, parts.length, merged);
     setMergeModal(null);
     await persistSegments(segs);
-    notify(`已合并 ${parts.length} 句，译文与配音在后台补齐`, 'success');
+    notify(tr('已合并 {a} 句，译文与配音在后台补齐', { a: parts.length }), 'success');
   }
 
   async function deleteSeg(i) {
@@ -263,7 +263,7 @@ export default function StudyView() {
     try {
       await window.api.vocabAdd({ word: wordPop.word, reason: 'manual', sentence: '', senZh: '' });
       setWordPop((p) => ({ ...p, added: true }));
-      notify(`「${wordPop.word}」已加入生词库`, 'success');
+      notify(tr('「{a}」已加入生词库', { a: wordPop.word }), 'success');
     } catch (_) { notify('加入生词库失败', 'error'); }
   }
 
@@ -590,7 +590,7 @@ export default function StudyView() {
                 句（共 {n} 句）
               </div>
               <div className="clip-preview">
-                <div>共 {hi - lo + 1} 句{timed && typeof s0.start === 'number' ? `，约 ${Math.round(s1.end - s0.start)} 秒` : ''}</div>
+                <div>共 {hi - lo + 1} 句{timed && typeof s0.start === 'number' ? tr('，约 {a} 秒', { a: Math.round(s1.end - s0.start) }) : ''}</div>
                 <div className="clip-first">「{s0.text.slice(0, 60)}」</div>
                 {hi > lo && <div className="clip-last">…「{s1.text.slice(0, 60)}」</div>}
               </div>

@@ -412,7 +412,7 @@ export default function VocabView() {
         openAnswer('unknown');
       } else if (matchKey(e, keys.hint) && phase === 'spell') {
         e.preventDefault();
-        notify(`提示：${cur.word[0].toUpperCase()} 开头，共 ${cur.word.length} 个字母`, 'info');
+        notify(tr('提示：{a} 开头，共 {b} 个字母', { a: cur.word[0].toUpperCase(), b: cur.word.length }), 'info');
       } else if (matchKey(e, keys.next) && phase === 'reveal') {
         e.preventDefault(); nextWord();
       } else if (matchKey(e, keys.tooEasy) && phase === 'reveal' && result && result.ok) {
@@ -502,7 +502,7 @@ export default function VocabView() {
       }
       await reload();
       setImportTask({ running: true, percent: 100 });
-      notify(`已从文件导入 ${newWords.length} 个新单词，音标和中文意思已补全`, 'info');
+      notify(tr('已从文件导入 {a} 个新单词，音标和中文意思已补全', { a: newWords.length }), 'info');
       setTimeout(() => setImportTask({ running: false, percent: 0 }), 1500);
     } catch (e) {
       setImportTask({ running: false, percent: 0 });
@@ -551,7 +551,7 @@ export default function VocabView() {
     setSelected([]);
     await reload();
     setPage((p) => Math.min(p, nextPageCount)); // 一次删除、页码一次性收拢，避免表格连续抽动
-    notify(`已删除 ${n} 个生词`, 'info');
+    notify(tr('已删除 {a} 个生词', { a: n }), 'info');
   }
 
   async function openExport() {
@@ -593,10 +593,10 @@ export default function VocabView() {
         setExportTask({ running: false, percent: 100 });
         notify(
           r.mediaDir
-            ? `已导出 ${r.count} 个单词（${r.audioCount} 个发音）：${r.path}。在 Anki 里「文件 → 导入」这个 txt，再把 ${r.mediaDir} 里的 mp3 复制到 Anki 的 collection.media 文件夹`
+            ? tr('已导出 {a} 个单词（{b} 个发音）：{c}。在 Anki 里「文件 → 导入」这个 txt，再把 {d} 里的 mp3 复制到 Anki 的 collection.media 文件夹', { a: r.count, b: r.audioCount, c: r.path, d: r.mediaDir })
             : exportFormat === 'anki'
-              ? `已导出 ${r.count} 个单词：${r.path}。在 Anki 里「文件 → 导入」即可`
-              : `已导出 ${r.count} 个单词：${r.path}`,
+              ? tr('已导出 {a} 个单词：{b}。在 Anki 里「文件 → 导入」即可', { a: r.count, b: r.path })
+              : tr('已导出 {a} 个单词：{b}', { a: r.count, b: r.path }),
           'info',
         );
         setTimeout(() => setExportTask({ running: false, percent: 0 }), 1500);
@@ -765,7 +765,7 @@ export default function VocabView() {
               </div>
               <div className="empty-hint">
                 {bankList.length
-                  ? `生词库里有 ${bankList.length} 个词。选好「背的顺序」和「背几个」，点上面的「开始背」就行。`
+                  ? tr('生词库里有 {a} 个词。选好「背的顺序」和「背几个」，点上面的「开始背」就行。', { a: bankList.length })
                   : '可以从文件导入生词（txt / pdf / word / csv），或者在「听写拼写」里拼错几个词，它们会自动进来。'}
               </div>
               <div style={{ marginTop: 16 }} className="inline empty-actions">
@@ -818,10 +818,10 @@ export default function VocabView() {
                   <>
                     <div className="vocab-ask-title">{tr('你认识这个单词吗？')}</div>
                     <div className="known-split">
-                      <button className="known-half known" onClick={markKnown} title={`认识，去拼写（${keys.known}）`}>
+                      <button className="known-half known" onClick={markKnown} title={tr('认识，去拼写（{a}）', { a: keys.known })}>
                         {tr('认识')}
                       </button>
-                      <button className="known-half unknown" onClick={() => openAnswer('unknown')} title={`不认识，直接看释义（${keys.unknown}）`}>
+                      <button className="known-half unknown" onClick={() => openAnswer('unknown')} title={tr('不认识，直接看释义（{a}）', { a: keys.unknown })}>
                         {tr('不认识')}
                       </button>
                     </div>
@@ -854,7 +854,7 @@ export default function VocabView() {
                 <div className="spell-result">
                   {result && result.ok && (
                     <div className="easy-actions">
-                      <button className="easy-btn" onClick={markEasy} disabled={result.easy} title={`标为简单，隔更久再出现（${keys.tooEasy}）`}>
+                      <button className="easy-btn" onClick={markEasy} disabled={result.easy} title={tr('标为简单，隔更久再出现（{a}）', { a: keys.tooEasy })}>
                         {result.easy ? tr('已标为简单') : tr('太简单了！')}
                       </button>
                       <button className="btn ghost sm" onClick={deleteCurrent} title={tr('从生词库移除，以后不再出现')}>
@@ -927,7 +927,7 @@ export default function VocabView() {
                     <button
                       className="btn sm"
                       onClick={() => { setPhase('spell'); setInput(''); setTimeout(() => inputRef.current && inputRef.current.focus(), 30); }}
-                      title={`重写一遍（${keys.rewrite}）`}
+                      title={tr('重写一遍（{a}）', { a: keys.rewrite })}
                     >
                       {tr('重写一遍')}
                     </button>
@@ -1087,7 +1087,7 @@ export default function VocabView() {
                 )}
               </div>
             </div>
-            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? '生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）' : `生词本-日期.${exportFormat === 'txt' ? 'txt' : 'csv'}`}。音标和中文缺失时会在导出前自动补齐。</div>
+            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? '生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）' : tr('生词本-日期.{a}', { a: exportFormat === 'txt' ? 'txt' : 'csv' })}。音标和中文缺失时会在导出前自动补齐。</div>
             {exportError ? <div className="export-error">{exportError}</div> : null}
             <div className="modal-foot">
               <button className="btn" onClick={startExport} title={tr('关闭弹窗，导出放到后台继续，不影响其他操作')}>{tr('后台导出')}</button>

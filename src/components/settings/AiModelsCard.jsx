@@ -76,7 +76,7 @@ export default function AiModelsCard({ notify }) {
     setTests((t) => ({ ...t, [id]: { running: true } }));
     try {
       const r = await api.llmTest(id);
-      setTests((t) => ({ ...t, [id]: { ok: true, msg: `可用：${r.text || 'OK'}（${r.ms} ms）` } }));
+      setTests((t) => ({ ...t, [id]: { ok: true, msg: tr('可用：{a}（{b} ms）', { a: r.text || 'OK', b: r.ms }) } }));
     } catch (e) {
       setTests((t) => ({
         ...t,
@@ -250,7 +250,7 @@ export default function AiModelsCard({ notify }) {
       {confirmDel ? (
         <ConfirmDialog
           title={tr('删除模型服务')}
-          message={`确定删除「${confirmDel.name}」吗？保存的 API Key 也会一起删除。`}
+          message={tr('确定删除「{a}」吗？保存的 API Key 也会一起删除。', { a: confirmDel.name })}
           confirmText={tr('删除')}
           danger
           onCancel={() => setConfirmDel(null)}

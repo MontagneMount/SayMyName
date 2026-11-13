@@ -117,7 +117,7 @@ export default function GenerateModal({ onClose }) {
         )}
 
         <div className="modal-foot">
-          <span className="modal-tip">{draft && draft.model ? `模型：${draft.model}` : ''}</span>
+          <span className="modal-tip">{draft && draft.model ? tr('模型：{a}', { a: draft.model }) : ''}</span>
           <button className="btn" onClick={state === 'loading' ? cancel : onClose}>{state === 'loading' ? tr('停止') : tr('关闭')}</button>
           <button className="btn gen-run" disabled={state === 'loading'} onClick={run}>{draft ? tr('重新生成') : tr('生成')}</button>
           {draft && (

@@ -403,17 +403,17 @@ export default function SpellingView() {
           </div>
 
           <div className="spell-play">
-            <button className="spell-btn" onClick={() => playCurrent()} title={`再听一遍（${keys.replay}）`}>
+            <button className="spell-btn" onClick={() => playCurrent()} title={tr('再听一遍（{a}）', { a: keys.replay })}>
               <IconVolume size={22} />
             </button>
             <div className="spell-hint">
               {mode === 'word' ? tr('听单词，写出拼写') : tr('听整句，写出完整句子')}
             </div>
             <div className="spell-tools">
-              <button className="btn sm zh-btn" onClick={showMeaning} disabled={zhLoading} title={`中文意思（${keys.meaning}）`}>
+              <button className="btn sm zh-btn" onClick={showMeaning} disabled={zhLoading} title={tr('中文意思（{a}）', { a: keys.meaning })}>
                 <IconEye size={12} /> {zhLoading ? tr('查询中…') : tr('中文意思')}
               </button>
-              <button className="btn sm zh-btn" onClick={showHint} title={`提示（${keys.hint}）`}>
+              <button className="btn sm zh-btn" onClick={showHint} title={tr('提示（{a}）', { a: keys.hint })}>
                 {tr('提示')}
               </button>
             </div>
@@ -463,14 +463,14 @@ export default function SpellingView() {
             <div className="spell-result">
               <div className={`result-banner ${checked.ok ? 'right' : 'wrong'}`}>
                 {checked.ok ? <IconCheck size={16} /> : <IconClose size={16} />}
-                {checked.ok ? '完全正确' : `正确率 ${Math.round(checked.diff.ratio * 100)}%（${checked.diff.correct}/${checked.diff.total} 词）`}
+                {checked.ok ? '完全正确' : tr('正确率 {a}%（{b}/{c} 词）', { a: Math.round(checked.diff.ratio * 100), b: checked.diff.correct, c: checked.diff.total })}
               </div>
 
               {!checked.ok && (
                 <div className="words-diff">
                   {checked.diff.ops.map((o, i) => {
                     if (o.type === 'ok') return <span key={i} className="word-chip ok">{o.ref}</span>;
-                    if (o.type === 'wrong') return <span key={i} className="word-chip wrong" title={`你写了 ${o.hyp}`}>{o.ref}</span>;
+                    if (o.type === 'wrong') return <span key={i} className="word-chip wrong" title={tr('你写了 {a}', { a: o.hyp })}>{o.ref}</span>;
                     if (o.type === 'miss') return <span key={i} className="word-chip miss">{o.ref}</span>;
                     return <span key={i} className="word-chip extra">{o.hyp}</span>;
                   })}

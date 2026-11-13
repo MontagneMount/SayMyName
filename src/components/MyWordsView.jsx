@@ -50,7 +50,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
         await api.vocabAdd({ word: w, reason: 'wrong', sentence: (c && c.text) || '' });
       }
       api.vocabEnrich({ words: fresh }).catch(() => {});
-      notify(`已把 ${fresh.length} 个难词加入生词本，可以去「背单词」或「听写」里练`, 'info');
+      notify(tr('已把 {a} 个难词加入生词本，可以去「背单词」或「听写」里练', { a: fresh.length }), 'info');
       if (onAdded) onAdded();
     } catch (e) {
       notify('加入生词本失败：' + (e.message || ''), 'error');
@@ -129,7 +129,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
                       {c.alive ? (
                         <button
                           className="mw-goto"
-                          title={`回到《${c.title}》第 ${c.idx + 1} 句`}
+                          title={tr('回到《{a}》第 {b} 句', { a: c.title, b: c.idx + 1 })}
                           onClick={() => goSentence(c)}
                         >
                           {tr('回到原句')}

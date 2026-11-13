@@ -276,7 +276,13 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   async function saveAsDoc() {
     const p = (n) => String(n).padStart(2, '0');
     const d = new Date();
-    const title = `对话 · ${role.nameZh} · ${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    const title = tr('对话 · {a} · {b}/{c} {d}:{e}', {
+      a: role.nameZh,
+      b: d.getMonth() + 1,
+      c: d.getDate(),
+      d: p(d.getHours()),
+      e: p(d.getMinutes()),
+    });
     const text = history.map((m) => m.content.trim()).join('\n\n');
     try {
       await importText(text, title);
@@ -440,7 +446,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
             {latency && (
               <div className="chat-latency">
                 识别 {latency.asr != null ? latency.asr.toFixed(1) : '—'} 秒
-                {latency.first != null && ` · 松开到 AI 开口 ${latency.first.toFixed(1)} 秒`}
+                {latency.first != null && tr(' · 松开到 AI 开口 {a} 秒', { a: latency.first.toFixed(1) })}
               </div>
             )}
           </div>

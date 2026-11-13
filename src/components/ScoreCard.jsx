@@ -206,7 +206,7 @@ export default function ScoreCard({ result, index = null }) {
                       title={
                         p.level === 'skip'
                           ? `/${p.ipa}/ 被吞掉了（不扣分）`
-                          : `/${p.ipa}/ ${p.score} 分${p.heard ? `，听起来像 /${p.heard}/` : ''}`
+                          : `/${p.ipa}/ ${p.score} 分${p.heard ? tr('，听起来像 /{a}/', { a: p.heard }) : ''}`
                       }
                     >
                       {p.ipa}

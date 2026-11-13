@@ -174,7 +174,7 @@ export default function MinimalPairs() {
             </div>
             {answer && (
               <div className={`mp-result ${answer.right ? 'ok' : 'bad'}`}>
-                {answer.right ? '答对了！' : `不对，读的是 ${q.word}`}
+                {answer.right ? '答对了！' : tr('不对，读的是 {a}', { a: q.word })}
                 <button className="btn sm" onClick={() => say(q.other)}>
                   听 {q.other}
                 </button>
@@ -215,14 +215,14 @@ export default function MinimalPairs() {
               <div className={`mp-result ${answer.verdict === 'ok' ? 'ok' : 'bad'}`}>
                 {answer.gop
                   ? answer.verdict === 'ok'
-                    ? `听起来是 ${q.word}，读得不错`
+                    ? tr('听起来是 {a}，读得不错', { a: q.word })
                     : answer.verdict === 'other'
-                      ? `听起来更像对立词 ${q.other}，注意：${group.tip}`
-                      : `${q.word} 和 ${q.other} 分不太出来，再读一次试试`
+                      ? tr('听起来更像对立词 {a}，注意：{b}', { a: q.other, b: group.tip })
+                      : tr('{a} 和 {b} 分不太出来，再读一次试试', { a: q.word, b: q.other })
                   : answer.verdict === 'ok'
-                    ? `识别成了 ${q.word}，读得不错`
+                    ? tr('识别成了 {a}，读得不错', { a: q.word })
                     : answer.verdict === 'other'
-                      ? `被识别成了对立词 ${q.other}，注意：${group.tip}`
+                      ? tr('被识别成了对立词 {a}，注意：{b}', { a: q.other, b: group.tip })
                       : '没识别出目标词，再读一次试试'}
                 <span className="mp-heard">（识别结果：{answer.heard || '空'}）</span>
               </div>
@@ -233,7 +233,11 @@ export default function MinimalPairs() {
                 {q.word} {answer.gop.target ?? '—'} 分 ｜ {q.other} {answer.gop.other ?? '—'} 分
                 <span className="phoneme-phones mp-gop-phones">
                   {answer.gop.phones.map((p, j) => (
-                    <span key={j} className={`ph ph-${p.level}`} title={p.heard ? `听起来像 /${p.heard}/` : ''}>
+                    <span
+                      key={j}
+                      className={`ph ph-${p.level}`}
+                      title={p.heard ? tr('听起来像 /{a}/', { a: p.heard }) : ''}
+                    >
                       {p.ipa}
                     </span>
                   ))}
@@ -250,9 +254,12 @@ export default function MinimalPairs() {
         )}
 
         <div className="mp-stats">
-          {mine ? `本组 ${mine.right}/${mine.total}（${mine.rate}%）` : '本组还没练'}
+          {mine ? tr('本组 {a}/{b}（{c}%）', { a: mine.right, b: mine.total, c: mine.rate }) : '本组还没练'}
           {weakest && weakest.group !== gid
-            ? ` ｜ 最需要练：${data.groups.find((g) => g.id === weakest.group).title}（${weakest.rate}%）`
+            ? tr(' ｜ 最需要练：{a}（{b}%）', {
+                a: data.groups.find((g) => g.id === weakest.group).title,
+                b: weakest.rate,
+              })
             : ''}
         </div>
       </div>

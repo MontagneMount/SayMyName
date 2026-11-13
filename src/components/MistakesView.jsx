@@ -163,7 +163,7 @@ export default function MistakesView({ voice, rate = 1 }) {
               {practice.result.ok
                 ? practice.result.removed
                   ? '答对了，已连续答对 2 次，移出错题本'
-                  : `答对了，再对 1 次就移出（连对 ${practice.result.streak}/2）`
+                  : tr('答对了，再对 1 次就移出（连对 {a}/2）', { a: practice.result.streak })
                 : '还是错了，连对清零'}
               <div className="mk-answer-line">
                 正确答案：<b>{item.target}</b>
@@ -211,7 +211,7 @@ export default function MistakesView({ voice, rate = 1 }) {
           ))}
         </select>
         <span className="mk-stats">
-          {stats ? `共 ${stats.total} 条${stats.cleared ? `，已练会移出 ${stats.cleared} 条` : ''}` : ''}
+          {stats ? `共 ${stats.total} 条${stats.cleared ? tr('，已练会移出 {a} 条', { a: stats.cleared }) : ''}` : ''}
         </span>
         <button className="btn sm primary mk-practice-start" disabled={!items.length} onClick={start}>
           错题重练{items.length ? `（${Math.min(20, items.length)} 题）` : ''}

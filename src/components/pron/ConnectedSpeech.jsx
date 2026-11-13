@@ -38,7 +38,7 @@ export default function ConnectedSpeech() {
   }
 
   function importAll() {
-    useStore.getState().importText(group.sentences.join('\n'), `${group.title}专项练习`);
+    useStore.getState().importText(group.sentences.join('\n'), tr('{a}专项练习', { a: group.title }));
   }
 
   return (

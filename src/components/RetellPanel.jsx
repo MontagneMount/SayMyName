@@ -188,7 +188,7 @@ function RetellResult({ r, onAgain }) {
           )}
           {ai.language.comments && (
             <div className="exam-comment">
-              <b>语言{ai.language.score != null ? ` ${ai.language.score} 分` : ''}：</b>
+              <b>语言{ai.language.score != null ? tr(' {a} 分', { a: ai.language.score }) : ''}：</b>
               {ai.language.comments}
             </div>
           )}

@@ -567,7 +567,7 @@ export default function SettingsView() {
               {asrOptions.map((m) => (
                 <option key={m.id} value={m.id}>
                   {String(m.name).replace(/^whisper-/, '')}{m.builtin ? tr('（内置') : tr('（自定义')}
-                  {m.size ? `，约 ${Math.max(1, Math.round(m.size / 1024 / 1024))}MB` : ''}）
+                  {m.size ? tr('，约 {a}MB', { a: Math.max(1, Math.round(m.size / 1024 / 1024)) }) : ''}）
                   {m.id === 'Xenova/whisper-small.en' ? tr(' · 推荐') : ''}
                 </option>
               ))}
@@ -717,7 +717,7 @@ function BackupPanel({ notify }) {
     setBusy(true);
     try {
       const r = await window.api.backupCreate({ recordings: rec, media });
-      if (r) notify(`已备份 ${r.files} 个文件（${mb(r.bytes)}）`, 'success');
+      if (r) notify(tr('已备份 {a} 个文件（{b}）', { a: r.files, b: mb(r.bytes) }), 'success');
       reload();
     } catch (e) {
       notify(e.message || '备份失败', 'error');
@@ -729,7 +729,7 @@ function BackupPanel({ notify }) {
     setBusy(true);
     try {
       const r = await window.api.backupRestore({ file, mode });
-      if (r) notify(`${mode === 'merge' ? `已合并 ${r.merged.length} 个数据文件、补上 ${r.added} 个文件` : `已恢复 ${r.restored} 个文件`}，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。`, 'success');
+      if (r) notify(`${mode === 'merge' ? tr('已合并 {a} 个数据文件、补上 {b} 个文件', { a: r.merged.length, b: r.added }) : tr('已恢复 {a} 个文件', { a: r.restored })}，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。`, 'success');
     } catch (e) {
       notify(e.message || '恢复失败', 'error');
     }

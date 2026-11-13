@@ -65,7 +65,7 @@ export default function AiView() {
   async function addPhrase(phrase, sentence) {
     try {
       await window.api.vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
-      notify(`「${phrase.length > 30 ? phrase.slice(0, 30) + '…' : phrase}」已加入生词本`, 'success');
+      notify(tr('「{a}」已加入生词本', { a: phrase.length > 30 ? phrase.slice(0, 30) + '…' : phrase }), 'success');
     } catch (_) {
       notify('加入生词本失败', 'error');
     }

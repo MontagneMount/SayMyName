@@ -99,7 +99,7 @@ export default function LibraryView() {
                   <h3>{pack.title}</h3>
                   <p className="setting-desc">
                     {pack.description}
-                    {pack.error ? `（读取失败：${pack.error}）` : ''}
+                    {pack.error ? tr('（读取失败：{a}）', { a: pack.error }) : ''}
                   </p>
                 </div>
                 <button className="btn" disabled={!todo.length || !!busy} onClick={() => doImport(pack, todo, pack.id)}>

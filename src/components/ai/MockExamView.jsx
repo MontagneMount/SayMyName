@@ -148,7 +148,9 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
             className={`exam-timer ${over ? 'over' : ''}`}
             title={HARD[cur.part] ? tr('到时间自动进入下一步') : tr('建议用时')}
           >
-            {HARD[cur.part] ? `剩余 ${fmtTime(Math.max(0, left))}` : `${fmtTime(s.elapsed)} / ${fmtTime(limit)}`}
+            {HARD[cur.part]
+              ? tr('剩余 {a}', { a: fmtTime(Math.max(0, left)) })
+              : `${fmtTime(s.elapsed)} / ${fmtTime(limit)}`}
           </span>
         </div>
         {cur.part === 'p1' && <div className="exam-topic">话题：{s.exam.part1.topic}</div>}
@@ -261,7 +263,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
       </div>
       <div className="exam-disclaimer">
         仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{r.model || '模型'}）；发音分只根据语速
-        {r.stats.wpm ? ` ${r.stats.wpm} 词/分钟` : ''}和停顿词粗估。
+        {r.stats.wpm ? tr(' {a} 词/分钟', { a: r.stats.wpm }) : ''}和停顿词粗估。
       </div>
       {['fc', 'lr', 'gra'].map((k) =>
         r.comments[k] ? (

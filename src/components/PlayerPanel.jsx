@@ -461,8 +461,8 @@ export default function PlayerPanel() {
           </button>
         </div>
         <div className="hint-inline loop-hint">
-          {loopMode === 'single' && `单句重复 ${settings.singleLoopCount || 5} 次（设置里可改）`}
-          {loopMode === 'all' && `本篇从当前句起循环 ${settings.allLoopCount || 5} 遍（设置里可改）`}
+          {loopMode === 'single' && tr('单句重复 {a} 次（设置里可改）', { a: settings.singleLoopCount || 5 })}
+          {loopMode === 'all' && tr('本篇从当前句起循环 {a} 遍（设置里可改）', { a: settings.allLoopCount || 5 })}
           {loopMode === 'endless' && '读完本篇自动接下一篇，一直循环'}
         </div>
       </div>
@@ -560,7 +560,7 @@ export default function PlayerPanel() {
           {paceDays.length ? (
             <div className="progress-curve pace-curve" title={tr('按天统计：当天每次跟读的语速（每分钟词数）求平均')}>
               <div className="pc-title">
-                语速趋势 · 平均 <b className="pace-avg">{paceAvg}</b> 词/分{refWpm ? `（参考约 ${refWpm}）` : ''}
+                语速趋势 · 平均 <b className="pace-avg">{paceAvg}</b> 词/分{refWpm ? tr('（参考约 {a}）', { a: refWpm }) : ''}
               </div>
               {paceDays.length > 1 ? (
                 <LineChart height={70} data={paceDays.map((c) => ({ label: c.day.slice(5), value: c.wpm }))} unit=" 词/分" ariaLabel="这篇素材的语速趋势" />
