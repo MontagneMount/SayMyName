@@ -5,6 +5,17 @@
 
 ## [Unreleased] - 2.0.0-dev
 
+### 第二阶段（2026-11-14 起）
+#### 新增
+- **大模型接入层（2.2.5）**：新 `electron/lib/llm.js`，统一走 OpenAI 兼容 `/chat/completions`；预设 DeepSeek / 通义千问 / 豆包 / Kimi / 智谱 / OpenAI / Ollama（本机免费）和自定义接口。
+  支持流式输出（SSE）、超时、取消、429 / 5xx / 断网自动重试（指数退避）、JSON 模式（服务不支持时自动回退并从回复里抽 JSON）、按天记录请求数和 token 用量（保留 120 天）。
+- **设置页「AI 模型」卡片**：添加 / 编辑 / 删除服务、测试连通、按用途（翻译 / 讲解和纠错 / 对话陪练 / 生成素材）指定服务或关闭，显示今日和近 30 天用量。
+#### 安全
+- API Key 用系统加密（Electron safeStorage，Windows 下是 DPAPI）存到 `userdata/secrets.json`，不写 store.json，也不会回传给界面；系统加密不可用时退回 base64 并在界面提示。
+- 启动时把旧版 `settings.llm` 里的明文 Key 迁进 secrets.json，并从 store.json 删掉。
+#### 变更
+- 「大模型翻译」改走 llm.js（用「翻译」用途的服务）；没配服务时自动用 MyMemory。翻译卡片里原来的 Key / 地址 / 模型输入框移到「AI 模型」卡片。
+
 ### 素材库扩充（2026-11-14）
 #### 新增
 - **分级素材库扩到 150 篇（1.1.1）**：A2 / B1 / B2 各 50 篇原创短文（CC0，逐句中文译文），拆成三个包 `cefr-a2` / `cefr-b1` / `cefr-b2`，素材库页可按等级筛选。
