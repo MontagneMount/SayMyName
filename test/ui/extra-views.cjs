@@ -945,4 +945,17 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // 设置页排版：全局快捷键的「开启」勾选框和自己的标题在同一项、顶端对齐（之前上下居中，看起来像属于「外观」）
+  {
+    name: 'settings-ghk-layout',
+    go: `(async () => {
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.ghk-on'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.ghk-on').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.ghk-on', '.ghk-label'],
+    expect: `(() => { const cb = document.querySelector('.ghk-on'); const f = cb.closest('.field'); const lab = f.querySelector('.field-label'); const dy = Math.abs(cb.getBoundingClientRect().top - lab.getBoundingClientRect().top); return lab.textContent === '全局快捷键' && f.classList.contains('field-top') && dy < 14 && cb.parentElement.textContent.includes('开启全局快捷键'); })()`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
 ];

@@ -1711,6 +1711,9 @@ body.mini-body { overflow: hidden; background: var(--panel); }
 .mini-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .mini-btn.on { background: var(--red); color: #fff; border-color: var(--red); }
 .ghk { display: grid; gap: 6px; }
+/* 多行内容的设置项：标题和第一行对齐，不再上下居中（避免看起来像属于上一项） */
+.field-top { align-items: start; }
+.field-top .field-label { padding-top: 6px; }
 .ghk-list { display: grid; gap: 4px; }
 .ghk-row { display: grid; grid-template-columns: 140px 170px auto; align-items: center; gap: 8px; font-size: 13px; }
 .ghk-row.bad .ghk-input { border-color: var(--red); }
