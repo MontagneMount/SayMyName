@@ -1,0 +1,1835 @@
+{
+  "version": 1,
+  "note": "由 scripts/build-minimal-pairs.mjs 从 CMUdict + ECDICT 词频生成，待人工审核",
+  "groups": [
+    {
+      "id": "ih-iy",
+      "a": "IH",
+      "b": "IY",
+      "ipaA": "/ɪ/",
+      "ipaB": "/i/",
+      "title": "短 /ɪ/ 和长 /iː/",
+      "tip": "/ɪ/ 短而放松，/iː/ 嘴角拉开并拉长",
+      "pairs": [
+        {
+          "a": "it",
+          "b": "eat",
+          "zhA": "它",
+          "zhB": "吃"
+        },
+        {
+          "a": "fill",
+          "b": "feel",
+          "zhA": "装满",
+          "zhB": "感觉"
+        },
+        {
+          "a": "list",
+          "b": "least",
+          "zhA": "目录",
+          "zhB": "最少"
+        },
+        {
+          "a": "sit",
+          "b": "seat",
+          "zhA": "坐",
+          "zhB": "座"
+        },
+        {
+          "a": "hit",
+          "b": "heat",
+          "zhA": "打击",
+          "zhB": "热"
+        },
+        {
+          "a": "bit",
+          "b": "beat",
+          "zhA": "少量",
+          "zhB": "心跳(声)"
+        },
+        {
+          "a": "rich",
+          "b": "reach",
+          "zhA": "富裕的",
+          "zhB": "伸出"
+        },
+        {
+          "a": "sick",
+          "b": "seek",
+          "zhA": "病人",
+          "zhB": "寻求"
+        }
+      ]
+    },
+    {
+      "id": "eh-ae",
+      "a": "EH",
+      "b": "AE",
+      "ipaA": "/ɛ/",
+      "ipaB": "/æ/",
+      "title": "/e/ 和 /æ/",
+      "tip": "/æ/ 嘴张得更大，下巴往下",
+      "pairs": [
+        {
+          "a": "then",
+          "b": "than",
+          "zhA": "然后",
+          "zhB": "比"
+        },
+        {
+          "a": "bed",
+          "b": "bad",
+          "zhA": "床",
+          "zhB": "坏的"
+        },
+        {
+          "a": "guess",
+          "b": "gas",
+          "zhA": "猜测",
+          "zhB": "气体"
+        },
+        {
+          "a": "dead",
+          "b": "dad",
+          "zhA": "死的",
+          "zhB": "爸爸"
+        },
+        {
+          "a": "bend",
+          "b": "band",
+          "zhA": "变弯曲",
+          "zhB": "带子"
+        },
+        {
+          "a": "send",
+          "b": "sand",
+          "zhA": "发送",
+          "zhB": "沙"
+        },
+        {
+          "a": "ken",
+          "b": "can",
+          "zhA": "视野范围",
+          "zhB": "装罐"
+        },
+        {
+          "a": "ben",
+          "b": "ban",
+          "zhA": "内室",
+          "zhB": "禁令"
+        }
+      ]
+    },
+    {
+      "id": "ae-ah",
+      "a": "AE",
+      "b": "AH",
+      "ipaA": "/æ/",
+      "ipaB": "/ʌ/",
+      "title": "/æ/ 和 /ʌ/",
+      "tip": "/ʌ/ 短促、嘴半开，像轻声的「阿」",
+      "pairs": [
+        {
+          "a": "staff",
+          "b": "stuff",
+          "zhA": "全体人员",
+          "zhB": "原料"
+        },
+        {
+          "a": "track",
+          "b": "truck",
+          "zhA": "轨迹",
+          "zhB": "卡车"
+        },
+        {
+          "a": "cat",
+          "b": "cut",
+          "zhA": "猫",
+          "zhB": "切口"
+        },
+        {
+          "a": "fan",
+          "b": "fun",
+          "zhA": "风扇",
+          "zhB": "乐趣"
+        },
+        {
+          "a": "match",
+          "b": "much",
+          "zhA": "比赛",
+          "zhB": "大量"
+        },
+        {
+          "a": "cap",
+          "b": "cup",
+          "zhA": "盖子",
+          "zhB": "杯子"
+        },
+        {
+          "a": "lack",
+          "b": "luck",
+          "zhA": "缺乏",
+          "zhB": "运气"
+        },
+        {
+          "a": "back",
+          "b": "buck",
+          "zhA": "后面的",
+          "zhB": "元"
+        }
+      ]
+    },
+    {
+      "id": "eh-ey",
+      "a": "EH",
+      "b": "EY",
+      "ipaA": "/ɛ/",
+      "ipaB": "/eɪ/",
+      "title": "/e/ 和 /eɪ/",
+      "tip": "/eɪ/ 是双元音，要从 /e/ 滑到 /ɪ/",
+      "pairs": [
+        {
+          "a": "let",
+          "b": "late",
+          "zhA": "让",
+          "zhB": "迟的"
+        },
+        {
+          "a": "letter",
+          "b": "later",
+          "zhA": "信",
+          "zhB": "以后"
+        },
+        {
+          "a": "edge",
+          "b": "age",
+          "zhA": "边缘",
+          "zhB": "年龄"
+        },
+        {
+          "a": "debt",
+          "b": "date",
+          "zhA": "债务",
+          "zhB": "日期"
+        },
+        {
+          "a": "pepper",
+          "b": "paper",
+          "zhA": "胡椒粉",
+          "zhB": "纸"
+        },
+        {
+          "a": "west",
+          "b": "waste",
+          "zhA": "西方",
+          "zhB": "浪费"
+        },
+        {
+          "a": "get",
+          "b": "gate",
+          "zhA": "得到",
+          "zhB": "门"
+        },
+        {
+          "a": "test",
+          "b": "taste",
+          "zhA": "测试",
+          "zhB": "味道"
+        }
+      ]
+    },
+    {
+      "id": "ih-eh",
+      "a": "IH",
+      "b": "EH",
+      "ipaA": "/ɪ/",
+      "ipaB": "/ɛ/",
+      "title": "/ɪ/ 和 /e/",
+      "tip": "/e/ 嘴比 /ɪ/ 开一点",
+      "pairs": [
+        {
+          "a": "will",
+          "b": "well",
+          "zhA": "意志",
+          "zhB": "井"
+        },
+        {
+          "a": "sit",
+          "b": "set",
+          "zhA": "坐",
+          "zhB": "日落"
+        },
+        {
+          "a": "win",
+          "b": "when",
+          "zhA": "赢得",
+          "zhB": "当...的时候"
+        },
+        {
+          "a": "since",
+          "b": "sense",
+          "zhA": "自...以后",
+          "zhB": "感应"
+        },
+        {
+          "a": "listen",
+          "b": "lesson",
+          "zhA": "听",
+          "zhB": "课"
+        },
+        {
+          "a": "lift",
+          "b": "left",
+          "zhA": "举起",
+          "zhB": "左边的"
+        },
+        {
+          "a": "fear",
+          "b": "fair",
+          "zhA": "恐怖",
+          "zhB": "展览会"
+        },
+        {
+          "a": "hill",
+          "b": "hell",
+          "zhA": "小山",
+          "zhB": "地狱"
+        }
+      ]
+    },
+    {
+      "id": "aa-ah",
+      "a": "AA",
+      "b": "AH",
+      "ipaA": "/ɑ/",
+      "ipaB": "/ʌ/",
+      "title": "/ɑː/ 和 /ʌ/",
+      "tip": "/ɑː/ 嘴张大、拉长，/ʌ/ 短促",
+      "pairs": [
+        {
+          "a": "shot",
+          "b": "shut",
+          "zhA": "发射",
+          "zhB": "关闭"
+        },
+        {
+          "a": "cop",
+          "b": "cup",
+          "zhA": "警官",
+          "zhB": "杯子"
+        },
+        {
+          "a": "boss",
+          "b": "bus",
+          "zhA": "老板",
+          "zhB": "公共汽车"
+        },
+        {
+          "a": "lock",
+          "b": "luck",
+          "zhA": "锁",
+          "zhB": "运气"
+        },
+        {
+          "a": "wander",
+          "b": "wonder",
+          "zhA": "游荡",
+          "zhB": "奇迹"
+        },
+        {
+          "a": "not",
+          "b": "nut",
+          "zhA": "不",
+          "zhB": "坚果"
+        },
+        {
+          "a": "body",
+          "b": "buddy",
+          "zhA": "身体",
+          "zhB": "好朋友"
+        },
+        {
+          "a": "calm",
+          "b": "come",
+          "zhA": "平稳",
+          "zhB": "过来"
+        }
+      ]
+    },
+    {
+      "id": "ao-ow",
+      "a": "AO",
+      "b": "OW",
+      "ipaA": "/ɔ/",
+      "ipaB": "/oʊ/",
+      "title": "/ɔː/ 和 /əʊ/",
+      "tip": "/əʊ/ 是双元音，嘴形由开到圆",
+      "pairs": [
+        {
+          "a": "law",
+          "b": "low",
+          "zhA": "法律",
+          "zhB": "低点"
+        },
+        {
+          "a": "ball",
+          "b": "bowl",
+          "zhA": "球",
+          "zhB": "碗"
+        },
+        {
+          "a": "hall",
+          "b": "whole",
+          "zhA": "门厅",
+          "zhB": "全部"
+        },
+        {
+          "a": "pause",
+          "b": "pose",
+          "zhA": "暂停",
+          "zhB": "姿势"
+        },
+        {
+          "a": "lawn",
+          "b": "loan",
+          "zhA": "草地",
+          "zhB": "贷款"
+        },
+        {
+          "a": "call",
+          "b": "coal",
+          "zhA": "呼叫",
+          "zhB": "煤"
+        },
+        {
+          "a": "tall",
+          "b": "toll",
+          "zhA": "高的",
+          "zhB": "通行费"
+        },
+        {
+          "a": "flaw",
+          "b": "flow",
+          "zhA": "缺点",
+          "zhB": "流程"
+        }
+      ]
+    },
+    {
+      "id": "ay-ey",
+      "a": "AY",
+      "b": "EY",
+      "ipaA": "/aɪ/",
+      "ipaB": "/eɪ/",
+      "title": "/aɪ/ 和 /eɪ/",
+      "tip": "/aɪ/ 从大开口的 /a/ 开始",
+      "pairs": [
+        {
+          "a": "my",
+          "b": "may",
+          "zhA": "我的",
+          "zhB": "五月"
+        },
+        {
+          "a": "why",
+          "b": "way",
+          "zhA": "为什么",
+          "zhB": "路"
+        },
+        {
+          "a": "white",
+          "b": "wait",
+          "zhA": "白色",
+          "zhB": "等待"
+        },
+        {
+          "a": "die",
+          "b": "day",
+          "zhA": "死亡",
+          "zhB": "天"
+        },
+        {
+          "a": "right",
+          "b": "rate",
+          "zhA": "权利",
+          "zhB": "比率"
+        },
+        {
+          "a": "light",
+          "b": "late",
+          "zhA": "光",
+          "zhB": "迟的"
+        },
+        {
+          "a": "rise",
+          "b": "raise",
+          "zhA": "上升",
+          "zhB": "上升"
+        },
+        {
+          "a": "lie",
+          "b": "lay",
+          "zhA": "谎言",
+          "zhB": "放置"
+        }
+      ]
+    },
+    {
+      "id": "aw-ow",
+      "a": "AW",
+      "b": "OW",
+      "ipaA": "/aʊ/",
+      "ipaB": "/oʊ/",
+      "title": "/aʊ/ 和 /əʊ/",
+      "tip": "/aʊ/ 从大开口的 /a/ 滑到 /ʊ/",
+      "pairs": [
+        {
+          "a": "now",
+          "b": "know",
+          "zhA": "现在",
+          "zhB": "知道"
+        },
+        {
+          "a": "town",
+          "b": "tone",
+          "zhA": "城镇",
+          "zhB": "音调"
+        },
+        {
+          "a": "loud",
+          "b": "load",
+          "zhA": "大声的",
+          "zhB": "负荷"
+        },
+        {
+          "a": "couch",
+          "b": "coach",
+          "zhA": "长沙发",
+          "zhB": "四轮大马车"
+        },
+        {
+          "a": "clown",
+          "b": "clone",
+          "zhA": "小丑",
+          "zhB": "无性系"
+        },
+        {
+          "a": "drown",
+          "b": "drone",
+          "zhA": "淹死",
+          "zhB": "雄蜂"
+        },
+        {
+          "a": "pouch",
+          "b": "poach",
+          "zhA": "小袋",
+          "zhB": "水煮(蛋)"
+        },
+        {
+          "a": "tout",
+          "b": "tote",
+          "zhA": "招徕顾客",
+          "zhB": "提"
+        }
+      ]
+    },
+    {
+      "id": "l-r",
+      "a": "L",
+      "b": "R",
+      "ipaA": "/l/",
+      "ipaB": "/r/",
+      "title": "/l/ 和 /r/",
+      "tip": "/l/ 舌尖抵上齿龈，/r/ 舌尖卷起不碰上颚",
+      "pairs": [
+        {
+          "a": "all",
+          "b": "or",
+          "zhA": "所有的",
+          "zhB": "或"
+        },
+        {
+          "a": "well",
+          "b": "where",
+          "zhA": "井",
+          "zhB": "在哪里"
+        },
+        {
+          "a": "lead",
+          "b": "read",
+          "zhA": "铅",
+          "zhB": "读"
+        },
+        {
+          "a": "fall",
+          "b": "for",
+          "zhA": "落下",
+          "zhB": "为"
+        },
+        {
+          "a": "late",
+          "b": "rate",
+          "zhA": "迟的",
+          "zhB": "比率"
+        },
+        {
+          "a": "light",
+          "b": "right",
+          "zhA": "光",
+          "zhB": "权利"
+        },
+        {
+          "a": "wall",
+          "b": "war",
+          "zhA": "墙",
+          "zhB": "战争"
+        },
+        {
+          "a": "long",
+          "b": "wrong",
+          "zhA": "长的",
+          "zhB": "错误的"
+        }
+      ]
+    },
+    {
+      "id": "n-l",
+      "a": "N",
+      "b": "L",
+      "ipaA": "/n/",
+      "ipaB": "/l/",
+      "title": "/n/ 和 /l/",
+      "tip": "/n/ 气流从鼻子出，/l/ 从舌头两侧出",
+      "pairs": [
+        {
+          "a": "when",
+          "b": "well",
+          "zhA": "当...的时候",
+          "zhB": "井"
+        },
+        {
+          "a": "not",
+          "b": "lot",
+          "zhA": "不",
+          "zhB": "运气"
+        },
+        {
+          "a": "know",
+          "b": "low",
+          "zhA": "知道",
+          "zhB": "低点"
+        },
+        {
+          "a": "win",
+          "b": "will",
+          "zhA": "赢得",
+          "zhB": "意志"
+        },
+        {
+          "a": "night",
+          "b": "light",
+          "zhA": "夜",
+          "zhB": "光"
+        },
+        {
+          "a": "news",
+          "b": "lose",
+          "zhA": "新闻",
+          "zhB": "遗失"
+        },
+        {
+          "a": "ten",
+          "b": "tell",
+          "zhA": "十",
+          "zhB": "告诉"
+        },
+        {
+          "a": "skin",
+          "b": "skill",
+          "zhA": "皮肤",
+          "zhB": "技术"
+        }
+      ]
+    },
+    {
+      "id": "th-s",
+      "a": "TH",
+      "b": "S",
+      "ipaA": "/θ/",
+      "ipaB": "/s/",
+      "title": "/θ/ 和 /s/",
+      "tip": "/θ/ 舌尖放在上下齿之间",
+      "pairs": [
+        {
+          "a": "thing",
+          "b": "sing",
+          "zhA": "事物",
+          "zhB": "唱"
+        },
+        {
+          "a": "faith",
+          "b": "face",
+          "zhA": "信心",
+          "zhB": "脸"
+        },
+        {
+          "a": "path",
+          "b": "pass",
+          "zhA": "路径",
+          "zhB": "经过"
+        },
+        {
+          "a": "youth",
+          "b": "use",
+          "zhA": "年轻",
+          "zhB": "使用"
+        },
+        {
+          "a": "fourth",
+          "b": "force",
+          "zhA": "第四",
+          "zhB": "力量"
+        },
+        {
+          "a": "theme",
+          "b": "seem",
+          "zhA": "主题",
+          "zhB": "象是"
+        },
+        {
+          "a": "thick",
+          "b": "sick",
+          "zhA": "厚的",
+          "zhB": "病人"
+        },
+        {
+          "a": "think",
+          "b": "sink",
+          "zhA": "想",
+          "zhB": "藏垢的场所"
+        }
+      ]
+    },
+    {
+      "id": "th-f",
+      "a": "TH",
+      "b": "F",
+      "ipaA": "/θ/",
+      "ipaB": "/f/",
+      "title": "/θ/ 和 /f/",
+      "tip": "/f/ 上齿咬下唇，/θ/ 是舌尖在齿间",
+      "pairs": [
+        {
+          "a": "three",
+          "b": "free",
+          "zhA": "三",
+          "zhB": "自由的"
+        },
+        {
+          "a": "author",
+          "b": "offer",
+          "zhA": "作家",
+          "zhB": "给予(物)"
+        },
+        {
+          "a": "death",
+          "b": "deaf",
+          "zhA": "死亡",
+          "zhB": "聋的"
+        },
+        {
+          "a": "thin",
+          "b": "fin",
+          "zhA": "薄的",
+          "zhB": "鳍"
+        },
+        {
+          "a": "threat",
+          "b": "fret",
+          "zhA": "恐吓",
+          "zhB": "烦躁"
+        },
+        {
+          "a": "thirst",
+          "b": "first",
+          "zhA": "口渴",
+          "zhB": "首先"
+        },
+        {
+          "a": "thorough",
+          "b": "furrow",
+          "zhA": "十分的",
+          "zhB": "犁沟"
+        },
+        {
+          "a": "sheath",
+          "b": "sheaf",
+          "zhA": "鞘",
+          "zhB": "束"
+        }
+      ]
+    },
+    {
+      "id": "th-t",
+      "a": "TH",
+      "b": "T",
+      "ipaA": "/θ/",
+      "ipaB": "/t/",
+      "title": "/θ/ 和 /t/",
+      "tip": "/θ/ 持续送气，/t/ 是一下爆破",
+      "pairs": [
+        {
+          "a": "through",
+          "b": "true",
+          "zhA": "穿越",
+          "zhB": "真实的"
+        },
+        {
+          "a": "three",
+          "b": "tree",
+          "zhA": "三",
+          "zhB": "树"
+        },
+        {
+          "a": "both",
+          "b": "boat",
+          "zhA": "两者的",
+          "zhB": "船"
+        },
+        {
+          "a": "theme",
+          "b": "team",
+          "zhA": "主题",
+          "zhB": "队"
+        },
+        {
+          "a": "death",
+          "b": "debt",
+          "zhA": "死亡",
+          "zhB": "债务"
+        },
+        {
+          "a": "thank",
+          "b": "tank",
+          "zhA": "谢意",
+          "zhB": "槽"
+        },
+        {
+          "a": "faith",
+          "b": "fate",
+          "zhA": "信心",
+          "zhB": "命运"
+        },
+        {
+          "a": "bath",
+          "b": "bat",
+          "zhA": "沐浴",
+          "zhB": "蝙蝠"
+        }
+      ]
+    },
+    {
+      "id": "dh-d",
+      "a": "DH",
+      "b": "D",
+      "ipaA": "/ð/",
+      "ipaB": "/d/",
+      "title": "/ð/ 和 /d/",
+      "tip": "/ð/ 持续摩擦，/d/ 是一下爆破",
+      "pairs": [
+        {
+          "a": "they",
+          "b": "day",
+          "zhA": "他们",
+          "zhB": "天"
+        },
+        {
+          "a": "their",
+          "b": "dare",
+          "zhA": "他们的",
+          "zhB": "挑战"
+        },
+        {
+          "a": "though",
+          "b": "dough",
+          "zhA": "然而",
+          "zhB": "生面团"
+        },
+        {
+          "a": "breathe",
+          "b": "breed",
+          "zhA": "呼吸",
+          "zhB": "种类"
+        },
+        {
+          "a": "breathing",
+          "b": "breeding",
+          "zhA": "呼吸",
+          "zhB": "教养"
+        },
+        {
+          "a": "then",
+          "b": "den",
+          "zhA": "然后",
+          "zhB": "兽穴"
+        },
+        {
+          "a": "thee",
+          "b": "de",
+          "zhA": "你",
+          "zhB": "[化] 非对映体过量"
+        },
+        {
+          "a": "those",
+          "b": "doze",
+          "zhA": "那些",
+          "zhB": "打瞌睡"
+        }
+      ]
+    },
+    {
+      "id": "v-w",
+      "a": "V",
+      "b": "W",
+      "ipaA": "/v/",
+      "ipaB": "/w/",
+      "title": "/v/ 和 /w/",
+      "tip": "/v/ 上齿咬下唇，/w/ 双唇收圆、不碰牙",
+      "pairs": [
+        {
+          "a": "vow",
+          "b": "wow",
+          "zhA": "誓约",
+          "zhB": "(非正式)哇"
+        },
+        {
+          "a": "vine",
+          "b": "wine",
+          "zhA": "藤本植物",
+          "zhB": "葡萄酒"
+        },
+        {
+          "a": "vary",
+          "b": "wary",
+          "zhA": "改变",
+          "zhB": "谨慎的"
+        },
+        {
+          "a": "vest",
+          "b": "west",
+          "zhA": "背心",
+          "zhB": "西方"
+        },
+        {
+          "a": "veil",
+          "b": "whale",
+          "zhA": "面纱",
+          "zhB": "鲸"
+        },
+        {
+          "a": "vet",
+          "b": "wet",
+          "zhA": "兽医",
+          "zhB": "湿气"
+        },
+        {
+          "a": "vie",
+          "b": "why",
+          "zhA": "争",
+          "zhB": "为什么"
+        },
+        {
+          "a": "vein",
+          "b": "wane",
+          "zhA": "血管",
+          "zhB": "减少"
+        }
+      ]
+    },
+    {
+      "id": "v-b",
+      "a": "V",
+      "b": "B",
+      "ipaA": "/v/",
+      "ipaB": "/b/",
+      "title": "/v/ 和 /b/",
+      "tip": "/b/ 双唇闭合再打开",
+      "pairs": [
+        {
+          "a": "vote",
+          "b": "boat",
+          "zhA": "投票",
+          "zhB": "船"
+        },
+        {
+          "a": "vary",
+          "b": "bury",
+          "zhA": "改变",
+          "zhB": "埋葬"
+        },
+        {
+          "a": "van",
+          "b": "ban",
+          "zhA": "货车",
+          "zhB": "禁令"
+        },
+        {
+          "a": "vow",
+          "b": "bow",
+          "zhA": "誓约",
+          "zhB": "弓"
+        },
+        {
+          "a": "vest",
+          "b": "best",
+          "zhA": "背心",
+          "zhB": "最好的"
+        },
+        {
+          "a": "curve",
+          "b": "curb",
+          "zhA": "曲线",
+          "zhB": "抑制"
+        },
+        {
+          "a": "vase",
+          "b": "base",
+          "zhA": "花瓶",
+          "zhB": "底部"
+        },
+        {
+          "a": "dove",
+          "b": "dub",
+          "zhA": "鸽子",
+          "zhB": "配音"
+        }
+      ]
+    },
+    {
+      "id": "v-f",
+      "a": "V",
+      "b": "F",
+      "ipaA": "/v/",
+      "ipaB": "/f/",
+      "title": "/v/ 和 /f/",
+      "tip": "同样咬唇，/v/ 要振动声带",
+      "pairs": [
+        {
+          "a": "live",
+          "b": "life",
+          "zhA": "活的",
+          "zhB": "生活"
+        },
+        {
+          "a": "view",
+          "b": "few",
+          "zhA": "视野",
+          "zhB": "很少的"
+        },
+        {
+          "a": "have",
+          "b": "half",
+          "zhA": "有",
+          "zhB": "一半"
+        },
+        {
+          "a": "service",
+          "b": "surface",
+          "zhA": "服务",
+          "zhB": "面"
+        },
+        {
+          "a": "save",
+          "b": "safe",
+          "zhA": "救球",
+          "zhB": "保险箱"
+        },
+        {
+          "a": "believe",
+          "b": "belief",
+          "zhA": "相信",
+          "zhB": "信念"
+        },
+        {
+          "a": "leave",
+          "b": "leaf",
+          "zhA": "许可",
+          "zhB": "叶"
+        },
+        {
+          "a": "vast",
+          "b": "fast",
+          "zhA": "巨大的",
+          "zhB": "快速的"
+        }
+      ]
+    },
+    {
+      "id": "sh-s",
+      "a": "SH",
+      "b": "S",
+      "ipaA": "/ʃ/",
+      "ipaB": "/s/",
+      "title": "/ʃ/ 和 /s/",
+      "tip": "/ʃ/ 嘴唇向前突、舌头后缩",
+      "pairs": [
+        {
+          "a": "she",
+          "b": "see",
+          "zhA": "她",
+          "zhB": "看见"
+        },
+        {
+          "a": "show",
+          "b": "so",
+          "zhA": "显示",
+          "zhB": "如此"
+        },
+        {
+          "a": "short",
+          "b": "sort",
+          "zhA": "短的",
+          "zhB": "种类"
+        },
+        {
+          "a": "shoot",
+          "b": "suit",
+          "zhA": "射击",
+          "zhB": "套装"
+        },
+        {
+          "a": "sheet",
+          "b": "seat",
+          "zhA": "床单",
+          "zhB": "座"
+        },
+        {
+          "a": "shell",
+          "b": "sell",
+          "zhA": "贝壳",
+          "zhB": "卖"
+        },
+        {
+          "a": "shelf",
+          "b": "self",
+          "zhA": "架子",
+          "zhB": "自己"
+        },
+        {
+          "a": "shit",
+          "b": "sit",
+          "zhA": "拉屎",
+          "zhB": "坐"
+        }
+      ]
+    },
+    {
+      "id": "ch-sh",
+      "a": "CH",
+      "b": "SH",
+      "ipaA": "/tʃ/",
+      "ipaB": "/ʃ/",
+      "title": "/tʃ/ 和 /ʃ/",
+      "tip": "/tʃ/ 先堵住再放开，/ʃ/ 是持续的",
+      "pairs": [
+        {
+          "a": "chair",
+          "b": "share",
+          "zhA": "椅子",
+          "zhB": "部分"
+        },
+        {
+          "a": "which",
+          "b": "wish",
+          "zhA": "哪一个",
+          "zhB": "希望"
+        },
+        {
+          "a": "catch",
+          "b": "cash",
+          "zhA": "捕捉",
+          "zhB": "现金"
+        },
+        {
+          "a": "watch",
+          "b": "wash",
+          "zhA": "观察",
+          "zhB": "洗"
+        },
+        {
+          "a": "chip",
+          "b": "ship",
+          "zhA": "屑片",
+          "zhB": "船"
+        },
+        {
+          "a": "chop",
+          "b": "shop",
+          "zhA": "肋条肉",
+          "zhB": "商店"
+        },
+        {
+          "a": "cheap",
+          "b": "sheep",
+          "zhA": "便宜的",
+          "zhB": "羊"
+        },
+        {
+          "a": "cheat",
+          "b": "sheet",
+          "zhA": "欺骗",
+          "zhB": "床单"
+        }
+      ]
+    },
+    {
+      "id": "s-z",
+      "a": "S",
+      "b": "Z",
+      "ipaA": "/s/",
+      "ipaB": "/z/",
+      "title": "/s/ 和 /z/",
+      "tip": "/z/ 要振动声带（摸喉咙有震动）",
+      "pairs": [
+        {
+          "a": "race",
+          "b": "raise",
+          "zhA": "种族",
+          "zhB": "上升"
+        },
+        {
+          "a": "face",
+          "b": "phase",
+          "zhA": "脸",
+          "zhB": "时期"
+        },
+        {
+          "a": "advice",
+          "b": "advise",
+          "zhA": "忠告",
+          "zhB": "劝告"
+        },
+        {
+          "a": "rice",
+          "b": "rise",
+          "zhA": "米",
+          "zhB": "上升"
+        },
+        {
+          "a": "loose",
+          "b": "lose",
+          "zhA": "发射",
+          "zhB": "遗失"
+        },
+        {
+          "a": "price",
+          "b": "prize",
+          "zhA": "价格",
+          "zhB": "奖赏"
+        },
+        {
+          "a": "cease",
+          "b": "seize",
+          "zhA": "停止",
+          "zhB": "抓住"
+        },
+        {
+          "a": "device",
+          "b": "devise",
+          "zhA": "装置",
+          "zhB": "设计"
+        }
+      ]
+    },
+    {
+      "id": "p-b",
+      "a": "P",
+      "b": "B",
+      "ipaA": "/p/",
+      "ipaB": "/b/",
+      "title": "/p/ 和 /b/",
+      "tip": "/p/ 送气更强，/b/ 振动声带",
+      "pairs": [
+        {
+          "a": "pair",
+          "b": "bear",
+          "zhA": "一双",
+          "zhB": "熊"
+        },
+        {
+          "a": "pack",
+          "b": "back",
+          "zhA": "包裹",
+          "zhB": "后面的"
+        },
+        {
+          "a": "simple",
+          "b": "symbol",
+          "zhA": "简单的",
+          "zhB": "符号"
+        },
+        {
+          "a": "peer",
+          "b": "beer",
+          "zhA": "同等的人",
+          "zhB": "啤酒"
+        },
+        {
+          "a": "pace",
+          "b": "base",
+          "zhA": "速度",
+          "zhB": "底部"
+        },
+        {
+          "a": "palm",
+          "b": "bomb",
+          "zhA": "手掌",
+          "zhB": "炸弹"
+        },
+        {
+          "a": "pan",
+          "b": "ban",
+          "zhA": "平锅",
+          "zhB": "禁令"
+        },
+        {
+          "a": "pet",
+          "b": "bet",
+          "zhA": "宠物",
+          "zhB": "打赌"
+        }
+      ]
+    },
+    {
+      "id": "t-d",
+      "a": "T",
+      "b": "D",
+      "ipaA": "/t/",
+      "ipaB": "/d/",
+      "title": "/t/ 和 /d/",
+      "tip": "词尾 /d/ 前面的元音读得更长",
+      "pairs": [
+        {
+          "a": "to",
+          "b": "do",
+          "zhA": "到",
+          "zhB": "做"
+        },
+        {
+          "a": "let",
+          "b": "lead",
+          "zhA": "让",
+          "zhB": "铅"
+        },
+        {
+          "a": "at",
+          "b": "add",
+          "zhA": "在",
+          "zhB": "增加"
+        },
+        {
+          "a": "heart",
+          "b": "hard",
+          "zhA": "心",
+          "zhB": "坚硬的"
+        },
+        {
+          "a": "town",
+          "b": "down",
+          "zhA": "城镇",
+          "zhB": "向下的"
+        },
+        {
+          "a": "site",
+          "b": "side",
+          "zhA": "位置",
+          "zhB": "旁边"
+        },
+        {
+          "a": "white",
+          "b": "wide",
+          "zhA": "白色",
+          "zhB": "宽的"
+        },
+        {
+          "a": "right",
+          "b": "ride",
+          "zhA": "权利",
+          "zhB": "骑马"
+        }
+      ]
+    },
+    {
+      "id": "k-g",
+      "a": "K",
+      "b": "G",
+      "ipaA": "/k/",
+      "ipaB": "/ɡ/",
+      "title": "/k/ 和 /g/",
+      "tip": "/g/ 振动声带",
+      "pairs": [
+        {
+          "a": "could",
+          "b": "good",
+          "zhA": "可以",
+          "zhB": "善行"
+        },
+        {
+          "a": "class",
+          "b": "glass",
+          "zhA": "班级",
+          "zhB": "玻璃"
+        },
+        {
+          "a": "back",
+          "b": "bag",
+          "zhA": "后面的",
+          "zhB": "袋子"
+        },
+        {
+          "a": "cold",
+          "b": "gold",
+          "zhA": "感冒",
+          "zhB": "黄金"
+        },
+        {
+          "a": "card",
+          "b": "guard",
+          "zhA": "卡片",
+          "zhB": "守卫者"
+        },
+        {
+          "a": "cap",
+          "b": "gap",
+          "zhA": "盖子",
+          "zhB": "缝隙"
+        },
+        {
+          "a": "coast",
+          "b": "ghost",
+          "zhA": "海岸",
+          "zhB": "鬼"
+        },
+        {
+          "a": "coal",
+          "b": "goal",
+          "zhA": "煤",
+          "zhB": "目标"
+        }
+      ]
+    },
+    {
+      "id": "n-ng",
+      "a": "N",
+      "b": "NG",
+      "ipaA": "/n/",
+      "ipaB": "/ŋ/",
+      "title": "/n/ 和 /ŋ/",
+      "tip": "/ŋ/ 舌根抵软腭，不要加 /g/",
+      "pairs": [
+        {
+          "a": "thin",
+          "b": "thing",
+          "zhA": "薄的",
+          "zhB": "事物"
+        },
+        {
+          "a": "win",
+          "b": "wing",
+          "zhA": "赢得",
+          "zhB": "翅膀"
+        },
+        {
+          "a": "lawn",
+          "b": "long",
+          "zhA": "草地",
+          "zhB": "长的"
+        },
+        {
+          "a": "sin",
+          "b": "sing",
+          "zhA": "罪",
+          "zhB": "唱"
+        },
+        {
+          "a": "ton",
+          "b": "tongue",
+          "zhA": "吨",
+          "zhB": "舌"
+        },
+        {
+          "a": "ban",
+          "b": "bang",
+          "zhA": "禁令",
+          "zhB": "重击"
+        },
+        {
+          "a": "kin",
+          "b": "king",
+          "zhA": "亲戚",
+          "zhB": "国王"
+        },
+        {
+          "a": "raisin",
+          "b": "raising",
+          "zhA": "葡萄干",
+          "zhB": "[机] 起油"
+        }
+      ]
+    },
+    {
+      "id": "m-n",
+      "a": "M",
+      "b": "N",
+      "ipaA": "/m/",
+      "ipaB": "/n/",
+      "title": "词尾 /m/ 和 /n/",
+      "tip": "/m/ 要闭上嘴唇",
+      "pairs": [
+        {
+          "a": "them",
+          "b": "then",
+          "zhA": "他们",
+          "zhB": "然后"
+        },
+        {
+          "a": "might",
+          "b": "night",
+          "zhA": "力量",
+          "zhB": "夜"
+        },
+        {
+          "a": "some",
+          "b": "son",
+          "zhA": "一些",
+          "zhB": "儿子"
+        },
+        {
+          "a": "term",
+          "b": "turn",
+          "zhA": "术语",
+          "zhB": "转弯"
+        },
+        {
+          "a": "seem",
+          "b": "scene",
+          "zhA": "象是",
+          "zhB": "场"
+        },
+        {
+          "a": "more",
+          "b": "nor",
+          "zhA": "更多",
+          "zhB": "也不"
+        },
+        {
+          "a": "game",
+          "b": "gain",
+          "zhA": "比赛",
+          "zhB": "增益"
+        },
+        {
+          "a": "me",
+          "b": "knee",
+          "zhA": "我",
+          "zhB": "膝"
+        }
+      ]
+    },
+    {
+      "id": "final-t",
+      "a": "T",
+      "b": null,
+      "ipaA": "/t/",
+      "ipaB": "（省略）",
+      "title": "词尾 /t/",
+      "tip": "词尾的 /t/ 不能省，轻轻收住",
+      "pairs": [
+        {
+          "a": "might",
+          "b": "my",
+          "zhA": "力量",
+          "zhB": "我的"
+        },
+        {
+          "a": "meet",
+          "b": "me",
+          "zhA": "会",
+          "zhB": "我"
+        },
+        {
+          "a": "white",
+          "b": "why",
+          "zhA": "白色",
+          "zhB": "为什么"
+        },
+        {
+          "a": "wait",
+          "b": "way",
+          "zhA": "等待",
+          "zhB": "路"
+        },
+        {
+          "a": "state",
+          "b": "stay",
+          "zhA": "州",
+          "zhB": "停留"
+        },
+        {
+          "a": "start",
+          "b": "star",
+          "zhA": "惊起",
+          "zhB": "星"
+        },
+        {
+          "a": "plant",
+          "b": "plan",
+          "zhA": "植物",
+          "zhB": "计划"
+        },
+        {
+          "a": "past",
+          "b": "pass",
+          "zhA": "过去",
+          "zhB": "经过"
+        }
+      ]
+    },
+    {
+      "id": "final-d",
+      "a": "D",
+      "b": null,
+      "ipaA": "/d/",
+      "ipaB": "（省略）",
+      "title": "词尾 /d/",
+      "tip": "词尾的 /d/ 不能省",
+      "pairs": [
+        {
+          "a": "field",
+          "b": "feel",
+          "zhA": "领域",
+          "zhB": "感觉"
+        },
+        {
+          "a": "hold",
+          "b": "whole",
+          "zhA": "把握",
+          "zhB": "全部"
+        },
+        {
+          "a": "find",
+          "b": "fine",
+          "zhA": "发现",
+          "zhB": "罚款"
+        },
+        {
+          "a": "card",
+          "b": "car",
+          "zhA": "卡片",
+          "zhB": "汽车"
+        },
+        {
+          "a": "wide",
+          "b": "why",
+          "zhA": "宽的",
+          "zhB": "为什么"
+        },
+        {
+          "a": "tend",
+          "b": "ten",
+          "zhA": "走向",
+          "zhB": "十"
+        },
+        {
+          "a": "concerned",
+          "b": "concern",
+          "zhA": "关心的",
+          "zhB": "关心"
+        },
+        {
+          "a": "involved",
+          "b": "involve",
+          "zhA": "难懂的",
+          "zhB": "包括"
+        }
+      ]
+    },
+    {
+      "id": "final-k",
+      "a": "K",
+      "b": null,
+      "ipaA": "/k/",
+      "ipaB": "（省略）",
+      "title": "词尾 /k/",
+      "tip": "词尾的 /k/ 不能省",
+      "pairs": [
+        {
+          "a": "think",
+          "b": "thing",
+          "zhA": "想",
+          "zhB": "事物"
+        },
+        {
+          "a": "make",
+          "b": "may",
+          "zhA": "制造",
+          "zhB": "五月"
+        },
+        {
+          "a": "week",
+          "b": "we",
+          "zhA": "星期",
+          "zhB": "我们"
+        },
+        {
+          "a": "seek",
+          "b": "see",
+          "zhA": "寻求",
+          "zhB": "看见"
+        },
+        {
+          "a": "like",
+          "b": "lie",
+          "zhA": "相似的",
+          "zhB": "谎言"
+        },
+        {
+          "a": "york",
+          "b": "your",
+          "zhA": "约克郡",
+          "zhB": "你的"
+        },
+        {
+          "a": "wake",
+          "b": "way",
+          "zhA": "叫醒",
+          "zhB": "路"
+        },
+        {
+          "a": "lake",
+          "b": "lay",
+          "zhA": "湖",
+          "zhB": "放置"
+        }
+      ]
+    },
+    {
+      "id": "final-s",
+      "a": "S",
+      "b": null,
+      "ipaA": "/s/",
+      "ipaB": "（省略）",
+      "title": "词尾 /s/",
+      "tip": "复数和第三人称的 /s/ 不能丢",
+      "pairs": [
+        {
+          "a": "its",
+          "b": "it",
+          "zhA": "它的",
+          "zhB": "它"
+        },
+        {
+          "a": "use",
+          "b": "you",
+          "zhA": "使用",
+          "zhB": "你"
+        },
+        {
+          "a": "place",
+          "b": "play",
+          "zhA": "地方",
+          "zhB": "游戏"
+        },
+        {
+          "a": "house",
+          "b": "how",
+          "zhA": "房子",
+          "zhB": "如何"
+        },
+        {
+          "a": "once",
+          "b": "one",
+          "zhA": "一次",
+          "zhB": "一(个)"
+        },
+        {
+          "a": "force",
+          "b": "for",
+          "zhA": "力量",
+          "zhB": "为"
+        },
+        {
+          "a": "loss",
+          "b": "law",
+          "zhA": "损失",
+          "zhB": "法律"
+        },
+        {
+          "a": "lots",
+          "b": "lot",
+          "zhA": "大量",
+          "zhB": "运气"
+        }
+      ]
+    },
+    {
+      "id": "final-z",
+      "a": "Z",
+      "b": null,
+      "ipaA": "/z/",
+      "ipaB": "（省略）",
+      "title": "词尾 /z/",
+      "tip": "词尾的 /z/ 不能丢，也不要读成 /s/",
+      "pairs": [
+        {
+          "a": "those",
+          "b": "though",
+          "zhA": "那些",
+          "zhB": "然而"
+        },
+        {
+          "a": "others",
+          "b": "other",
+          "zhA": "其他人",
+          "zhB": "其他的"
+        },
+        {
+          "a": "whose",
+          "b": "who",
+          "zhA": "谁的",
+          "zhB": "谁"
+        },
+        {
+          "a": "news",
+          "b": "new",
+          "zhA": "新闻",
+          "zhB": "新的"
+        },
+        {
+          "a": "goods",
+          "b": "good",
+          "zhA": "货物",
+          "zhB": "善行"
+        },
+        {
+          "a": "means",
+          "b": "mean",
+          "zhA": "方法",
+          "zhB": "低劣的"
+        },
+        {
+          "a": "terms",
+          "b": "term",
+          "zhA": "条件",
+          "zhB": "术语"
+        },
+        {
+          "a": "nose",
+          "b": "know",
+          "zhA": "鼻子",
+          "zhB": "知道"
+        }
+      ]
+    }
+  ]
+}

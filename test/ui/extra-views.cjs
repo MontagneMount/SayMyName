@@ -568,4 +568,34 @@ module.exports = [
     expect: `document.querySelectorAll('.phoneme-word').length >= 2 && !!document.querySelector('.ph-bad') && /听起来像 \/s\//.test(document.querySelector('.ph-bad').title)`,
     after: `(async () => { await window.api.setSettings({ phonemeScoring: false }); if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
   },
+  {
+    // 1.3.2：最小对立词对 · 辨音题（选一个词后显示对错）
+    name: 'pron-listen',
+    go: `(async () => {
+      ${clickText('.tab', '发音练习')};
+      for (let i = 0; i < 30 && !document.querySelector('.mp-group'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.mp-group[data-id="th-s"]').click();
+      await new Promise((r) => setTimeout(r, 200));
+      document.querySelector('.mp-choice').click();
+    })()`,
+    wait: 400,
+    check: ['.mp-group.on .mp-group-ipa', '.mp-group:not(.on) .mp-group-title', '.mp-title', '.mp-tip', '.mp-word', '.mp-zh', '.mp-result', '.mp-stats'],
+    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 \d\/1/.test(document.querySelector('.mp-stats').textContent)`,
+  },
+  {
+    // 1.3.2：发音题（假麦克风 + 预设识别结果，识别不出目标词时提示再读）
+    name: 'pron-speak',
+    go: `(async () => {
+      ${clickText('.mp-modes .mode-btn', '发音')};
+      await new Promise((r) => setTimeout(r, 200));
+      document.querySelector('.mp-rec').click();
+      await new Promise((r) => setTimeout(r, 1200));
+      document.querySelector('.mp-rec').click();
+      for (let i = 0; i < 80 && !document.querySelector('.mp-q[data-mode="speak"] .mp-result'); i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.mp-prompt', '.mp-carrier', '.mp-target', '.mp-zh-line', '.mp-rec', '.mp-result', '.mp-heard', '.mp-note'],
+    expect: `/Say .+ again/.test(document.querySelector('.mp-carrier').textContent) && /latte/.test(document.querySelector('.mp-heard').textContent) && document.querySelector('.mp-result').classList.contains('bad')`,
+    after: `(async () => { ${clickText('.mp-modes .mode-btn', '辨音')}; ${clickText('.tab', '学习跟读')}; })()`,
+  },
 ];
