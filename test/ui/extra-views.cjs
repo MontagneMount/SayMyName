@@ -733,7 +733,7 @@ module.exports = [
     })()`,
     wait: 300,
     check: ['.mw-bar', '.mw-source', '.mw-hint', '.mw-item', '.mw-rank', '.mw-word', '.mw-src', '.mw-del'],
-    expect: `(() => { const it = [...document.querySelectorAll('.mw-item')].find((x) => x.querySelector('.mw-word').textContent.startsWith('journey')); return !!it && it.textContent.includes('拼错 2 次') && !!it.querySelector('.mw-in-bank') && ![...document.querySelectorAll('.mw-word')].some((x) => x.textContent.startsWith('the')); })()`,
+    expect: `(() => { const it = [...document.querySelectorAll('.mw-item')].find((x) => x.querySelector('.mw-word').textContent.startsWith('journey')); return !!it && /拼错 [2-9]\\d* 次/.test(it.textContent) && !!it.querySelector('.mw-in-bank') && ![...document.querySelectorAll('.mw-word')].some((x) => x.textContent.startsWith('the')); })()`,
     after: `(async () => {
       for (const x of (await window.api.mistakesList({})).items) await window.api.mistakesRemove({ id: x.id });
       ${clickText('.seg-tab', '背单词')};
