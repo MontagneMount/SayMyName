@@ -523,4 +523,49 @@ module.exports = [
     expect: `document.querySelector('.exam-overall-num').textContent === '6.0' && document.querySelectorAll('.exam-band-row').length === 4 && /仅供练习参考/.test(document.querySelector('.exam-report .exam-disclaimer').textContent) && /indie pop/.test(document.querySelector('.exam-better-text').textContent) && /8 题/.test(document.querySelector('.exam-transcript summary').textContent)`,
     after: `(async () => { ${clickText('.exam-actions .btn', '再考一次')}; ${clickText('.ai-tabs .mode-btn', '对话陪练')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
+  {
+    // 2.1.1 第二步：打开「音素级评分（实验）」后评分卡多出每个音的得分（主进程给预设的音素结果，不下载模型）
+    name: 'score-phonemes',
+    go: async () => {
+      const g2p = require('../../electron/lib/pron/g2p.js');
+      if (!global.__smokeScoreHeard) global.__smokeScoreHeard = (t) => t;
+      global.__smokePhonemes = (text) => {
+        const words = g2p.sentencePhones(text);
+        let marked = false;
+        return {
+          ok: true,
+          score: 82,
+          words: words.map((w, wi) => ({
+            word: w.word,
+            known: !!w.phones,
+            score: w.phones ? (wi === words.length - 1 ? 55 : 90) : null,
+            phones: (w.phones || []).map((p, j) => {
+              const bad = !marked && wi === words.length - 1 && j === 0;
+              if (bad) marked = true;
+              return { phone: p, ipa: g2p.ipaOf(p), score: bad ? 12 : 88, level: bad ? 'bad' : p === 'AH0' ? 'skip' : j === 1 && wi === 0 ? 'warn' : 'good', heard: bad ? 's' : null };
+            }),
+          })),
+        };
+      };
+      return `(async () => {
+        await window.api.setSettings({ phonemeScoring: true });
+        document.querySelectorAll('.tab')[0].click();
+        await new Promise((r) => setTimeout(r, 400));
+        const pre = document.querySelector('.ctrl-line .toggle');
+        window.__preWasOn = !!(pre && pre.classList.contains('on'));
+        if (window.__preWasOn) pre.click();
+        await new Promise((r) => setTimeout(r, 200));
+        document.querySelector('.shadow-btn').click();
+        for (let i = 0; i < 40 && !document.querySelector('.rec-head'); i++) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 1500));
+        ${clickText('.rec-actions .btn', '停止并评分')};
+        for (let i = 0; i < 150 && !document.querySelector('.phoneme-block'); i++) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.phoneme-block').scrollIntoView({ block: 'center' });
+      })()`;
+    },
+    wait: 400,
+    check: ['.phoneme-head b', '.phoneme-total', '.phoneme-word-text', '.ph-good', '.ph-bad', '.ph-warn'],
+    expect: `document.querySelectorAll('.phoneme-word').length >= 2 && !!document.querySelector('.ph-bad') && /听起来像 \/s\//.test(document.querySelector('.ph-bad').title)`,
+    after: `(async () => { await window.api.setSettings({ phonemeScoring: false }); if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
+  },
 ];
