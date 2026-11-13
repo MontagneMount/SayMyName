@@ -655,7 +655,7 @@ export default function VocabView() {
               ))}
             </select>
             <span className="ctrl-label">背的顺序</span>
-            <select className="mini-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? '按词表学新词时按词频从常用到少用' : ''}>
+            <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? '按词表学新词时按词频从常用到少用' : ''}>
               {ORDERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
             <span className="ctrl-label">题型</span>
