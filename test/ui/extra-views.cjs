@@ -565,7 +565,7 @@ module.exports = [
     },
     wait: 400,
     check: ['.phoneme-head b', '.phoneme-total', '.phoneme-word-text', '.ph-good', '.ph-bad', '.ph-warn'],
-    expect: `document.querySelectorAll('.phoneme-word').length >= 2 && !!document.querySelector('.ph-bad') && /听起来像 \/s\//.test(document.querySelector('.ph-bad').title)`,
+    expect: `document.querySelectorAll('.phoneme-word').length >= 2 && !!document.querySelector('.ph-bad') && document.querySelector('.ph-bad').title.includes('听起来像 /s/')`,
     after: `(async () => { await window.api.setSettings({ phonemeScoring: false }); if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
   },
   {
@@ -580,7 +580,7 @@ module.exports = [
     })()`,
     wait: 400,
     check: ['.mp-group.on .mp-group-ipa', '.mp-group:not(.on) .mp-group-title', '.mp-title', '.mp-tip', '.mp-word', '.mp-zh', '.mp-result', '.mp-stats'],
-    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 \d\/1/.test(document.querySelector('.mp-stats').textContent)`,
+    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent)`,
   },
   {
     // 1.3.2：发音题（假麦克风 + 预设识别结果，识别不出目标词时提示再读）
