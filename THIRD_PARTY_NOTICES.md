@@ -22,6 +22,14 @@
 - 来源：<https://huggingface.co/Xenova/whisper-small.en>（OpenAI Whisper 的 ONNX 转换版）
 - 许可：Apache-2.0（OpenAI Whisper 原始权重为 MIT）
 
+## ECDICT 英汉词典（精简版）
+
+- 文件：`resources/dict/ecdict-lite.json.gz`（打包后位于 `resources\dict\`），由 `scripts/build-dict.mjs` 从 ECDICT 生成
+- 来源：<https://github.com/skywind3000/ECDICT>（skywind3000）
+- 许可：MIT License，Copyright (c) 2017 Linwei
+- 精简方式：只保留带考试词表 tag、柯林斯星级 ≥1、牛津 3000 或 BNC/COCA 词频前 5 万的词条（约 5.9 万条），去掉 [网络] 释义
+- 说明：中考、高考、四六级、考研、雅思、托福、GRE 词表来自 ECDICT 作者的整理，和官方大纲不完全一致
+
 ## npm 依赖
 
 其余依赖的许可证见各自的 `node_modules/<包名>/LICENSE`。
