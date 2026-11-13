@@ -202,6 +202,32 @@ export default function SettingsView() {
             </div>
           </Field>
 
+          <Field top label="字号与缩放" help="句子区的英文字号（5 档）、行距和字体；阅读障碍友好字体需要系统装有 OpenDyslexic 或 Lexend，没装时用 Verdana。界面缩放影响整个窗口（80%–150%，也可以用 Ctrl + / Ctrl -）。">
+            <div className="goal-inputs">
+              <select className="mini-select reading-size" aria-label="句子字号" value={settings.readingSize || 3} onChange={(e) => save({ readingSize: Number(e.target.value) })}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{['特小', '小', '标准', '大', '特大'][n - 1]}字号</option>
+                ))}
+              </select>
+              <select className="mini-select reading-leading" aria-label="行距" value={settings.readingLeading || 'normal'} onChange={(e) => save({ readingLeading: e.target.value })}>
+                <option value="normal">标准行距</option>
+                <option value="relaxed">宽松行距</option>
+                <option value="loose">很宽行距</option>
+              </select>
+              <select className="mini-select reading-font" aria-label="英文字体" value={settings.readingFont || 'sans'} onChange={(e) => save({ readingFont: e.target.value })}>
+                <option value="sans">无衬线体</option>
+                <option value="serif">衬线体</option>
+                <option value="dyslexic">阅读障碍友好</option>
+              </select>
+              <select className="mini-select ui-zoom" aria-label="界面缩放" value={settings.uiZoom || 100} onChange={(e) => save({ uiZoom: Number(e.target.value) })}>
+                {[80, 90, 100, 110, 125, 150].map((n) => (
+                  <option key={n} value={n}>界面 {n}%</option>
+                ))}
+              </select>
+            </div>
+            <div className="reading-preview">The quick brown fox jumps over the lazy dog. I&apos;d like a large coffee, please.</div>
+          </Field>
+
           <GlobalHotkeys settings={settings} save={save} notify={notify} />
 
           <Field top label="视频画面" help="本地视频导入后在学习页显示原画面（不能直接播的格式会转成 mp4）；链接导入默认只下载音频，勾选后下载 ≤720p 的画面，文件会大很多。">

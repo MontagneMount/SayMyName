@@ -15,6 +15,7 @@ import PronunciationView from './components/PronunciationView.jsx';
 import GoalRing from './components/GoalRing.jsx';
 import { BadgeWatcher } from './components/stats/BadgeWall.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
+import { applyReading, labelIconButtons } from './lib/a11y.js';
 import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
 
 const TABS = [
@@ -40,6 +41,20 @@ export default function App() {
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const reading = useStore((s) => {
+    const st = s.settings || {};
+    return `${st.readingSize || 3}|${st.readingLeading || 'normal'}|${st.readingFont || 'sans'}|${st.uiZoom || 100}`;
+  });
+
+  // 2.6.3 阅读区字号 / 行距 / 字体走 CSS 变量；界面缩放走 webContents.setZoomFactor
+  useEffect(() => {
+    const [size, leading, font, zoom] = reading.split('|');
+    applyReading(document.documentElement, { readingSize: +size, readingLeading: leading, readingFont: font });
+    if (window.api && window.api.setZoom) window.api.setZoom(+zoom).catch(() => {});
+  }, [reading]);
+
+  // 2.6.3 纯图标按钮：有 title 没文字的，自动补 aria-label，读屏能读出用途
+  useEffect(() => labelIconButtons(document.body), []);
   const lastView = useRef('study');
 
   useEffect(() => {

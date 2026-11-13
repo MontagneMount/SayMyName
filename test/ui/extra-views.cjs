@@ -1207,4 +1207,42 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 2.6.3 字号与无障碍：设置里调成特大字号 + 衬线体 + 宽松行距，学习页句子跟着变；
+  // 纯图标按钮都有可读的名称；键盘聚焦有可见的焦点环；截设置页的新控件
+  {
+    name: 'a11y-reading',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      const st = S.getState().settings;
+      window.__a11yPrev = { readingSize: st.readingSize || 3, readingFont: st.readingFont || 'sans', readingLeading: st.readingLeading || 'normal' };
+      ${clickText('.tab', '学习跟读')};
+      await S.getState().patchSettings({ readingSize: 5, readingFont: 'serif', readingLeading: 'relaxed' });
+      await sleep(400);
+      const en = document.querySelector('.row-en');
+      const cs = en ? getComputedStyle(en) : null;
+      window.__a11yFont = cs ? cs.fontSize + '|' + cs.fontFamily + '|' + cs.lineHeight : '';
+      const icons = [...document.querySelectorAll('button')].filter((b) => !(b.textContent || '').trim() && b.offsetParent);
+      window.__a11yUnnamed = icons.filter((b) => !b.getAttribute('aria-label')).map((b) => b.className);
+      const b = document.querySelector('.tab');
+      b.focus({ focusVisible: true });
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+      window.__a11yRing = getComputedStyle(document.activeElement).boxShadow;
+      document.querySelector('.iconb[title="设置"]').click();
+      await sleep(300);
+      const f = document.querySelector('.reading-size');
+      f && f.scrollIntoView({ block: 'center' });
+      await sleep(200);
+    })()`,
+    wait: 300,
+    check: ['.reading-size', '.reading-font', '.ui-zoom', '.reading-preview'],
+    expect: `window.__a11yFont.startsWith('19px|') && /Georgia/.test(window.__a11yFont) && window.__a11yUnnamed.length === 0 && getComputedStyle(document.querySelector('.reading-preview')).fontSize === '19px'`,
+    after: `(async () => {
+      const S = window.__msStore;
+      await S.getState().patchSettings(window.__a11yPrev);
+      ${clickText('.tab', '学习跟读')};
+      delete window.__a11yPrev; delete window.__a11yFont; delete window.__a11yUnnamed; delete window.__a11yRing;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];

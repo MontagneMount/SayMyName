@@ -181,7 +181,7 @@ button { cursor: pointer; }
   display: grid; place-items: center; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums;
 }
 .row-main { flex: 1; min-width: 0; }
-.row-en { font-size: 15px; line-height: 1.55; color: var(--ink); word-break: break-word; }
+.row-en { font-size: var(--reading-size, 15px); line-height: var(--reading-line, 1.55); font-family: var(--reading-font, inherit); color: var(--ink); word-break: break-word; }
 .sentence-row.active .row-en { font-weight: 550; }
 .row-zh { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.5; }
 .row-sub { display: flex; gap: 10px; font-size: 10.5px; color: var(--ink-3); margin-top: 5px;
@@ -1859,3 +1859,15 @@ html[data-theme="dark"][data-accent="purple"] { --accent: #c4b5fd; --accent-hi: 
 .src-item-main { flex: 1; min-width: 0; }
 .src-item-title { color: var(--ink); font-size: 13.5px; }
 .src-item-meta { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 2.6.3 无障碍：所有可操作元素键盘聚焦都看得见；尊重系统「减少动画」 */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.row-edit-input { font-family: var(--reading-font, inherit); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+.reading-preview { margin-top: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink); font-size: var(--reading-size, 15px); line-height: var(--reading-line, 1.55); font-family: var(--reading-font, inherit); }

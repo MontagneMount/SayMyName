@@ -40,6 +40,11 @@ const DEFAULT_SETTINGS = {
   autoSpeakSpell: false,   // 听写页自动播报（默认关）
   autoSpeakVocab: false,   // 背生词页自动播报（默认关）
   theme: 'light',
+  // 2.6.3 阅读区字号（1–5 档）、行距、英文字体；界面缩放（%）
+  readingSize: 3,
+  readingLeading: 'normal',
+  readingFont: 'sans',
+  uiZoom: 100,
   singleLoopCount: 5,        // 单句循环次数
   allLoopCount: 5,           // 全篇循环次数
   spellMax: 100,             // 听写题量上限（最小 100，可调到 9999）

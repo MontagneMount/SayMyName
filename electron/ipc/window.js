@@ -28,6 +28,13 @@ function register(ipcMain, { getWin }) {
   // 窗口用的是 titleBarStyle: 'hidden' 且没有 titleBarOverlay，系统按钮由页面自己画，
   // 所以标题栏配色目前不需要主进程处理；保留这个通道，渲染进程调用时不报错。
   ipcMain.handle('window:titlebar', () => true);
+  // 2.6.3 界面整体缩放 80%–150%
+  ipcMain.handle('window:zoom', (e, pct) => {
+    const win = getWin();
+    const f = Math.min(1.5, Math.max(0.8, Number(pct) / 100 || 1));
+    if (win) win.webContents.setZoomFactor(f);
+    return f;
+  });
 }
 
 module.exports = { register };
