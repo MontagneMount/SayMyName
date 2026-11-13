@@ -17,6 +17,7 @@ const dict = require('./lib/dict');
 const { createVocab } = require('./lib/vocabstore');
 const { removeDocFiles } = require('./lib/cleanup');
 const { registerModules } = require('./ipc');
+const { parseWordList } = require('./lib/wordimport');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -856,7 +857,7 @@ function registerIpc() {
       filters: [{ name: '文本 / 表格', extensions: ['txt', 'md', 'pdf', 'docx', 'csv'] }],
     });
     if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
-    const words = [];
+    const texts = [];
     for (const p of r.filePaths) {
       const ext = path.extname(p).toLowerCase();
       let raw = '';
@@ -867,42 +868,9 @@ function registerIpc() {
       } catch (err) {
         throw new Error(`读取 ${path.basename(p)} 失败：${err.message}`);
       }
-      // 兼容短语和用逗号 / 斜杠 / 分号 / 竖线分隔的清单
-      const cleaned = raw
-        .replace(/\ufeff/g, '')
-        .replace(/[，、；;|/\\\t]+/g, '\n')
-        .replace(/\r/g, '');
-      const lines = cleaned.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-      const pushPhrase = (p0) => {
-        let p1 = p0.replace(/^[^A-Za-z]+|[^A-Za-z'’\- ]+$/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (!p1) return;
-        const ws = p1.split(' ').filter(Boolean);
-        // 只收 1–4 个词的词条；太长的整句退回成单词
-        if (ws.length <= 4) {
-          const low = p1.toLowerCase();
-          if (low.replace(/[^a-z]/g, '').length >= 2) words.push(low);
-        } else {
-          for (const w of ws) pushPhrase(w);
-        }
-      };
-      for (const line of lines) {
-        if (/^[A-Za-z][A-Za-z'’\- ]{0,60}$/.test(line)) pushPhrase(line);
-        else {
-          const hits = line.match(/[A-Za-z][A-Za-z'’\-]{2,}/g) || [];
-          hits.forEach(pushPhrase);
-        }
-      }
+      texts.push(raw);
     }
-    const uniq = [];
-    const seen = new Set();
-    for (const w of words) {
-      const k = w.toLowerCase().replace(/\.+$/, '');
-      if (!k || seen.has(k)) continue;
-      seen.add(k);
-      uniq.push(k);
-    }
+    const uniq = parseWordList(texts);
     return { ok: true, words: uniq, total: uniq.length };
   });
 
