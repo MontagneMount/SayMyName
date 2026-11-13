@@ -663,11 +663,12 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 400));
       ${clickText('.seg-tab', '生词库')};
       for (let i = 0; i < 30 && document.querySelector('.vocab-export-btn')?.disabled; i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.vocab-export-btn').click();
+      for (let i = 0; i < 30 && !document.querySelector('.export-anki'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.export-anki').click();
+      // 导出过程中页头的导出按钮会变成进度条，所以先打开弹窗再直接调接口导出
       const info = await window.api.vocabExportInfo();
       window.__ankiExport = await window.api.vocabExport({ format: 'anki', rows: [{ word: 'though', zh: 'conj. 虽然', phonetic: 'ðəʊ', sentence: 'Though it rained, we went out.' }], fields: { phonetic: true, meaning: true }, targetPath: info.dir });
-      document.querySelector('.vocab-export-btn').click();
-      await new Promise((r) => setTimeout(r, 200));
-      document.querySelector('.export-anki').click();
     })()`,
     wait: 300,
     check: ['.export-modal', '.export-anki.on', '.export-audio', '.export-tip'],
