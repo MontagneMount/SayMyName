@@ -245,7 +245,7 @@ function createWindow() {
 
 // ---------------------------------------------------------------- 2.5.4 处理队列
 const queue = createQueue({
-  limits: { asr: 1, net: 3, cpu: 2 },
+  limits: { asr: 1, net: 3, cpu: 2, translate: 2, tts: 2 },
   onChange: (jobs) => send('progress', { scope: 'queue', type: 'queue', jobs }),
 });
 
@@ -754,7 +754,7 @@ function registerIpc() {
   });
   ipcMain.handle('queue:clear', () => queue.clearFinished());
   ipcMain.handle('queue:limit', (e, { kind, n } = {}) => {
-    if (!['asr', 'net', 'cpu'].includes(kind)) return queue.limits();
+    if (!['asr', 'net', 'cpu', 'translate', 'tts'].includes(kind)) return queue.limits();
     const l = queue.setLimit(kind, n);
     store.setSettings({ queueLimits: l });
     return l;
@@ -1064,7 +1064,19 @@ function registerIpc() {
   });
 
   // ---------------- 翻译 ----------------
-  ipcMain.handle('translate:doc', async (e, { id, scope = 'all', silent = false }) => {
+  // 2.5.4 翻译和配音也进统一队列（各自默认并发 2），可以在队列面板里看进度、取消、重试
+  ipcMain.handle('translate:doc', async (e, req) => {
+    const doc0 = store.getDoc(req && req.id);
+    if (!doc0) throw new Error('素材不存在');
+    const job = queue.add({
+      kind: 'translate',
+      title: `翻译 · ${doc0.title}`,
+      meta: { type: 'translate', docId: doc0.id },
+      run: (ctx) => translateDocJob(req, ctx),
+    });
+    return job.promise;
+  });
+  async function translateDocJob({ id, scope = 'all', silent = false }, ctx) {
     const doc = store.getDoc(id);
     if (!doc) throw new Error('素材不存在');
     const s = store.getSettings();
@@ -1074,11 +1086,13 @@ function registerIpc() {
     if (!silent) progress('translate', { phase: 'start', percent: 0, message: `翻译 ${targets.length} 句` });
     const res = await translateTexts(targets.map((t) => t.text), s, {
       llm,
-      onProgress: (p) => { if (!silent) progress('translate', {
-        phase: 'run', percent: Math.round((p.done / Math.max(1, p.total)) * 100),
-        message: `已翻译 ${p.done}/${p.total}`,
-      }); },
+      onProgress: (p) => {
+        const percent = Math.round((p.done / Math.max(1, p.total)) * 100);
+        ctx.progress(percent, `已翻译 ${p.done}/${p.total}`);
+        if (!silent) progress('translate', { phase: 'run', percent, message: `已翻译 ${p.done}/${p.total}` });
+      },
     });
+    if (ctx.canceled) throw new Error('已取消');
 
     targets.forEach((seg, i) => { if (res.texts[i]) seg.zh = res.texts[i]; });
     store.updateDoc(id, { segments: doc.segments, translated: true });
@@ -1086,7 +1100,7 @@ function registerIpc() {
     // 只统计「这次跑完仍然没有中文」的句子，已译好的不再算失败
     const failed = targets.filter((t) => !t.zh).length;
     return { doc, provider: res.provider, failed, error: res.error || null };
-  });
+  }
 
   ipcMain.handle('translate:one', async (e, text) => {
     const s = store.getSettings();
@@ -1110,7 +1124,18 @@ function registerIpc() {
     return r;
   });
 
-  ipcMain.handle('tts:doc', async (e, { id, onlyMissing = true, silent = false }) => {
+  ipcMain.handle('tts:doc', async (e, req) => {
+    const doc0 = store.getDoc(req && req.id);
+    if (!doc0) throw new Error('素材不存在');
+    const job = queue.add({
+      kind: 'tts',
+      title: `配音 · ${doc0.title}`,
+      meta: { type: 'tts', docId: doc0.id },
+      run: (ctx) => ttsDocJob(req, ctx),
+    });
+    return job.promise;
+  });
+  async function ttsDocJob({ id, onlyMissing = true, silent = false }, ctx) {
     const doc = store.getDoc(id);
     if (!doc) throw new Error('素材不存在');
     const s = { ...store.getSettings() };
@@ -1118,6 +1143,7 @@ function registerIpc() {
     const list = onlyMissing ? doc.segments.filter((x) => !x.ttsFile) : doc.segments;
     let done = 0;
     for (const seg of list) {
+      if (ctx.canceled) break; // 取消：已经配好的句子保留，剩下的不再合成
       try {
         const r = await tts.ensure(seg.text, {
           voice: s.voice, rate: s.rate, pitch: s.pitch, volume: s.volume,
@@ -1131,6 +1157,7 @@ function registerIpc() {
         seg.ttsError = err.message;
       }
       done++;
+      ctx.progress(Math.round((done / Math.max(1, list.length)) * 100), `配音 ${done}/${list.length}`);
       if (!silent) progress('tts', {
         phase: 'run',
         percent: Math.round((done / Math.max(1, list.length)) * 100),
@@ -1150,9 +1177,10 @@ function registerIpc() {
     }
 
     store.updateDoc(id, { segments: doc.segments, ttsDone: doc.segments.filter((x) => x.ttsFile).length, duration: doc.duration });
+    if (ctx.canceled) throw new Error('已取消');
     if (!silent) progress('tts', { phase: 'done', percent: 100, message: '配音完成' });
     return doc;
-  });
+  }
 
   // ---------------- 跟读评分 ----------------
   ipcMain.handle('score:run', async (e, { docId, segId, target, bytes, mime = 'audio/webm', referenceDuration = 0 }) => {

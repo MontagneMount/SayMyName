@@ -81,3 +81,29 @@ test('取消：排队中的立即取消；运行中的标记取消，跑完后�
   );
   assert.equal(q.cancel('nope'), false);
 });
+
+test('2.5.4 翻译 / 配音种类：各自限并发 2，互不占用；取消正在跑的配音后状态为已取消', async () => {
+  const q = createQueue({ limits: { asr: 1, net: 3, cpu: 2, translate: 2, tts: 2 } });
+  const gates = [];
+  const mk = (kind) =>
+    q.add({
+      kind,
+      title: kind,
+      run: (ctx) =>
+        new Promise((resolve, reject) => {
+          gates.push(() => (ctx.canceled ? reject(new Error('已取消')) : resolve(kind)));
+        }),
+    });
+  const jobs = [mk('translate'), mk('translate'), mk('translate'), mk('tts'), mk('tts'), mk('tts')];
+  for (const j of jobs) j.promise.catch(() => {});
+  await new Promise((r) => setTimeout(r, 10));
+  const running = (k) => q.list().filter((j) => j.kind === k && j.state === 'running').length;
+  assert.equal(running('translate'), 2);
+  assert.equal(running('tts'), 2);
+  const tts = q.list().find((j) => j.kind === 'tts' && j.state === 'running');
+  q.cancel(tts.id);
+  gates.forEach((g) => g());
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(q.list().find((j) => j.id === tts.id).state, 'canceled');
+  assert.equal(q.setLimit('tts', 3).tts, 3);
+});
