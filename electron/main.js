@@ -19,6 +19,7 @@ const { removeDocFiles } = require('./lib/cleanup');
 const { registerModules } = require('./ipc');
 const { parseWordList } = require('./lib/wordimport');
 const { createHistory, migrateStore, reconcileSegments, lastRecOf } = require('./lib/history');
+const { createActivity, backfill } = require('./lib/activity');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -115,6 +116,7 @@ let dirs = null;
 let vocab = null;
 let modules = {};
 let history = null;
+let activity = null;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -319,12 +321,26 @@ app.whenReady().then(() => {
   } catch (err) {
     console.error('[history] 迁移失败，保留原数据：', err && err.message);
   }
+  // 2.4.1 / F2：学习活动日志；第一次启动时把已有跟读历史回填成事件
+  activity = createActivity(dirs.activity || path.join(dirs.base, 'activity'));
+  try {
+    const n = backfill(activity, { docs: store.getDocs(), historyAll: (id) => history.all(id) });
+    if (n) console.log(`[activity] 已回填 ${n} 条跟读记录`);
+  } catch (err) {
+    console.error('[activity] 回填失败：', err && err.message);
+  }
   protocol.handle('media', handleMedia);
   registerIpc();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('before-quit', () => {
+  try {
+    if (activity) activity.flush();
+  } catch (_) {}
 });
 
 app.on('window-all-closed', () => {
@@ -345,6 +361,8 @@ function registerIpc() {
     getWin: () => win,
     getVocab: () => vocab,
     getSettings: () => store.getSettings(),
+    getActivity: () => activity,
+    onEvent: (ev) => activity && activity.log(ev.type, ev),
   });
 
   ipcMain.handle('asr:models', () => ({ models: listAsrModels() }));
@@ -458,6 +476,7 @@ function registerIpc() {
       onProgress: (p) => progress('import', { ...p, file: path.basename(filePath) }),
     });
     store.upsertDoc(doc);
+    activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
     return doc;
   });
 
@@ -465,6 +484,7 @@ function registerIpc() {
     const s = settingsWithCache();
     const doc = await importText(text, { settings: s, dirs, title });
     store.upsertDoc(doc);
+    activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
     return doc;
   });
 
@@ -476,6 +496,7 @@ function registerIpc() {
       onProgress: (p) => progress('import', { ...p, file: urlStr, taskId }),
     });
     store.upsertDoc(doc);
+    activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
     return doc;
   });
 
@@ -650,6 +671,7 @@ function registerIpc() {
       store.updateDoc(docId, { segments: doc.segments });
       history.prune(docId, store.getSettings().historyKeep || 10, segId);
     }
+    if (activity) activity.log('shadow.attempt', { docId, segId, score: result.score });
 
     progress('score', { phase: 'done', percent: 100, message: '评分完成' });
     return { ...result, recording: rec };
@@ -737,6 +759,9 @@ function registerIpc() {
   });
 
   ipcMain.handle('vocab:define', async (e, { word, phrase }) => {
+    try {
+      activity.log('word.lookup', { word: String(word || '').slice(0, 60), phrase: !!phrase });
+    } catch (_) {}
     const w = String(word || '').trim();
     // 常见习语直接给地道释义，避免免费翻译通道逐词直译
     const IDIOMS = {

@@ -62,12 +62,13 @@ const DIRS = () => ({
   models: path.join(base(), 'models'),
   tmp: path.join(base(), 'tmp'),
   logs: path.join(base(), 'logs'),
+  activity: path.join(base(), 'activity'),
   store: path.join(base(), 'store.json'),
 });
 
 function ensureDirs() {
   const d = DIRS();
-  for (const k of ['media', 'tts', 'rec', 'export', 'models', 'tmp', 'logs']) {
+  for (const k of ['media', 'tts', 'rec', 'export', 'models', 'tmp', 'logs', 'activity']) {
     try { fs.mkdirSync(d[k], { recursive: true }); } catch (_) {}
   }
   return d;
