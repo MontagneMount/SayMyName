@@ -9,7 +9,7 @@
     "dev": "concurrently -k \"vite --port 5173\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_URL=http://127.0.0.1:5173 electron .\"",
     "build": "vite build",
     "start": "npm run build && electron .",
-    "test": "node test/smoke.mjs",
+    "test": "node test/smoke.mjs && node --test test/unit/*.test.mjs",
     "dist:win": "npm run build && node scripts/check-resources.mjs && electron-builder --win --x64",
     "dist:mac": "npm run build && electron-builder --mac",
     "pack:dir": "npm run build && node scripts/check-resources.mjs && electron-builder --win --x64 --dir",
@@ -19,8 +19,10 @@
     "check:res": "node scripts/check-resources.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js electron/ipc src/brand.js src/components/ConfirmDialog.jsx eslint.config.js",
-    "format:check": "prettier --check scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js electron/ipc src/brand.js src/components/ConfirmDialog.jsx eslint.config.js"
+    "format": "prettier --write scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js electron/lib/wordimport.js electron/ipc src/brand.js src/components/ConfirmDialog.jsx test/unit eslint.config.js",
+    "format:check": "prettier --check scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js electron/lib/wordimport.js electron/ipc src/brand.js src/components/ConfirmDialog.jsx test/unit eslint.config.js",
+    "test:unit": "node --test test/unit/*.test.mjs",
+    "test:smoke": "node test/smoke.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
