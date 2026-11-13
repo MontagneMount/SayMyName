@@ -41,6 +41,16 @@ const EXAM_REPLY = {
   improve_zh: ['多用复合句', 'Part 2 按提示点展开'],
   better_answer: { question: 'What kind of music do you enjoy?', answer: 'I am really into indie pop because the lyrics feel personal.' },
 };
+const RETELL_REPLY = {
+  points: [
+    { point: 'The speaker gets up early', hit: true, evidence: 'I get up early' },
+    { point: 'Has breakfast with family', hit: false, evidence: '' },
+  ],
+  language: { score: 68, comments_zh: '句子完整，但时态有混用。' },
+  better: [{ yours: 'I very like coffee', better: 'I really like coffee', why_zh: 'very 不能直接修饰动词' }],
+  total: 64,
+  overall_zh: '主线讲清楚了，细节漏了一些。',
+};
 let fakeAi = null;
 function startFakeAi() {
   if (fakeAi) return fakeAi;
@@ -57,7 +67,7 @@ function startFakeAi() {
         if (!j.stream) {
           // 2.2.2 模考评分 / 2.2.3 纠错：非流式 JSON
           const sys0 = (j.messages && j.messages[0] && j.messages[0].content) || '';
-          const content = /IELTS Speaking examiner/.test(sys0) ? EXAM_REPLY : CORRECT_REPLY;
+          const content = /IELTS Speaking examiner/.test(sys0) ? EXAM_REPLY : /retold it from memory/.test(sys0) ? RETELL_REPLY : CORRECT_REPLY;
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(
             JSON.stringify({
@@ -597,5 +607,32 @@ module.exports = [
     check: ['.mp-prompt', '.mp-carrier', '.mp-target', '.mp-zh-line', '.mp-rec', '.mp-result', '.mp-heard', '.mp-note'],
     expect: `/Say .+ again/.test(document.querySelector('.mp-carrier').textContent) && /latte/.test(document.querySelector('.mp-heard').textContent) && document.querySelector('.mp-result').classList.contains('bad')`,
     after: `(async () => { ${clickText('.mp-modes .mode-btn', '辨音')}; ${clickText('.tab', '学习跟读')}; })()`,
+  },
+  {
+    // 2.1.6：自由复述（切到 10 句的示例素材，假麦克风 + 预设识别结果 + 假 AI）
+    name: 'retell',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-retell', needsKey: false });
+        ${clickText('.tab', '学习跟读')};
+        await new Promise((r) => setTimeout(r, 300));
+        window.__origDoc = document.querySelector('.lib-item.active .lib-title')?.textContent || '';
+        ${clickText('.lib-item', 'My Morning')};
+        for (let i = 0; i < 30 && !document.querySelector('.retell-open'); i++) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.retell-open').click();
+        await new Promise((r) => setTimeout(r, 200));
+        document.querySelector('.retell-rec').click();
+        await new Promise((r) => setTimeout(r, 1800));
+        document.querySelector('.retell-rec').click();
+        for (let i = 0; i < 100 && !document.querySelector('.retell-result'); i++) await new Promise((r) => setTimeout(r, 100));
+      })()`;
+    },
+    wait: 400,
+    check: ['.modal-title', '.retell-pick', '.retell-source', '.retell-total', '.retell-total-label', '.retell-chip.miss', '.retell-points li', '.exam-comment', '.retell-better', '.retell-note'],
+    expect: `document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
+    after: `(async () => { ${clickText('.modal-foot .btn', '关闭')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); if (window.__origDoc) [...document.querySelectorAll('.lib-item')].find((x) => x.textContent.includes(window.__origDoc))?.click(); })()`,
   },
 ];

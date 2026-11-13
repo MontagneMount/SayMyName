@@ -474,3 +474,4 @@ function mnemonic(word, zh = '') {
 
 module.exports.wordFamily = wordFamily;
 module.exports.mnemonic = mnemonic;
+module.exports.STOP = STOP;

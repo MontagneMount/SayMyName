@@ -111,3 +111,18 @@ test('回填跟读历史只做一次，并跳过无效时间', (t) => {
   assert.equal(b.allDays()[localDay(new Date(2026, 10, 10))].attempts, 1);
   assert.equal(b.summary().today.avgScore, 90);
 });
+
+test('activity：复述和发音对比练习计入每日汇总（2.1.6 / 1.3.2）', (t) => {
+  const dir = tmpDir(t);
+  const a = createActivity(dir);
+  a.log('retell.attempt', { score: 70 });
+  a.log('pron.drill', { group: 'th-s', right: true });
+  a.log('pron.drill', { group: 'th-s', right: false });
+  const s = a.summary({ days: 1 });
+  assert.equal(s.today.retells, 1);
+  assert.equal(s.today.retellScoreSum, 70);
+  assert.equal(s.today.drills, 2);
+  assert.equal(s.today.drillsOk, 1);
+  assert.equal(s.activeDays, 1);
+  a.flush();
+});

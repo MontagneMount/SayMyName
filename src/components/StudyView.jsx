@@ -4,6 +4,7 @@ import SentenceRow from './SentenceRow.jsx';
 import PlayerPanel from './PlayerPanel.jsx';
 import HistoryPanel from './HistoryPanel.jsx';
 import ExplainDrawer from './ExplainDrawer.jsx';
+import RetellPanel from './RetellPanel.jsx';
 import { playSeg } from '../lib/playActions.js';
 import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
@@ -47,6 +48,7 @@ export default function StudyView() {
   const [splitModal, setSplitModal] = useState(null);
   const [mergeModal, setMergeModal] = useState(null);
   const [historyIdx, setHistoryIdx] = useState(null); // 2.1.5 打开哪一句的跟读历史
+  const [retellOpen, setRetellOpen] = useState(false); // 2.1.6 自由复述
 
   useEffect(() => {
     setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null); setExplainIdx(null);
@@ -299,6 +301,11 @@ export default function StudyView() {
                 <IconSpark size={12} /> 补翻译
               </button>
             )}
+            {segs.length >= 3 && (
+              <button className="btn sm retell-open" onClick={() => setRetellOpen(true)} title="听一段后不看原文复述（3–8 句）">
+                复述
+              </button>
+            )}
             <select className="mini-select" value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
               {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
@@ -357,6 +364,8 @@ export default function StudyView() {
           </div>
         </>
       )}
+
+      {retellOpen && doc && <RetellPanel doc={doc} startIdx={currentIdx || 0} onClose={() => setRetellOpen(false)} />}
 
       {explainIdx != null && segs[explainIdx] && (
         <ExplainDrawer

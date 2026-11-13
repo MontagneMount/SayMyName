@@ -1520,3 +1520,26 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .mp-zh-line { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
 .mp-note { margin-top: 10px; font-size: 12px; color: var(--ink-3); }
 .mp-stats { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+
+/* 自由复述（规划 2.1.6） */
+.retell-modal { width: min(720px, 92vw); max-height: 86vh; overflow: auto; }
+.retell-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin: 6px 0 10px; }
+.retell-pick select { padding: 2px 6px; }
+.retell-source { font-size: 14px; line-height: 1.7; color: var(--ink); background: var(--bg-soft, var(--panel)); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.retell-source.hidden { color: var(--ink-2); font-style: italic; text-align: center; }
+.retell-rec.on { background: var(--red); border-color: var(--red); }
+.retell-result { margin-top: 12px; }
+.retell-top { display: flex; align-items: baseline; gap: 10px; }
+.retell-total { font-size: 30px; font-weight: 800; color: var(--accent); }
+.retell-total-label { font-size: 12.5px; color: var(--ink-2); }
+.retell-cov { margin-left: auto; font-size: 12.5px; color: var(--ink-2); }
+.retell-kw { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.retell-chip { font-size: 12px; padding: 1px 7px; border-radius: 6px; }
+.retell-chip.hit { background: var(--green-soft); color: var(--green); }
+.retell-chip.miss { background: var(--line); color: var(--ink-2); }
+.retell-points { margin: 6px 0; padding-left: 4px; list-style: none; font-size: 13px; color: var(--ink); }
+.retell-points li { margin: 3px 0; }
+.retell-points li.hit .retell-mark { color: var(--green); }
+.retell-points li.miss .retell-mark { color: var(--red); }
+.retell-ev { color: var(--ink-2); font-size: 12px; margin-left: 4px; }
+.retell-note { font-size: 12px; color: var(--ink-2); margin-right: auto; }

@@ -12,7 +12,7 @@ const SCHEMA = 1;
 /** 两次心跳间隔超过 2 分钟就当作中断，不计入学习时长 */
 const HEARTBEAT_GAP_MS = 2 * 60 * 1000;
 /** 渲染进程可以直接记录的事件类型（白名单，其余由主进程自己埋点） */
-const RENDERER_TYPES = new Set(['dictation.answer', 'word.lookup', 'session.start', 'session.end']);
+const RENDERER_TYPES = new Set(['dictation.answer', 'word.lookup', 'session.start', 'session.end', 'pron.drill']);
 
 const pad = (n) => String(n).padStart(2, '0');
 function localDay(d) {
@@ -35,6 +35,10 @@ const emptyDay = () => ({
   dictationOk: 0,
   lookups: 0,
   imports: 0,
+  retells: 0, // 2.1.6 自由复述
+  retellScoreSum: 0,
+  drills: 0, // 1.3.2 最小对立词对（辨音 + 发音）
+  drillsOk: 0,
 });
 
 /** 把一个事件累加进当天的汇总（纯函数，重建和实时写共用） */
@@ -66,6 +70,14 @@ function applyEvent(daily, ev) {
       break;
     case 'doc.import':
       d.imports++;
+      break;
+    case 'retell.attempt':
+      d.retells++;
+      d.retellScoreSum += Number(ev.score) || 0;
+      break;
+    case 'pron.drill':
+      d.drills++;
+      if (ev.right) d.drillsOk++;
       break;
     default:
       break;
@@ -191,7 +203,7 @@ function withDerived(day, v) {
     avgScore: v.attempts ? Math.round(v.scoreSum / v.attempts) : null,
   };
 }
-const isActive = (v) => (v.seconds || 0) >= 60 || v.attempts || v.reviews || v.dictation;
+const isActive = (v) => (v.seconds || 0) >= 60 || v.attempts || v.reviews || v.dictation || v.retells || v.drills;
 
 /**
  * 回填：把已有的跟读历史（带时间戳）转成 shadow.attempt 事件，只做一次。
