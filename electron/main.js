@@ -11,6 +11,8 @@ const backup = require('./lib/backup');
 const { mergeBackup } = require('./lib/backupMerge');
 const storage = require('./lib/storage');
 const globalKeys = require('./lib/globalKeys');
+const { createQueue } = require('./lib/queue');
+const MEDIA_EXT = /\.(mp3|wav|m4a|aac|flac|ogg|mp4|mov|mkv|webm|avi)$/i;
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
 const { createLlm, migrateLegacy } = require('./lib/llm');
@@ -239,6 +241,12 @@ function createWindow() {
     });
   }
 }
+
+// ---------------------------------------------------------------- 2.5.4 处理队列
+const queue = createQueue({
+  limits: { asr: 1, net: 3, cpu: 2 },
+  onChange: (jobs) => send('progress', { scope: 'queue', type: 'queue', jobs }),
+});
 
 // ---------------------------------------------------------------- 2.6.1 迷你窗 + 全局快捷键
 let mini = null;
@@ -481,6 +489,8 @@ app.whenReady().then(() => {
   };
   if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) createReminder({ getSettings: () => store.getSettings(), getGoalDone: goalDoneNow, notify: showReminder });
   ipcMain.handle('reminder:test', () => showReminder(''));
+  // 2.5.4 队列并发数（设置里改过的）
+  for (const [k, n] of Object.entries(store.getSettings().queueLimits || {})) queue.setLimit(k, n);
   // 2.6.1 全局快捷键（设置里开启后才注册）
   if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) {
     const r = applyGlobalKeys();
@@ -733,6 +743,22 @@ function registerIpc() {
     return true;
   });
 
+  // 2.5.4 处理队列
+  ipcMain.handle('queue:list', () => ({ jobs: queue.list(), limits: queue.limits() }));
+  ipcMain.handle('queue:cancel', (e, id) => queue.cancel(id));
+  ipcMain.handle('queue:retry', async (e, id) => {
+    const r = queue.retry(id);
+    if (!r) throw new Error('这个任务不能重试');
+    return r.promise;
+  });
+  ipcMain.handle('queue:clear', () => queue.clearFinished());
+  ipcMain.handle('queue:limit', (e, { kind, n } = {}) => {
+    if (!['asr', 'net', 'cpu'].includes(kind)) return queue.limits();
+    const l = queue.setLimit(kind, n);
+    store.setSettings({ queueLimits: l });
+    return l;
+  });
+
   // 2.6.1 迷你窗：迷你窗的按钮转发给主窗口执行；主窗口把当前句广播给迷你窗
   ipcMain.handle('mini:toggle', (e, force) => toggleMini(force));
   ipcMain.handle('mini:command', (e, cmd) => {
@@ -842,17 +868,30 @@ function registerIpc() {
     return r.canceled ? [] : r.filePaths;
   });
 
+  // 2.5.4：导入走统一队列（音视频要识别，归 asr 类，默认一次 1 个；其它归 cpu 类）
   ipcMain.handle('import:file', async (e, filePath, opts = {}) => {
-    const s = settingsWithCache();
-    const doc = await importFile(filePath, {
-      settings: s,
-      dirs,
-      range: parseRange(opts && opts.range), // 2.5.3 只导入一段（音视频）
-      onProgress: (p) => progress('import', { ...p, file: path.basename(filePath) }),
+    const range = parseRange(opts && opts.range); // 2.5.3 只导入一段（音视频）；格式不对直接报错，不进队列
+    const job = queue.add({
+      kind: MEDIA_EXT.test(filePath) ? 'asr' : 'cpu',
+      title: path.basename(filePath),
+      meta: { type: 'file' },
+      run: async (ctx) => {
+        const doc = await importFile(filePath, {
+          settings: settingsWithCache(),
+          dirs,
+          range,
+          onProgress: (p) => {
+            progress('import', { ...p, file: path.basename(filePath) });
+            ctx.progress(p.percent, p.message);
+          },
+        });
+        if (ctx.canceled) throw new Error('已取消');
+        store.upsertDoc(doc);
+        activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
+        return doc;
+      },
     });
-    store.upsertDoc(doc);
-    activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
-    return doc;
+    return job.promise;
   });
 
   // ---------------------------------------------------------------- 素材包 1.1.6
@@ -896,16 +935,28 @@ function registerIpc() {
   });
 
   ipcMain.handle('import:url', async (e, urlStr, taskId, opts = {}) => {
-    const s = { ...settingsWithCache(), ytdlpBin: bundledYtdlp() };
-    const doc = await importUrl(urlStr, {
-      settings: s,
-      dirs,
-      range: parseRange(opts && opts.range), // 2.5.3 只下载一段
-      onProgress: (p) => progress('import', { ...p, file: urlStr, taskId }),
+    const range = parseRange(opts && opts.range); // 2.5.3 只下载一段
+    const job = queue.add({
+      kind: 'net',
+      title: urlStr,
+      meta: { type: 'url' },
+      run: async (ctx) => {
+        const doc = await importUrl(urlStr, {
+          settings: { ...settingsWithCache(), ytdlpBin: bundledYtdlp() },
+          dirs,
+          range,
+          onProgress: (p) => {
+            progress('import', { ...p, file: urlStr, taskId });
+            ctx.progress(p.percent, p.message);
+          },
+        });
+        if (ctx.canceled) throw new Error('已取消');
+        store.upsertDoc(doc);
+        activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
+        return doc;
+      },
     });
-    store.upsertDoc(doc);
-    activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
-    return doc;
+    return job.promise;
   });
 
   // ---------------- 翻译 ----------------
