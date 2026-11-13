@@ -107,10 +107,10 @@ async function lookup(word, settings, cacheFile) {
   const key = String(word || '').toLowerCase().trim();
   if (!key) return { word: key, zh: '', pos: '', defs: [] };
   // 1.2.1：本地 ECDICT 优先（离线可用、不依赖有道接口）；设置 dictLocalFirst=false 可以改回联网优先
-  if (ecdict && !(settings && settings.dictLocalFirst === false)) {
-    const local = ecdict.lookup(key);
-    if (local) return local;
-  }
+  // ECDICT 只有英式音标：选了 KK（美式）时仍先联网取美式音标，联网失败再用本地释义兜底
+  const local = ecdict && !(settings && settings.dictLocalFirst === false) ? ecdict.lookup(key) : null;
+  const kk = settings && settings.phoneticStyle === 'kk';
+  if (local && !kk) return local;
   const cache = readCache(cacheFile);
   // 有缓存就直接用（含只查到英文释义的），避免每次都等网络
   // 只信任 v2 缓存（v1 存的是纯英文释义，需要重查中文）
@@ -122,6 +122,7 @@ async function lookup(word, settings, cacheFile) {
 
   // 有道（中文）和英文词典并行查，谁先回来用谁，别串行等两次网络
   const [yd, en] = await Promise.all([youdaoEntry(key), englishSenses(key)]);
+  if (!yd && !en && local) return local;
   const defs = yd && yd.defs.length
     ? yd.defs
     : (en ? en.senses.map((sense) => `(${shortPos(sense.pos)}) ${sense.def}`) : []);

@@ -162,6 +162,25 @@ export default function SettingsView() {
             />
           </Field>
 
+          <Field label="每天最多学几个新词" help="背单词的「今日到期 + 新词」模式里，每天新加入复习的词数上限（FSRS 间隔重复）">
+            <input
+              type="number" min={1} max={500} style={{ width: 100 }}
+              value={settings.srsNewPerDay || 20}
+              onChange={(e) => save({ srsNewPerDay: Math.max(1, Math.min(500, parseInt(e.target.value, 10) || 20)) })}
+            />
+          </Field>
+
+          <Field label="目标记忆保持率" help="FSRS 按这个概率安排复习：越高越不容易忘，但每天要复习的词更多。默认 90%">
+            <div className="range-row" style={{ minWidth: 300 }}>
+              <input
+                type="range" min={70} max={97} step={1}
+                value={Math.round((Number(settings.srsRetention) || 0.9) * 100)}
+                onChange={(e) => save({ srsRetention: (parseInt(e.target.value, 10) || 90) / 100 })}
+              />
+              <span className="range-val">{Math.round((Number(settings.srsRetention) || 0.9) * 100)}%</span>
+            </div>
+          </Field>
+
           <Field label="单词拼写取词策略" help="0 = 0 基础（约 1000–2000 词量）；9 = 英语专业（约 20000–26000 词量）。只作用于单词听写从文章里取词。">
             <div className="range-row" style={{ minWidth: 300 }}>
               <input
