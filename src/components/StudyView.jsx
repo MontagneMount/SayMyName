@@ -48,6 +48,7 @@ export default function StudyView() {
   const [explainIdx, setExplainIdx] = useState(null); // 2.2.4 AI 讲解抽屉
   const [inlineEdit, setInlineEdit] = useState(null);
   const [splitModal, setSplitModal] = useState(null);
+  const [clipModal, setClipModal] = useState(null); // 2.5.3 {from, to}（从 1 开始，含两端）
   const [mergeModal, setMergeModal] = useState(null);
   const [historyIdx, setHistoryIdx] = useState(null); // 2.1.5 打开哪一句的跟读历史
   const [retellOpen, setRetellOpen] = useState(false); // 2.1.6 自由复述
@@ -341,6 +342,15 @@ export default function StudyView() {
                 复述
               </button>
             )}
+            {doc.segments.length > 1 && (
+              <button
+                className="btn sm clip-open"
+                title="把其中几句另存为新素材（截音频、时间轴跟着平移，不重新识别）"
+                onClick={() => setClipModal({ from: currentIdx + 1, to: Math.min(doc.segments.length, currentIdx + 5), saving: false })}
+              >
+                截取
+              </button>
+            )}
             <select className="mini-select" value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
               {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
@@ -493,6 +503,58 @@ export default function StudyView() {
                 <button className="btn" onClick={() => setMergeModal(null)}>取消</button>
                 <button className="btn primary" disabled={mergeModal.count < 1} onClick={applyMerge}>
                   合并 {mergeModal.count + 1} 句
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {clipModal && (() => {
+        const n = doc.segments.length;
+        const a = Math.max(1, Math.min(n, clipModal.from || 1));
+        const b = Math.max(1, Math.min(n, clipModal.to || 1));
+        const lo = Math.min(a, b) - 1;
+        const hi = Math.max(a, b) - 1;
+        const s0 = doc.segments[lo];
+        const s1 = doc.segments[hi];
+        const timed = doc.playbackPath && doc.hasTiming;
+        const all = lo === 0 && hi === n - 1;
+        return (
+          <div className="modal-mask" onClick={() => setClipModal(null)}>
+            <div className="modal clip-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-title">截取一段另存为新素材</div>
+              <div className="modal-hint">原素材不变；新素材只带这几句和对应音频，跟读记录从零开始。</div>
+              <div className="clip-row">
+                从第
+                <input type="number" className="clip-from" min={1} max={n} value={clipModal.from} onChange={(e) => setClipModal({ ...clipModal, from: parseInt(e.target.value, 10) || 1 })} />
+                句到第
+                <input type="number" className="clip-to" min={1} max={n} value={clipModal.to} onChange={(e) => setClipModal({ ...clipModal, to: parseInt(e.target.value, 10) || 1 })} />
+                句（共 {n} 句）
+              </div>
+              <div className="clip-preview">
+                <div>共 {hi - lo + 1} 句{timed && typeof s0.start === 'number' ? `，约 ${Math.round(s1.end - s0.start)} 秒` : ''}</div>
+                <div className="clip-first">「{s0.text.slice(0, 60)}」</div>
+                {hi > lo && <div className="clip-last">…「{s1.text.slice(0, 60)}」</div>}
+              </div>
+              <div className="modal-foot">
+                <button className="btn" onClick={() => setClipModal(null)}>取消</button>
+                <button
+                  className="btn primary clip-save"
+                  disabled={all || clipModal.saving}
+                  title={all ? '选了全部句子，不用另存' : ''}
+                  onClick={async () => {
+                    setClipModal({ ...clipModal, saving: true });
+                    try {
+                      await useStore.getState().clipDoc(lo, hi);
+                      setClipModal(null);
+                    } catch (e) {
+                      notify(e.message || '截取失败', 'error');
+                      setClipModal((m) => m && { ...m, saving: false });
+                    }
+                  }}
+                >
+                  {clipModal.saving ? '正在截取…' : '另存为新素材'}
                 </button>
               </div>
             </div>

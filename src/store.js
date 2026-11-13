@@ -21,6 +21,7 @@ export const useStore = create((set, get) => ({
   activeId: null,
   doc: null,
   view: 'study',
+  importRange: '', // 2.5.3 导入音视频 / 链接时只要一段，如 05:30-08:00；用过一次就清空
   spellingSource: 'doc', // 单词听写题源：doc 当前素材 / mywords 我的难词
   progress: null,
   toast: null,
@@ -88,6 +89,17 @@ export const useStore = create((set, get) => ({
   },
 
   // ---------------------------------------------------------------- 素材
+  /** 2.5.3：把当前素材第 from–to 句（从 0 开始）另存为新素材并打开 */
+  clipDoc: async (from, to) => {
+    const src = get().doc;
+    if (!src) return null;
+    const doc = await api.docClip({ docId: src.id, from, to });
+    player.stop();
+    set((st) => ({ docs: [doc, ...st.docs.filter((d) => d.id !== doc.id)], doc, activeId: doc.id, currentIdx: 0, view: 'study' }));
+    get().notify(`已另存为新素材：${doc.title}（${doc.segments.length} 句）`);
+    return doc;
+  },
+
   selectDoc: (id) => {
     if (get().activeId === id) { player.stop(); set({ currentIdx: 0 }); return; }
     player.stop();
@@ -137,7 +149,7 @@ export const useStore = create((set, get) => ({
             }
             continue;
           }
-          const doc = await api.importFile(p);
+          const doc = await api.importFile(p, { range: get().importRange });
           set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
           const ready = (await get().enrichDoc(doc.id).catch(() => null)) || doc;
           set((st) => ({ docs: replaceDocIn(st.docs, ready), tasks: st.tasks.filter((t) => t.id !== taskId) }));
@@ -147,6 +159,7 @@ export const useStore = create((set, get) => ({
           get().notify(`${name}：${e.message || '导入失败'}`, 'error');
         }
       }
+      if (get().importRange) set({ importRange: '' });
       if (added.length) {
         const last = added[added.length - 1];
         const docs = get().docs;
@@ -198,7 +211,9 @@ export const useStore = create((set, get) => ({
     const title = /bilibili|b23\.tv/i.test(url) ? 'B站视频' : '网络视频';
     set((st) => ({ tasks: [{ id: taskId, title, url, percent: 2, phase: '解析链接…' }, ...st.tasks] }));
     // 后台独立导入：不锁界面、不抢当前文章
-    api.importUrl(url, taskId).then(async (doc) => {
+    const range = get().importRange;
+    if (range) set({ importRange: '' });
+    api.importUrl(url, taskId, { range }).then(async (doc) => {
       set((st) => ({
         docs: replaceDocIn(st.docs, doc),
         tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, percent: 92, phase: '翻译并配音…' } : t)),

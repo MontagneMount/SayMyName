@@ -5,7 +5,8 @@ const fs = require('fs');
 const BRAND = require('./brand');
 const { ensureDirs, DIRS } = require('./lib/paths');
 const { createStore } = require('./lib/store');
-const { importFile, importText, importUrl, readPdf, readDocx } = require('./lib/import');
+const { importFile, importText, importUrl, readPdf, readDocx, clipDoc } = require('./lib/import');
+const { parseRange } = require('./lib/clip');
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
 const { createLlm, migrateLegacy } = require('./lib/llm');
@@ -630,6 +631,16 @@ function registerIpc() {
     return { removed };
   });
   ipcMain.handle('doc:reorder', (e, ids) => store.reorderDocs(ids));
+  // 2.5.3：把已有素材的几句另存为新素材（截音频、平移时间轴，不重新识别）
+  ipcMain.handle('doc:clip', async (e, { docId, from, to } = {}) => {
+    const src = store.getDoc(docId);
+    if (!src) throw new Error('素材不存在');
+    const doc = await clipDoc(src, { from, to, dirs });
+    store.upsertDoc(doc);
+    activity.log('doc.import', { docId: doc.id, sourceType: 'clip' });
+    return doc;
+  });
+
   ipcMain.handle('doc:remove', (e, id) => {
     const doc = store.getDoc(id);
     store.removeDoc(id);
@@ -656,11 +667,12 @@ function registerIpc() {
     return r.canceled ? [] : r.filePaths;
   });
 
-  ipcMain.handle('import:file', async (e, filePath) => {
+  ipcMain.handle('import:file', async (e, filePath, opts = {}) => {
     const s = settingsWithCache();
     const doc = await importFile(filePath, {
       settings: s,
       dirs,
+      range: parseRange(opts && opts.range), // 2.5.3 只导入一段（音视频）
       onProgress: (p) => progress('import', { ...p, file: path.basename(filePath) }),
     });
     store.upsertDoc(doc);
@@ -708,11 +720,12 @@ function registerIpc() {
     return doc;
   });
 
-  ipcMain.handle('import:url', async (e, urlStr, taskId) => {
+  ipcMain.handle('import:url', async (e, urlStr, taskId, opts = {}) => {
     const s = { ...settingsWithCache(), ytdlpBin: bundledYtdlp() };
     const doc = await importUrl(urlStr, {
       settings: s,
       dirs,
+      range: parseRange(opts && opts.range), // 2.5.3 只下载一段
       onProgress: (p) => progress('import', { ...p, file: urlStr, taskId }),
     });
     store.upsertDoc(doc);
