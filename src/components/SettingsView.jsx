@@ -561,6 +561,8 @@ export default function SettingsView() {
             </div>
           </Field>
 
+          <QueueLimits />
+
           <Field label="代理（可选）" help="例如 http://127.0.0.1:7890">
             <input
               type="text"
@@ -828,6 +830,30 @@ function GlobalHotkeys({ settings, save, notify }) {
             );
           })}
         </div>
+      </div>
+    </Field>
+  );
+}
+
+/** 2.5.4 处理队列并发数 */
+function QueueLimits() {
+  const [l, setL] = React.useState(null);
+  React.useEffect(() => {
+    window.api.queueList().then((r) => setL(r.limits)).catch(() => {});
+  }, []);
+  if (!l) return null;
+  const set = (kind, v) => window.api.queueLimit(kind, v).then(setL).catch(() => {});
+  return (
+    <Field label="后台任务并发数" help="导入时识别语音很吃 CPU，默认一次只做 1 个；下载链接等联网任务默认同时 3 个。">
+      <div className="goal-inputs">
+        <label className="goal-input">
+          识别
+          <input type="number" className="queue-limit-asr" min={1} max={8} style={{ width: 60 }} value={l.asr} onChange={(e) => set('asr', e.target.value)} />个
+        </label>
+        <label className="goal-input">
+          联网
+          <input type="number" className="queue-limit-net" min={1} max={8} style={{ width: 60 }} value={l.net} onChange={(e) => set('net', e.target.value)} />个
+        </label>
       </div>
     </Field>
   );

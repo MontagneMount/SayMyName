@@ -3,6 +3,7 @@ import { useStore } from '../store.js';
 import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import QueuePanel from './QueuePanel.jsx';
 
 const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT' };
 
@@ -125,6 +126,8 @@ export default function Sidebar() {
         />
         {query ? <button className="lib-search-clear" onClick={() => setQuery('')} title="清空">×</button> : null}
       </div>
+
+      <QueuePanel />
 
       <div className="lib-list">
         {shownTasks.map((t) => (

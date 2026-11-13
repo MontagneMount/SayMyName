@@ -910,4 +910,18 @@ module.exports = [
     expect: `window.__miniOpened === true && window.__miniAfterNext === 1 && window.__miniAfterPrev === 0 && window.__miniState === true && window.__miniBad === false`,
     after: `(async () => { await window.api.miniToggle(false); for (const k of ['__miniOpened', '__miniAfterNext', '__miniAfterPrev', '__miniState', '__miniBad']) delete window[k]; })()`,
   },
+  // 2.5.4 处理队列：导入一个不存在的文件，任务失败后留在侧栏的队列面板里，可以重试或清除
+  {
+    name: 'queue',
+    go: `(async () => {
+      ${clickText('.tab', '学习跟读')};
+      window.__qErr = await window.api.importFile('C:/__no_such_dir__/missing.mp3').then(() => '', (e) => String(e.message || e));
+      for (let i = 0; i < 30 && !document.querySelector('.queue-item.failed'); i++) await new Promise((r) => setTimeout(r, 100));
+      window.__qLimits = (await window.api.queueList()).limits;
+    })()`,
+    wait: 300,
+    check: ['.queue-panel', '.queue-head', '.queue-item.failed', '.queue-kind', '.queue-title', '.queue-state', '.queue-error', '.queue-retry', '.queue-clear'],
+    expect: `/文件不存在/.test(window.__qErr) && document.querySelector('.queue-item.failed .queue-kind').textContent === '识别' && window.__qLimits.asr === 1 && window.__qLimits.net === 3`,
+    after: `(async () => { await window.api.queueClear(); delete window.__qErr; delete window.__qLimits; })()`,
+  },
 ];
