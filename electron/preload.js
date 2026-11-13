@@ -57,6 +57,10 @@ contextBridge.exposeInMainWorld('api', {
   llmRoutes: (routes) => invoke('llm:routes', routes),
   llmTest: (id) => invoke('llm:test', id),
   llmUsage: () => invoke('llm:usage'),
+  // 2.2.4 AI 讲解（流式片段走 onAiDelta）
+  aiReady: (route) => invoke('ai:ready', route),
+  aiExplain: (req) => invoke('ai:explain', req),
+  aiCancel: (reqId) => invoke('ai:cancel', reqId),
 
   voices: () => invoke('tts:voices'),
   allVoices: () => invoke('tts:allVoices'),
@@ -128,6 +132,11 @@ contextBridge.exposeInMainWorld('api', {
     const handler = (e, d) => cb(d);
     ipcRenderer.on('open-files', handler);
     return () => ipcRenderer.removeListener('open-files', handler);
+  },
+  onAiDelta: (cb) => {
+    const handler = (e, d) => cb(d);
+    ipcRenderer.on('ai-delta', handler);
+    return () => ipcRenderer.removeListener('ai-delta', handler);
   },
   onProgress: (cb) => {
     const handler = (e, d) => cb(d);

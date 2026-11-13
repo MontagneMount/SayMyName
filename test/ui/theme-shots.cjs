@@ -75,7 +75,8 @@ module.exports = async ({ capture, eval: ev }) => {
     const c = (result.contrast[theme] = {});
     for (const v of VIEWS) {
       try {
-        await ev(v.go);
+        // go 可以是函数：先在主进程里做准备（比如起假 AI 服务），再返回要在界面里执行的 JS
+        await ev(typeof v.go === 'function' ? await v.go() : v.go);
         await sleep(v.wait || 900);
         result.shots.push(await capture(path.join(OUT, `${theme}-${v.name}.png`)));
         if (v.check && v.check.length) c[v.name] = await ev(CONTRAST_JS(v.check));

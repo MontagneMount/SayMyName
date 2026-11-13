@@ -3,6 +3,7 @@ import { useStore } from '../store.js';
 import SentenceRow from './SentenceRow.jsx';
 import PlayerPanel from './PlayerPanel.jsx';
 import HistoryPanel from './HistoryPanel.jsx';
+import ExplainDrawer from './ExplainDrawer.jsx';
 import { playSeg } from '../lib/playActions.js';
 import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
@@ -41,13 +42,14 @@ export default function StudyView() {
   const notify = useStore((s) => s.notify);
   const refreshDoc = useStore((s) => s.refreshDoc);
   const [segMenu, setSegMenu] = useState(null);
+  const [explainIdx, setExplainIdx] = useState(null); // 2.2.4 AI 讲解抽屉
   const [inlineEdit, setInlineEdit] = useState(null);
   const [splitModal, setSplitModal] = useState(null);
   const [mergeModal, setMergeModal] = useState(null);
   const [historyIdx, setHistoryIdx] = useState(null); // 2.1.5 打开哪一句的跟读历史
 
   useEffect(() => {
-    setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null);
+    setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null); setExplainIdx(null);
   }, [doc && doc.id]);
 
 
@@ -346,12 +348,24 @@ export default function StudyView() {
         <>
           <div className="menu-mask" onClick={() => setSegMenu(null)} />
           <div className="seg-menu" style={{ left: Math.max(8, segMenu.x), top: segMenu.y }}>
+            <button className="seg-menu-ai" onClick={() => { setExplainIdx(segMenu.idx); setSegMenu(null); }}>AI 讲解</button>
+            <div className="seg-menu-sep" />
             <button onClick={() => startInlineEdit(segMenu.idx)}>编辑</button>
             <button onClick={() => openSplit(segMenu.idx)}>拆分</button>
             <button onClick={() => openMerge(segMenu.idx)}>合并</button>
             <button className="danger" onClick={() => deleteSeg(segMenu.idx)}>删除</button>
           </div>
         </>
+      )}
+
+      {explainIdx != null && segs[explainIdx] && (
+        <ExplainDrawer
+          seg={segs[explainIdx]}
+          prev={explainIdx > 0 ? segs[explainIdx - 1].text : ''}
+          next={explainIdx < segs.length - 1 ? segs[explainIdx + 1].text : ''}
+          title={doc && doc.title}
+          onClose={() => setExplainIdx(null)}
+        />
       )}
 
       {splitModal && (() => {
