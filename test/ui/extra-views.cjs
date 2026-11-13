@@ -47,7 +47,9 @@ function startFakeAi() {
           return;
         }
         res.writeHead(200, { 'content-type': 'text/event-stream' });
-        for (const piece of EXPLAIN_MD.match(/[\s\S]{1,12}/g)) {
+        const sys = (j.messages && j.messages[0] && j.messages[0].content) || '';
+        const reply = /practise speaking/.test(sys) ? 'Sure! One iced latte coming up. Would you like it large or medium?' : EXPLAIN_MD;
+        for (const piece of reply.match(/[\s\S]{1,12}/g)) {
           res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: piece } }] }) + '\n\n');
           await new Promise((r) => setTimeout(r, 15));
         }
@@ -227,8 +229,10 @@ module.exports = [
         for (const p of list.providers) await window.api.llmRemove(p.id);
         await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-correct', needsKey: false });
         ${clickText('.tab', 'AI 练习')};
-        for (let i = 0; i < 40 && !document.querySelector('.corr-input'); i++) await new Promise((r) => setTimeout(r, 100));
-        const ta = document.querySelector('.corr-input');
+        for (let i = 0; i < 40 && !document.querySelector('.ai-tabs'); i++) await new Promise((r) => setTimeout(r, 100));
+        ${clickText('.ai-tabs .mode-btn', '语法纠错')};
+        await new Promise((r) => setTimeout(r, 100));
+        const ta = document.querySelector('.corr-card .corr-input');
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'Yesterday I go to the park with my friend and we very enjoy it.');
         ta.dispatchEvent(new Event('input', { bubbles: true }));
         await new Promise((r) => setTimeout(r, 100));
@@ -237,8 +241,48 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.stats-head h2', '.ai-head-sub', '.corr-title', '.corr-input', '.corr-hint', '.corr-count', '.corr-overall', '.corr-diff span', '.corr-del', '.corr-ins', '.corr-label', '.corr-type', '.corr-type.t-chinglish', '.corr-from', '.corr-to', '.corr-reason', '.corr-alt-text', '.corr-alt-note', '.corr-foot', '.mode-btn.on'],
+    check: ['.stats-head h2', '.corr-title', '.corr-input', '.corr-hint', '.corr-count', '.corr-overall', '.corr-diff span', '.corr-del', '.corr-ins', '.corr-label', '.corr-type', '.corr-type.t-chinglish', '.corr-from', '.corr-to', '.corr-reason', '.corr-alt-text', '.corr-alt-note', '.corr-foot', '.mode-btn.on'],
     expect: `document.querySelectorAll('.corr-edits li').length === 2 && document.querySelector('.corr-del').textContent.trim() === 'go' && document.querySelector('.corr-ins').textContent.trim() === 'went' && /改了 2 处/.test(document.querySelector('.corr-count').textContent) && !!document.querySelector('.corr-add')`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
+  },
+  // 2.2.1 对话陪练：角色列表
+  {
+    name: 'ai-chat-roles',
+    go: `(async () => {
+      ${clickText('.tab', 'AI 练习')};
+      for (let i = 0; i < 40 && document.querySelectorAll('.chat-role').length < 6; i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.corr-title', '.chat-pick-hint', '.chat-role-name', '.chat-role-en', '.chat-role-scene', '.level-badge', '.corr-label', '.ai-tabs .mode-btn.on', '.ai-tabs .mode-btn:not(.on)'],
+    expect: `document.querySelectorAll('.chat-role').length === 6 && !!document.querySelector('.chat-role[data-role="barista"]')`,
+  },
+  // 2.2.1 对话陪练：选咖啡店店员 → 开场白 → 发一句 → 流式回复 → 纠错我的发言
+  {
+    name: 'ai-chat',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
+        ${clickText('.tab', 'AI 练习')};
+        for (let i = 0; i < 40 && !document.querySelector('.chat-role[data-role="barista"]'); i++) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.chat-role[data-role="barista"]').click();
+        await new Promise((r) => setTimeout(r, 200));
+        const ta = document.querySelector('.chat-input');
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'Yesterday I go to the park. Can I have a iced latte?');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 100));
+        ${clickText('.chat-input-row .btn.primary', '发送')};
+        for (let i = 0; i < 60 && document.querySelectorAll('.chat-msg.ai').length < 2; i++) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 300));
+        ${clickText('.chat-head-actions .btn', '纠错我的发言')};
+        for (let i = 0; i < 60 && !document.querySelector('.chat-report .corr-diff'); i++) await new Promise((r) => setTimeout(r, 100));
+      })()`;
+    },
+    wait: 400,
+    check: ['.chat-head .corr-title', '.chat-head-sub', '.chat-msg.ai .chat-bubble', '.chat-msg.me .chat-bubble', '.chat-head-actions .btn', '.chat-input', '.chat-report .corr-label', '.chat-report .corr-ins'],
+    expect: `document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
+    after: `(async () => { ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
 ];
