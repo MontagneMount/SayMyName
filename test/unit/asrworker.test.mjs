@@ -32,10 +32,15 @@ test('常驻 ASR：取消排队中的任务不影响正在执行的；取消执�
   t.after(() => w.stop());
   const ac1 = new AbortController();
   const ac2 = new AbortController();
-  const first = w.run({ type: 'transcribe', f32: 'long', delay: 300 }, { signal: ac1.signal });
+  let started;
+  const isStarted = new Promise((r) => (started = r));
+  const first = w.run(
+    { type: 'transcribe', f32: 'long', delay: 600 },
+    { signal: ac1.signal, onMessage: () => started() },
+  );
   const queued = w.run({ type: 'transcribe', f32: 'queued' }, { signal: ac2.signal });
   const after = w.run({ type: 'transcribe', f32: 'after' });
-  await new Promise((r) => setTimeout(r, 80));
+  await isStarted; // 等子进程真正开始执行第一个任务（Windows 上进程启动较慢）
   ac2.abort();
   await assert.rejects(queued, (e) => e.code === 'ABORTED');
   ac1.abort();
@@ -57,12 +62,12 @@ test('常驻 ASR：进程崩溃时当前任务报错，排队的任务在新进�
 });
 
 test('常驻 ASR：超时报错；空闲一段时间后自动退出，下次用到再启动', async (t) => {
-  const w = mk({ timeoutMs: 60, idleMs: 50 });
+  const w = mk({ timeoutMs: 1500, idleMs: 50 });
   t.after(() => w.stop());
-  await assert.rejects(w.run({ type: 'transcribe', delay: 400 }), /超时/);
+  await assert.rejects(w.run({ type: 'transcribe', delay: 4000 }), /超时/);
   const r = await w.run({ type: 'transcribe', f32: 'ok' });
   assert.equal(r.text, 'ok');
-  await new Promise((r2) => setTimeout(r2, 150));
+  await new Promise((r2) => setTimeout(r2, 300));
   assert.equal(w.stats().running, false);
   assert.equal((await w.run({ type: 'transcribe', f32: 'again' })).text, 'again');
   assert.equal(w.stats().running, true);
@@ -70,7 +75,7 @@ test('常驻 ASR：超时报错；空闲一段时间后自动退出，下次用�
 
 test('常驻 ASR：stop 让未完成的任务报错', async () => {
   const w = mk();
-  const p = w.run({ type: 'transcribe', delay: 300 });
+  const p = w.run({ type: 'transcribe', delay: 3000 });
   await new Promise((r) => setTimeout(r, 30));
   w.stop();
   await assert.rejects(p, /已停止/);
