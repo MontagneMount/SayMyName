@@ -208,6 +208,19 @@ export const useStore = create((set, get) => ({
     }
   },
 
+  // 2.6.5 新手引导：开始时切到学习页并保证有一篇素材被选中；结束（走完或跳过）记下 onboardingDone
+  tourOn: false,
+  startTour: () => {
+    const st = get();
+    const doc = st.doc || st.docs[0];
+    if (!st.doc && doc) st.selectDoc(doc.id);
+    set({ tourOn: true, view: 'study' });
+  },
+  finishTour: async () => {
+    set({ tourOn: false });
+    await get().patchSettings({ onboardingDone: true }).catch(() => {});
+  },
+
   /** 2.5.1 网页 / 播客 / epub 等来源：run() 在主进程导入并返回素材，之后和粘贴文本一样补翻译配音 */
   importVia: async (run, label) => {
     const taskId = 'task-' + Date.now();

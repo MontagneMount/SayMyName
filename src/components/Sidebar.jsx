@@ -86,7 +86,7 @@ export default function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-head">
-        <div className="import-row">
+        <div className="import-row" data-tour="import">
           <button className="btn primary" disabled={busy} onClick={pickAndImport}>
             <IconPlus size={14} /> 导入文件
           </button>
