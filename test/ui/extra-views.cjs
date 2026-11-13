@@ -1047,4 +1047,50 @@ module.exports = [
       for (const p of list.providers) await window.api.llmRemove(p.id);
     })()`,
   },
+  // 1.3.3 发音标注：学习页打开「发音标注」后句子按词渲染（重读、弱读、连读弧线、句末语调箭头），关掉恢复原样
+  {
+    name: 'prosody',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      ${clickText('.tab', '学习跟读')};
+      await sleep(300);
+      document.querySelector('.prosody-toggle').click();
+      for (let i = 0; i < 30 && !document.querySelector('.row-en .pros'); i++) await sleep(100);
+    })()`,
+    wait: 300,
+    check: ['.row-en .pw-stress', '.row-en .pw-weak', '.prosody-toggle.on'],
+    expect: `document.querySelectorAll('.row-en .pros').length >= 2 && !!document.querySelector('.row-en .pw-stress') && !!document.querySelector('.row-en .pw-tone')`,
+    after: `(async () => {
+      document.querySelector('.prosody-toggle').click();
+      for (let i = 0; i < 30 && document.querySelector('.row-en .pros'); i++) await new Promise((r) => setTimeout(r, 100));
+      if (document.querySelector('.row-en .pros')) throw new Error('关掉发音标注后还在');
+    })()`,
+  },
+  // 1.3.3 连读弱读专项：发音练习 → 连读弱读 → 连读组 10 句都有连读弧线；切到语调组每句都有箭头；切回最小对立词对
+  {
+    name: 'pron-connected',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      ${clickText('.tab', '发音练习')};
+      await sleep(300);
+      document.querySelector('.pron-tab-cs').click();
+      for (let i = 0; i < 30 && !document.querySelector('.cs-text .pros'); i++) await sleep(100);
+      window.__csLinks = [...document.querySelectorAll('.cs-row')].filter((r) => r.querySelector('.pw-link')).length;
+      document.querySelector('.cs-group[data-key="tone"]').click();
+      await sleep(400);
+      window.__csTones = document.querySelectorAll('.cs-row .pw-tone').length;
+      document.querySelector('.cs-group[data-key="weak"]').click();
+      await sleep(400);
+    })()`,
+    wait: 300,
+    check: ['.cs-tip', '.cs-text', '.cs-text .pw-weak', '.cs-legend', '.cs-group.on'],
+    expect: `window.__csLinks === 10 && window.__csTones === 10 && document.querySelectorAll('.cs-row').length === 10`,
+    after: `(async () => {
+      delete window.__csLinks; delete window.__csTones;
+      document.querySelector('.cs-group[data-key="link"]').click();
+      ${clickText('.pron-tabs .mode-btn', '最小对立词对')};
+      await new Promise((r) => setTimeout(r, 200));
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
 ];

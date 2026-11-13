@@ -50,6 +50,7 @@ export default function StudyView() {
   const [splitModal, setSplitModal] = useState(null);
   const [clipModal, setClipModal] = useState(null); // 2.5.3 {from, to}（从 1 开始，含两端）
   const [mergeModal, setMergeModal] = useState(null);
+  const [pros, setPros] = useState(null); // 1.3.3 发音标注：segId → annotate 结果
   const [historyIdx, setHistoryIdx] = useState(null); // 2.1.5 打开哪一句的跟读历史
   const [retellOpen, setRetellOpen] = useState(false); // 2.1.6 自由复述
   const [ab, setAb] = useState(null); // 2.1.4 A/B 对比 { idx, rec, mode, step }
@@ -84,6 +85,22 @@ export default function StudyView() {
   }
 
   useEffect(() => () => abCancel.current && abCancel.current(), []);
+
+  // 1.3.3 发音标注：打开时按句子文本算一次（文本改了会重算）
+  const prosOn = !!(settings && settings.prosodyMarks);
+  const prosKey = doc && doc.segments ? doc.segments.map((x) => x.id + ':' + x.text).join('|') : '';
+  useEffect(() => {
+    if (!prosOn || !doc || !window.api.prosodyAnnotate) { setPros(null); return; }
+    let alive = true;
+    const list = doc.segments || [];
+    window.api.prosodyAnnotate(list.map((x) => x.text)).then((r) => {
+      if (!alive) return;
+      const m = {};
+      list.forEach((x, i) => { m[x.id] = r[i]; });
+      setPros(m);
+    }).catch(() => setPros(null));
+    return () => { alive = false; };
+  }, [prosOn, prosKey]);
 
   useEffect(() => {
     setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null); setExplainIdx(null);
@@ -368,6 +385,13 @@ export default function StudyView() {
                 复述
               </button>
             )}
+            <button
+              className={`btn sm prosody-toggle ${settings && settings.prosodyMarks ? 'on' : ''}`}
+              title="提示性标注：连读（弧线）、弱读（灰色小字）、失爆（删除线）、闪音、重读（加粗）、句末升降调"
+              onClick={() => useStore.getState().patchSettings({ prosodyMarks: !(settings && settings.prosodyMarks) })}
+            >
+              发音标注
+            </button>
             <button className="btn sm mini-open" title="缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）" onClick={() => window.api.miniToggle(true)}>
               迷你窗
             </button>
@@ -397,6 +421,7 @@ export default function StudyView() {
               idx={i}
               active={i === currentIdx}
               mode={displayMode}
+              pros={pros && pros[seg.id]}
               onSelect={(k) => setCurrentIdx(k)}
               onPlay={(k) => { setCurrentIdx(k); playSeg(k); }}
               onShadow={(k) => requestShadow(k)}

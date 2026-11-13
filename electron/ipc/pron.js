@@ -4,8 +4,13 @@
  *   识别结果交给界面判定（judgeHeard）；打开了音素级评分（实验）时再用音素模型比较目标词和对立词。
  */
 const { comparePair } = require('../lib/pron/scorer');
+const { annotate } = require('../lib/prosody');
 
 function register(ipcMain, ctx) {
+  // 1.3.3 发音标注：一次最多 1000 句，每句最多 600 字符
+  ipcMain.handle('prosody:annotate', (e, texts = []) =>
+    (Array.isArray(texts) ? texts : []).slice(0, 1000).map((t) => annotate(String(t || '').slice(0, 600))),
+  );
   ipcMain.handle('pron:pair', async (e, { reqId, bytes, mime, word, other } = {}) => {
     if (!bytes || !bytes.length) throw new Error('EMPTY|没有录到声音');
     if (!word || !other) throw new Error('ERROR|缺少词对');
