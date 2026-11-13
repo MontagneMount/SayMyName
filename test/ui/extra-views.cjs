@@ -812,4 +812,26 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // 2.5.3 截取片段：学习页「截取」弹窗（选第 1–2 句），并直接调用 doc:clip 另存一句、核对后删掉，免得影响后面的截图
+  {
+    name: 'clip',
+    go: `(async () => {
+      ${clickText('.tab', '学习跟读')};
+      await new Promise((r) => setTimeout(r, 300));
+      const docs = await window.api.getDocs();
+      const d = docs.find((x) => x.segments && x.segments.length > 1);
+      const c = await window.api.docClip({ docId: d.id, from: 0, to: 0 });
+      window.__clipCheck = c.segments.length === 1 && c.segments[0].text === d.segments[0].text && c.clipOf.docId === d.id && c.id !== d.id;
+      await window.api.removeDoc(c.id);
+      document.querySelector('.clip-open').click();
+      for (let i = 0; i < 20 && !document.querySelector('.clip-modal'); i++) await new Promise((r) => setTimeout(r, 100));
+      ${setInput('.clip-from', "'1'")};
+      await new Promise((r) => setTimeout(r, 150));
+      ${setInput('.clip-to', "'2'")};
+    })()`,
+    wait: 300,
+    check: ['.import-range', '.clip-modal', '.clip-row', '.clip-from', '.clip-to', '.clip-preview', '.clip-first', '.clip-save'],
+    expect: `window.__clipCheck === true && /共 2 句/.test(document.querySelector('.clip-preview').textContent)`,
+    after: `(async () => { document.querySelector('.clip-modal .modal-foot .btn').click(); delete window.__clipCheck; })()`,
+  },
 ];

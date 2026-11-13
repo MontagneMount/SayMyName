@@ -4,7 +4,8 @@ const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
 const mammoth = require('mammoth');
-const { probe, extractPlayback, extractAsrWav } = require('./ffmpeg');
+const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath } = require('./ffmpeg');
+const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
 const { buildSegments, cleanText } = require('./text');
 
@@ -159,7 +160,7 @@ async function importText(rawText, { settings, dirs, title = '' }) {
   };
 }
 
-async function importFile(filePath, { settings, dirs, onProgress = () => {} }) {
+async function importFile(filePath, { settings, dirs, onProgress = () => {}, range = null }) {
   if (!fs.existsSync(filePath)) throw new Error('文件不存在：' + filePath);
   const ext = path.extname(filePath).toLowerCase();
   const title = path.basename(filePath, ext);
@@ -237,11 +238,24 @@ async function importFile(filePath, { settings, dirs, onProgress = () => {} }) {
       playbackPath = await extractPlayback(filePath, path.join(docDir, 'audio.wav'));
     }
 
+    // 2.5.3：只要一段时，先精确截成 wav 再识别，处理时间按片段长度缩短
+    let duration = info.duration;
+    let clipOf = null;
+    if (range) {
+      if (info.duration && range.start >= info.duration) throw new Error(`开始时间超出了素材长度（${fmtClock(info.duration)}）`);
+      const end = info.duration ? Math.min(range.end, info.duration) : range.end;
+      onProgress({ phase: 'extract', percent: 20, message: `截取 ${fmtClock(range.start)}–${fmtClock(end)}` });
+      playbackPath = await cutSegment(playbackPath, path.join(docDir, 'clip.wav'), range.start, end);
+      duration = end - range.start;
+      clipOf = { start: range.start, end };
+    }
+
     return await transcribeToDoc({
       ...base,
+      ...(clipOf ? { title: `${title}（${fmtClock(clipOf.start)}–${fmtClock(clipOf.end)}）`, clipOf } : {}),
       sourceType: isVideo ? 'video' : 'audio',
       playbackPath,
-      duration: info.duration,
+      duration,
       docDir,
     }, { settings, onProgress });
   }
@@ -304,7 +318,7 @@ function extractUrl(raw) {
 }
 
 /** 导入视频网站链接（yt-dlp） */
-async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
+async function importUrl(rawUrl, { settings, dirs, onProgress = () => {}, range = null }) {
   const url = extractUrl(rawUrl) || String(rawUrl || '').trim();
   if (!/^https?:\/\//.test(url)) throw new Error('没有识别到有效链接，请把 http 开头的地址贴进来');
   const bin = settings.ytdlpBin || settings.ytdlpPath || 'yt-dlp';
@@ -328,6 +342,10 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
       '--write-subs', '--write-auto-subs',
       '--sub-langs', 'en.*,en',
       '--sub-format', 'srt/vtt/best',
+      // 2.5.3：只下载一段（yt-dlp 需要 ffmpeg；在切点强制关键帧，起点更准）
+      ...(range
+        ? ['--download-sections', `*${range.start}-${range.end}`, '--force-keyframes-at-cuts', '--ffmpeg-location', path.dirname(ffmpegPath())]
+        : []),
       '-o', outTpl, url,
     ], { proxy: settings.proxy });
   } catch (e) {
@@ -349,11 +367,13 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
   const base = {
     id, title, createdAt: new Date().toISOString(), sourcePath: srcPath,
     playbackPath, duration: info.duration, sourceType: 'url', url,
+    ...(range ? { clipOf: { start: range.start, end: range.end } } : {}),
   };
 
   if (sub) {
     onProgress({ phase: 'subtitle', percent: 65, message: '使用网站自带字幕断句' });
-    const cues = parseSubtitle(fs.readFileSync(path.join(docDir, sub), 'utf8'));
+    let cues = parseSubtitle(fs.readFileSync(path.join(docDir, sub), 'utf8'));
+    if (range) cues = clipCues(cues, range.start, range.end); // 字幕是整集的，按片段筛选并平移
     if (cues.length) {
       const text = cues.map((c) => c.text).join(' ');
       return {
@@ -367,4 +387,43 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
   return await transcribeToDoc({ ...base, docDir }, { settings, onProgress });
 }
 
-module.exports = { importFile, importText, importUrl, transcribeToDoc, parseSubtitle, parseLrc, extractUrl, readPdf, readDocx };
+/**
+ * 2.5.3：已有素材「另存一段为新素材」：按句子序号（从 0 开始，含两端）取句子；有音频和时间轴时截音频、平移时间轴，不重新识别
+ */
+async function clipDoc(doc, { from, to, dirs }) {
+  const segs = doc.segments || [];
+  const a = Math.max(0, Math.min(from, to));
+  const b = Math.min(segs.length - 1, Math.max(from, to));
+  if (!segs.length || a > b) throw new Error('选的句子范围不对');
+  if (a === 0 && b === segs.length - 1) throw new Error('选了全部句子，不用另存');
+  const id = newId();
+  const base = {
+    id,
+    sourceType: doc.sourceType,
+    sourcePath: doc.sourcePath,
+    createdAt: new Date().toISOString(),
+    ...(doc.level ? { level: doc.level } : {}),
+    ...(doc.url ? { url: doc.url } : {}),
+  };
+  const timed = doc.playbackPath && doc.hasTiming && fs.existsSync(doc.playbackPath);
+  if (!timed) {
+    const picked = segs.slice(a, b + 1).map(({ score: _s, lastScore: _l, attempts: _a, ...rest }, i) => ({ ...rest, id: `s${i + 1}` }));
+    return { ...base, title: `${doc.title}（第 ${a + 1}–${b + 1} 句）`, segments: picked, playbackPath: null, duration: 0, hasTiming: false, clipOf: { docId: doc.id, from: a, to: b } };
+  }
+  const start = Math.max(0, segs[a].start - 0.15);
+  const end = segs[b].end + 0.15;
+  const docDir = path.join(dirs.media, id);
+  fs.mkdirSync(docDir, { recursive: true });
+  const playbackPath = await cutSegment(doc.playbackPath, path.join(docDir, 'clip.wav'), start, end);
+  return {
+    ...base,
+    title: `${doc.title}（${fmtClock(start)}–${fmtClock(end)}）`,
+    segments: clipSegments(segs.slice(a, b + 1), start, end),
+    playbackPath,
+    duration: end - start,
+    hasTiming: true,
+    clipOf: { docId: doc.id, from: a, to: b, start, end },
+  };
+}
+
+module.exports = { clipDoc, importFile, importText, importUrl, transcribeToDoc, parseSubtitle, parseLrc, extractUrl, readPdf, readDocx };

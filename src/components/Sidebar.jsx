@@ -14,6 +14,7 @@ export default function Sidebar() {
   const pickAndImport = useStore((s) => s.pickAndImport);
   const reorderDocs = useStore((s) => s.reorderDocs);
   const importUrl = useStore((s) => s.importUrl);
+  const importRange = useStore((s) => s.importRange);
   const importText = useStore((s) => s.importText);
   const renameDoc = useStore((s) => s.renameDoc);
   const togglePinDoc = useStore((s) => s.togglePinDoc);
@@ -106,6 +107,13 @@ export default function Sidebar() {
             <IconLink size={14} />
           </button>
         </div>
+        <input
+          className="import-range"
+          placeholder="只要一段（可选，音视频/链接）：05:30-08:00"
+          title="填了之后，下一次导入的音视频或链接只处理这一段，用完自动清空"
+          value={importRange}
+          onChange={(e) => useStore.setState({ importRange: e.target.value })}
+        />
       </div>
 
       <div className="lib-search">

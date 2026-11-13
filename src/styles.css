@@ -1634,3 +1634,10 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .exam-countdown b { color: var(--accent); }
 .goal-inputs { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .goal-input { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+
+/* 2.5.3 截取片段 */
+.import-range { width: 100%; margin-top: 6px; font-size: 12px; }
+.clip-row { display: flex; align-items: center; gap: 6px; margin: 10px 0; font-size: 13px; }
+.clip-row input { width: 64px; }
+.clip-preview { font-size: 12px; color: var(--ink-2); background: var(--panel-2); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; }
+.clip-first, .clip-last { color: var(--ink); }
