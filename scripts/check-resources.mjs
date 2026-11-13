@@ -1,5 +1,5 @@
 /**
- * 打包前检查：resources/bin 里的 ffmpeg / yt-dlp 必须在，缺了直接报错退出（非零退出码）。
+ * 打包前检查：resources/bin 里的 ffmpeg / yt-dlp、离线词典和示范素材包必须在，缺了直接报错退出（非零退出码）。
  * resources/models 是可选的，没有模型只提示，不阻止打包。
  * 用法：npm run check:res（dist:win / pack:dir 前会自动跑）
  */
@@ -16,7 +16,7 @@ const required = [
   { file: path.join('resources', 'bin', `ffmpeg${exe}`), why: '音频处理（导入、评分、导出都要用）' },
   { file: path.join('resources', 'bin', `yt-dlp${exe}`), why: '视频链接导入' },
   { file: path.join('resources', 'dict', 'ecdict-lite.json.gz'), why: '离线词典和考试词表（npm run build:dict 生成）' },
-  { file: path.join('resources', 'packs', 'cefr-demo.mspack'), why: '素材库示范包（npm run build:packs 生成）' },
+  { file: path.join('resources', 'packs', 'cefr-demo.mspack'), why: '素材库示范包（npm run build:packs 生成）', min: 4 * 1024 },
 ];
 
 let missing = 0;
@@ -26,11 +26,11 @@ for (const r of required) {
   try {
     size = fs.statSync(p).size;
   } catch (_) {}
-  if (size < MIN) {
+  if (size < (r.min || MIN)) {
     missing++;
     console.error(`  缺少 ${r.file}（${r.why}）`);
   } else {
-    console.log(`  OK   ${r.file}（${(size / MIN).toFixed(1)} MB）`);
+    console.log(`  OK   ${r.file}（${size >= MIN ? (size / MIN).toFixed(1) + ' MB' : (size / 1024).toFixed(1) + ' KB'}）`);
   }
 }
 
