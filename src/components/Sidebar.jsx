@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import GenerateModal from './GenerateModal.jsx';
 import { useStore } from '../store.js';
 import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
@@ -45,6 +46,7 @@ export default function Sidebar() {
   const [renameId, setRenameId] = useState(null);
   const [renameText, setRenameText] = useState('');
   const [confirmDel, setConfirmDel] = useState(null);
+  const [genOpen, setGenOpen] = useState(false);
 
   useEffect(() => {
     if (!pasteOpen) return;
@@ -90,6 +92,9 @@ export default function Sidebar() {
             <IconText size={14} /> 粘贴文本
           </button>
         </div>
+        <button className="btn gen-open" onClick={() => setGenOpen(true)} title="按主题、等级和长度让 AI 写一篇原创短文（1.1.5）">
+          AI 生成素材
+        </button>
         <div className="url-box">
           <input
             placeholder="粘贴视频链接（B站/YouTube）"
@@ -252,6 +257,7 @@ export default function Sidebar() {
         </div>
       )}
 
+      {genOpen && <GenerateModal onClose={() => setGenOpen(false)} />}
       {pasteOpen && (
         <div className="modal-mask" onClick={() => setPasteOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>

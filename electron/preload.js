@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld('api', {
   aiCancel: (reqId) => invoke('ai:cancel', reqId),
   // 2.2.3 纠错
   aiCorrect: (req) => invoke('ai:correct', req),
+  aiGenerateDoc: (req) => invoke('ai:generateDoc', req),
   // 2.2.1 对话陪练（文字版）
   chatRoles: () => invoke('chat:roles'),
   // F1 常驻识别

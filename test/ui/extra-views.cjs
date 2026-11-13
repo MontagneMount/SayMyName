@@ -54,6 +54,15 @@ const RETELL_REPLY = {
   total: 64,
   overall_zh: '主线讲清楚了，细节漏了一些。',
 };
+// 1.1.5 AI 生成素材：一篇简单短文（目标选 C1 时复核会提示偏简单）
+const GEN_REPLY = {
+  title: 'A Day at the Market',
+  paragraphs: [
+    'On Saturday morning I go to the market with my mother. We buy fruit, bread and some fresh fish.',
+    'The market is busy and noisy, but I like it. After that we have tea in a small cafe near the station.',
+  ],
+  keywords: ['market', 'fresh fish', 'busy'],
+};
 let fakeAi = null;
 function startFakeAi() {
   if (fakeAi) return fakeAi;
@@ -70,7 +79,13 @@ function startFakeAi() {
         if (!j.stream) {
           // 2.2.2 模考评分 / 2.2.3 纠错：非流式 JSON
           const sys0 = (j.messages && j.messages[0] && j.messages[0].content) || '';
-          const content = /IELTS Speaking examiner/.test(sys0) ? EXAM_REPLY : /retold it from memory/.test(sys0) ? RETELL_REPLY : CORRECT_REPLY;
+          const content = /IELTS Speaking examiner/.test(sys0)
+            ? EXAM_REPLY
+            : /retold it from memory/.test(sys0)
+              ? RETELL_REPLY
+              : /original English learning materials/.test(sys0)
+                ? GEN_REPLY
+                : CORRECT_REPLY;
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(
             JSON.stringify({
@@ -998,6 +1013,38 @@ module.exports = [
       if (prev) prev.click();
       delete window.__rpPrev;
       await sleep(300);
+    })()`,
+  },
+  // 1.1.5 AI 生成素材：接假的 AI 服务，侧栏「AI 生成素材」→ 选 C1 生成 → 预览里显示标题、词数和复核等级（比 C1 低两级以上，提示偏简单）；不导入，关掉弹窗
+  {
+    name: 'ai-generate',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        const r = await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-gen', needsKey: false });
+        await window.api.llmRoutes({ generate: r.saved });
+        ${clickText('.tab', '学习跟读')};
+        await sleep(300);
+        document.querySelector('.gen-open').click();
+        for (let i = 0; i < 20 && !document.querySelector('.gen-topic'); i++) await sleep(100);
+        ${setInput('.gen-topic', "'a Saturday market'")};
+        ${setSelect('.gen-level', 'C1')};
+        await sleep(100);
+        document.querySelector('.gen-run').click();
+        for (let i = 0; i < 100 && !document.querySelector('.gen-preview'); i++) await sleep(100);
+      })()`;
+    },
+    wait: 300,
+    check: ['.gen-modal .modal-title', '.gen-title', '.gen-meta', '.gen-warn', '.gen-text p', '.gen-form label'],
+    expect: `document.querySelector('.gen-title').textContent === 'A Day at the Market' && document.querySelectorAll('.gen-text p').length === 2 && !!document.querySelector('.gen-warn') && ['A1', 'A2', 'B1'].includes(document.querySelector('.gen-level-tag').textContent) && !!document.querySelector('.gen-import')`,
+    after: `(async () => {
+      ${clickText('.gen-modal .modal-foot .btn', '关闭')};
+      await new Promise((r) => setTimeout(r, 200));
+      const list = await window.api.llmList();
+      for (const p of list.providers) await window.api.llmRemove(p.id);
     })()`,
   },
 ];

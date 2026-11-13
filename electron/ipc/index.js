@@ -11,6 +11,7 @@ const correctIpc = require('./correct');
 const chatIpc = require('./chat');
 const examIpc = require('./exam');
 const retellIpc = require('./retell');
+const generateIpc = require('./generate');
 const pronIpc = require('./pron');
 const mistakesIpc = require('./mistakes');
 const mywordsIpc = require('./mywords');
@@ -33,6 +34,7 @@ function registerModules(ipcMain, ctx) {
   chatIpc.register(ipcMain, aiCtx);
   examIpc.register(ipcMain, aiCtx);
   retellIpc.register(ipcMain, aiCtx);
+  generateIpc.register(ipcMain, aiCtx);
   pronIpc.register(ipcMain, aiCtx);
   return { srs };
 }
