@@ -25,6 +25,7 @@ export default function GoalRing() {
   useEffect(
     () =>
       api.onProgress((d) => {
+        if (d && d.type === 'reminder-open') return useStore.getState().setView('stats');
         if (!d || d.type !== 'goal-progress') return;
         setP((old) => ({ ...(old || {}), ...d }));
         if (d.reachedNow) notify('今日目标全部达成，继续保持！', 'success');
