@@ -3,6 +3,7 @@ import { useStore } from '../store.js';
 import { IconVolume } from './Icons.jsx';
 import { wordDiff, tokenize } from '../lib/utils.js';
 import * as player from '../lib/player.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 
@@ -113,12 +114,12 @@ export default function MistakesView({ voice, rate = 1 }) {
       return (
         <div className="mistakes-page">
           <div className="mk-practice mk-finished">
-            <div className="mk-practice-title">这一轮练完了</div>
+            <div className="mk-practice-title">{tr('这一轮练完了')}</div>
             <div className="mk-practice-sub">
-              做了 {practice.done} 题，{practice.cleared} 题连续答对 2 次已移出错题本
+              {tr('做了 {a} 题，{b} 题连续答对 2 次已移出错题本', { a: practice.done, b: practice.cleared })}
             </div>
             <button className="btn primary mk-quit" onClick={quit}>
-              回到错题本
+              {tr('回到错题本')}
             </button>
           </div>
         </div>
@@ -128,16 +129,17 @@ export default function MistakesView({ voice, rate = 1 }) {
       <div className="mistakes-page">
         <div className="mk-practice">
           <div className="mk-practice-head">
-            <span className="mk-practice-title">错题重练</span>
+            <span className="mk-practice-title">{tr('错题重练')}</span>
             <span className="mk-practice-sub">
-              第 {practice.pos + 1} / {practice.queue.length} 题 · 听音写出{item.kind === 'sentence' ? '整句' : '单词'}
+              {tr('第 {a} / {b} 题 · 听音写出', { a: practice.pos + 1, b: practice.queue.length })}
+              {item.kind === 'sentence' ? tr('整句') : tr('单词')}
             </span>
             <button className="btn sm mk-quit" onClick={quit}>
-              结束
+              {tr('结束')}
             </button>
           </div>
           <div className="mk-practice-body">
-            <button className="spell-btn mk-play" title="再听一遍" onClick={() => play(item.target)}>
+            <button className="spell-btn mk-play" title={tr('再听一遍')} onClick={() => play(item.target)}>
               <IconVolume size={18} />
             </button>
             {item.zh && <div className="mk-zh">{item.zh}</div>}
@@ -147,7 +149,7 @@ export default function MistakesView({ voice, rate = 1 }) {
             className={`spell-input mk-input ${practice.result ? (practice.result.ok ? 'right' : 'wrong') : ''}`}
             value={practice.input}
             spellCheck={false}
-            placeholder={item.kind === 'sentence' ? '写出听到的句子，Enter 提交' : '写出听到的单词，Enter 提交'}
+            placeholder={item.kind === 'sentence' ? tr('写出听到的句子，Enter 提交') : tr('写出听到的单词，Enter 提交')}
             onChange={(e) => setPractice((p) => ({ ...p, input: e.target.value }))}
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return;
@@ -161,7 +163,7 @@ export default function MistakesView({ voice, rate = 1 }) {
               {practice.result.ok
                 ? practice.result.removed
                   ? '答对了，已连续答对 2 次，移出错题本'
-                  : `答对了，再对 1 次就移出（连对 ${practice.result.streak}/2）`
+                  : tr('答对了，再对 1 次就移出（连对 {a}/2）', { a: practice.result.streak })
                 : '还是错了，连对清零'}
               <div className="mk-answer-line">
                 正确答案：<b>{item.target}</b>
@@ -171,11 +173,11 @@ export default function MistakesView({ voice, rate = 1 }) {
           <div className="mk-practice-actions">
             {practice.result ? (
               <button className="btn primary mk-next" onClick={next}>
-                下一题
+                {tr('下一题')}
               </button>
             ) : (
               <button className="btn primary mk-submit" onClick={submit}>
-                提交
+                {tr('提交')}
               </button>
             )}
           </div>
@@ -187,9 +189,9 @@ export default function MistakesView({ voice, rate = 1 }) {
   return (
     <div className="mistakes-page">
       <div className="vocab-bar mk-bar">
-        <span className="ctrl-label">来源</span>
+        <span className="ctrl-label">{tr('来源')}</span>
         <select className="mini-select mk-view" value={view} onChange={(e) => setView(e.target.value)}>
-          <option value="">全部</option>
+          <option value="">{tr('全部')}</option>
           {Object.entries(VIEW_LABEL).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
@@ -197,19 +199,19 @@ export default function MistakesView({ voice, rate = 1 }) {
           ))}
         </select>
         <select className="mini-select mk-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="">单词和整句</option>
-          <option value="word">单词</option>
-          <option value="sentence">整句</option>
+          <option value="">{tr('单词和整句')}</option>
+          <option value="word">{tr('单词')}</option>
+          <option value="sentence">{tr('整句')}</option>
         </select>
         <select className="mini-select mk-since" value={since} onChange={(e) => setSince(Number(e.target.value))}>
           {SINCE.map((o) => (
             <option key={o.v} value={o.v}>
-              {o.label}
+              {tr(o.label)}
             </option>
           ))}
         </select>
         <span className="mk-stats">
-          {stats ? `共 ${stats.total} 条${stats.cleared ? `，已练会移出 ${stats.cleared} 条` : ''}` : ''}
+          {stats ? `共 ${stats.total} 条${stats.cleared ? tr('，已练会移出 {a} 条', { a: stats.cleared }) : ''}` : ''}
         </span>
         <button className="btn sm primary mk-practice-start" disabled={!items.length} onClick={start}>
           错题重练{items.length ? `（${Math.min(20, items.length)} 题）` : ''}
@@ -222,7 +224,7 @@ export default function MistakesView({ voice, rate = 1 }) {
               <div className="mk-main">
                 <div className="mk-target">
                   {x.target}
-                  <button className="icon-btn mk-say" title="听发音" onClick={() => play(x.target)}>
+                  <button className="icon-btn mk-say" title={tr('听发音')} onClick={() => play(x.target)}>
                     <IconVolume size={12} />
                   </button>
                 </div>
@@ -230,7 +232,7 @@ export default function MistakesView({ voice, rate = 1 }) {
                 <div className="mk-answer">
                   {x.answers && x.answers.length ? (
                     <>
-                      你写过：
+                      {tr('你写过：')}
                       {x.answers.map((a, i) => (
                         <s key={i}>{a}</s>
                       ))}
@@ -242,16 +244,16 @@ export default function MistakesView({ voice, rate = 1 }) {
               </div>
               <div className="mk-meta">
                 <span className="mk-tag">{VIEW_LABEL[x.source.view] || '听写'}</span>
-                <span>错 {x.count} 次</span>
+                <span>{tr('错 {a} 次', { a: x.count })}</span>
                 <span>{fmtAt(x.lastAt)}</span>
-                {x.streak ? <span className="mk-streak">连对 {x.streak}/2</span> : null}
+                {x.streak ? <span className="mk-streak">{tr('连对 {a}/2', { a: x.streak })}</span> : null}
                 {x.source.title ? (
                   <span className="mk-src" title={x.source.title}>
                     {x.source.title}
                   </span>
                 ) : null}
-                <button className="btn sm mk-del" title="不再练这一条" onClick={() => removeItem(x.id)}>
-                  移出
+                <button className="btn sm mk-del" title={tr('不再练这一条')} onClick={() => removeItem(x.id)}>
+                  {tr('移出')}
                 </button>
               </div>
             </div>
@@ -259,8 +261,10 @@ export default function MistakesView({ voice, rate = 1 }) {
         </div>
       ) : (
         <div className="empty">
-          <div className="empty-title">错题本是空的</div>
-          <div className="empty-hint">听写、背词拼写和选择题做错的会自动记在这里；重练连续答对 2 次自动移出。</div>
+          <div className="empty-title">{tr('错题本是空的')}</div>
+          <div className="empty-hint">
+            {tr('听写、背词拼写和选择题做错的会自动记在这里；重练连续答对 2 次自动移出。')}
+          </div>
         </div>
       )}
     </div>

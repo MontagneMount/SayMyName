@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
 import { IconVolume } from './Icons.jsx';
 import * as player from '../lib/player.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 
@@ -49,7 +50,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
         await api.vocabAdd({ word: w, reason: 'wrong', sentence: (c && c.text) || '' });
       }
       api.vocabEnrich({ words: fresh }).catch(() => {});
-      notify(`已把 ${fresh.length} 个难词加入生词本，可以去「背单词」或「听写」里练`, 'info');
+      notify(tr('已把 {a} 个难词加入生词本，可以去「背单词」或「听写」里练', { a: fresh.length }), 'info');
       if (onAdded) onAdded();
     } catch (e) {
       notify('加入生词本失败：' + (e.message || ''), 'error');
@@ -74,26 +75,26 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
   return (
     <div className="mywords-page">
       <div className="vocab-bar mw-bar">
-        <span className="ctrl-label">来源</span>
+        <span className="ctrl-label">{tr('来源')}</span>
         <select className="mini-select mw-source" value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="">全部</option>
+          <option value="">{tr('全部')}</option>
           {Object.entries(SOURCE_LABEL).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
         </select>
-        <span className="mw-hint">跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不收</span>
+        <span className="mw-hint">{tr('跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不收')}</span>
         <button
           className="btn sm mw-dictate"
           disabled={!list.length}
-          title="用这些词出单词听写题（按热度排）"
+          title={tr('用这些词出单词听写题（按热度排）')}
           onClick={() => {
             useStore.setState({ spellingSource: 'mywords' });
             useStore.getState().setView('spelling');
           }}
         >
-          去听写
+          {tr('去听写')}
         </button>
         <button className="btn sm primary mw-add-all" disabled={!notInBank.length} onClick={() => addToBank(notInBank)}>
           全部加入生词本{notInBank.length ? `（${notInBank.length}）` : ''}
@@ -107,7 +108,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
               <div className="mw-main">
                 <div className="mw-word">
                   {x.word}
-                  <button className="icon-btn mk-say" title="听发音" onClick={() => play(x.word)}>
+                  <button className="icon-btn mk-say" title={tr('听发音')} onClick={() => play(x.word)}>
                     <IconVolume size={12} />
                   </button>
                   {bank[x.word] && bank[x.word].zh ? <span className="mw-zh">{bank[x.word].zh}</span> : null}
@@ -128,10 +129,10 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
                       {c.alive ? (
                         <button
                           className="mw-goto"
-                          title={`回到《${c.title}》第 ${c.idx + 1} 句`}
+                          title={tr('回到《{a}》第 {b} 句', { a: c.title, b: c.idx + 1 })}
                           onClick={() => goSentence(c)}
                         >
-                          回到原句
+                          {tr('回到原句')}
                         </button>
                       ) : null}
                     </div>
@@ -139,14 +140,14 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
               </div>
               <div className="mw-actions">
                 {bank[x.word] ? (
-                  <span className="mw-in-bank">已在生词本</span>
+                  <span className="mw-in-bank">{tr('已在生词本')}</span>
                 ) : (
                   <button className="btn sm mw-add" onClick={() => addToBank([x.word])}>
-                    加入生词本
+                    {tr('加入生词本')}
                   </button>
                 )}
-                <button className="btn sm mw-del" title="不再显示这个词" onClick={() => remove(x.word)}>
-                  移出
+                <button className="btn sm mw-del" title={tr('不再显示这个词')} onClick={() => remove(x.word)}>
+                  {tr('移出')}
                 </button>
               </div>
             </div>
@@ -154,9 +155,9 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
         </div>
       ) : loaded ? (
         <div className="empty">
-          <div className="empty-title">还没有难词</div>
+          <div className="empty-title">{tr('还没有难词')}</div>
           <div className="empty-hint">
-            跟读时读错的词、双击查过的词、听写拼错的词会自动收进来，按出错次数和最近程度排序。
+            {tr('跟读时读错的词、双击查过的词、听写拼错的词会自动收进来，按出错次数和最近程度排序。')}
           </div>
         </div>
       ) : null}

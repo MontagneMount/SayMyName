@@ -3,6 +3,7 @@ import { useStore } from '../../store.js';
 import BADGES from '../../../content/badges.json';
 import { buildMetrics, evaluateBadges, newlyUnlocked } from '../../lib/badges.js';
 import { dayKey } from '../../lib/streak.js';
+import { t as tr } from '../../i18n/index.js';
 
 const api = window.api;
 const DEFS = BADGES.badges || [];
@@ -28,8 +29,9 @@ export function BadgeWatcher() {
         const fresh = newlyUnlocked(DEFS, metrics, unlocked);
         if (!fresh.length || !alive) return;
         await api.badgesUnlock(fresh.map((d) => d.id));
-        for (const d of fresh.slice(0, 3)) notify(`解锁徽章 ${d.icon} ${d.name}：${d.desc}`, 'success');
-        if (fresh.length > 3) notify(`另外还解锁了 ${fresh.length - 3} 个徽章，去学习统计看看`, 'success');
+        for (const d of fresh.slice(0, 3))
+          notify(tr('解锁徽章 {i} {n}：{d}', { i: d.icon, n: tr(d.name), d: tr(d.desc) }), 'success');
+        if (fresh.length > 3) notify(tr('另外还解锁了 {n} 个徽章，去学习统计看看', { n: fresh.length - 3 }), 'success');
         window.dispatchEvent(new CustomEvent('badges-changed'));
       } catch (_) {}
     }
@@ -77,9 +79,9 @@ export default function BadgeWall() {
   return (
     <section className="setting-card badge-wall">
       <div className="badge-head">
-        <h3>成就徽章</h3>
+        <h3>{tr('成就徽章')}</h3>
         <span className="badge-count">
-          已解锁 <b>{got}</b> / {list.length}
+          {tr('已解锁')} <b>{got}</b> / {list.length}
         </span>
       </div>
       <div className="badge-grid">
@@ -89,12 +91,12 @@ export default function BadgeWall() {
             className={`badge-item ${b.unlocked ? 'on' : 'off'}`}
             title={
               b.unlocked
-                ? `${b.desc}${b.unlockedAt ? `\n解锁于 ${b.unlockedAt.slice(0, 10)}` : ''}`
-                : `${b.desc}\n当前 ${b.current} / ${b.rule.value}`
+                ? `${tr(b.desc)}${b.unlockedAt ? '\n' + tr('解锁于 {d}', { d: b.unlockedAt.slice(0, 10) }) : ''}`
+                : `${tr(b.desc)}\n${tr('当前 {a} / {b}', { a: b.current, b: b.rule.value })}`
             }
           >
             <div className="badge-icon">{b.icon}</div>
-            <div className="badge-name">{b.name}</div>
+            <div className="badge-name">{tr(b.name)}</div>
             {!b.unlocked && (
               <div className="badge-bar">
                 <i style={{ width: `${Math.round(b.progress * 100)}%` }} />

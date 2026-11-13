@@ -6,6 +6,7 @@ import * as player from '../../lib/player.js';
 import { IconMic, IconPlay, IconStop } from '../Icons.jsx';
 import { pickQuestion, judgeHeard, summarize } from '../../lib/minimalPairs.js';
 import data from '../../../content/phonics/minimal-pairs.json';
+import { t as tr } from '../../i18n/index.js';
 
 const VOICE = 'en-US-JennyNeural'; // 音标按美式（CMUdict），示范也用美音
 
@@ -106,7 +107,7 @@ export default function MinimalPairs() {
 
   return (
     <div className="mp-wrap">
-      <div className="mp-groups" role="listbox" aria-label="对比组">
+      <div className="mp-groups" role="listbox" aria-label={tr('对比组')}>
         {data.groups.map((g) => (
           <button
             key={g.id}
@@ -129,7 +130,7 @@ export default function MinimalPairs() {
             <div className="corr-title mp-title">{group.title}</div>
             <div className="mp-tip">{group.tip}</div>
           </div>
-          <div className="mode-switch mp-modes" role="tablist" aria-label="练习方式">
+          <div className="mode-switch mp-modes" role="tablist" aria-label={tr('练习方式')}>
             {[
               ['listen', '辨音'],
               ['speak', '发音'],
@@ -149,9 +150,9 @@ export default function MinimalPairs() {
 
         {q && mode === 'listen' && (
           <div className="mp-q" data-mode="listen">
-            <div className="mp-prompt">听一听，是哪个词？</div>
+            <div className="mp-prompt">{tr('听一听，是哪个词？')}</div>
             <button className="btn mp-play" onClick={() => say(q.word)}>
-              <IconPlay size={13} /> 播放
+              <IconPlay size={13} /> {tr('播放')}
             </button>
             <div className="mp-choices">
               {[q.pair.a, q.pair.b].map((w) => {
@@ -173,12 +174,12 @@ export default function MinimalPairs() {
             </div>
             {answer && (
               <div className={`mp-result ${answer.right ? 'ok' : 'bad'}`}>
-                {answer.right ? '答对了！' : `不对，读的是 ${q.word}`}
+                {answer.right ? '答对了！' : tr('不对，读的是 {a}', { a: q.word })}
                 <button className="btn sm" onClick={() => say(q.other)}>
-                  听 {q.other}
+                  {tr('听 {a}', { a: q.other })}
                 </button>
                 <button className="btn primary sm mp-next" onClick={() => next()}>
-                  下一题
+                  {tr('下一题')}
                 </button>
               </div>
             )}
@@ -187,7 +188,7 @@ export default function MinimalPairs() {
 
         {q && mode === 'speak' && (
           <div className="mp-q" data-mode="speak">
-            <div className="mp-prompt">用英文读出这句（目标词放在句子里识别更准）：</div>
+            <div className="mp-prompt">{tr('用英文读出这句（目标词放在句子里识别更准）：')}</div>
             <div className="mp-carrier">
               Say <b className="mp-target">{q.word}</b> again.
             </div>
@@ -196,7 +197,7 @@ export default function MinimalPairs() {
             </div>
             <div className="exam-actions">
               <button className="btn" onClick={() => say(`Say ${q.word} again.`)}>
-                <IconPlay size={13} /> 听示范
+                <IconPlay size={13} /> {tr('听示范')}
               </button>
               <button
                 className={`btn primary mp-rec ${rec === 'recording' ? 'on' : ''}`}
@@ -204,52 +205,63 @@ export default function MinimalPairs() {
                 disabled={rec === 'recognizing'}
               >
                 {rec === 'recording' ? <IconStop size={13} /> : <IconMic size={13} />}
-                {rec === 'recording' ? '停止' : rec === 'recognizing' ? '识别中…' : '录音'}
+                {rec === 'recording' ? '停止' : rec === 'recognizing' ? tr('识别中…') : tr('录音')}
               </button>
               <button className="btn mp-next" onClick={() => next(false)} disabled={rec !== 'idle'}>
-                换一个
+                {tr('换一个')}
               </button>
             </div>
             {answer && (
               <div className={`mp-result ${answer.verdict === 'ok' ? 'ok' : 'bad'}`}>
                 {answer.gop
                   ? answer.verdict === 'ok'
-                    ? `听起来是 ${q.word}，读得不错`
+                    ? tr('听起来是 {a}，读得不错', { a: q.word })
                     : answer.verdict === 'other'
-                      ? `听起来更像对立词 ${q.other}，注意：${group.tip}`
-                      : `${q.word} 和 ${q.other} 分不太出来，再读一次试试`
+                      ? tr('听起来更像对立词 {a}，注意：{b}', { a: q.other, b: group.tip })
+                      : tr('{a} 和 {b} 分不太出来，再读一次试试', { a: q.word, b: q.other })
                   : answer.verdict === 'ok'
-                    ? `识别成了 ${q.word}，读得不错`
+                    ? tr('识别成了 {a}，读得不错', { a: q.word })
                     : answer.verdict === 'other'
-                      ? `被识别成了对立词 ${q.other}，注意：${group.tip}`
+                      ? tr('被识别成了对立词 {a}，注意：{b}', { a: q.other, b: group.tip })
                       : '没识别出目标词，再读一次试试'}
                 <span className="mp-heard">（识别结果：{answer.heard || '空'}）</span>
               </div>
             )}
             {answer && answer.gop && (
               <div className="mp-gop">
-                <span className="mp-gop-title">音素评分（实验）：</span>
+                <span className="mp-gop-title">{tr('音素评分（实验）：')}</span>
                 {q.word} {answer.gop.target ?? '—'} 分 ｜ {q.other} {answer.gop.other ?? '—'} 分
                 <span className="phoneme-phones mp-gop-phones">
                   {answer.gop.phones.map((p, j) => (
-                    <span key={j} className={`ph ph-${p.level}`} title={p.heard ? `听起来像 /${p.heard}/` : ''}>
+                    <span
+                      key={j}
+                      className={`ph ph-${p.level}`}
+                      title={p.heard ? tr('听起来像 /{a}/', { a: p.heard }) : ''}
+                    >
                       {p.ipa}
                     </span>
                   ))}
                 </span>
               </div>
             )}
-            {answer && answer.gopError && <div className="phoneme-error">音素评分没做成：{answer.gopError}</div>}
+            {answer && answer.gopError && (
+              <div className="phoneme-error">{tr('音素评分没做成：{a}', { a: answer.gopError })}</div>
+            )}
             <div className="mp-note">
-              判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。
+              {tr(
+                '判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。',
+              )}
             </div>
           </div>
         )}
 
         <div className="mp-stats">
-          {mine ? `本组 ${mine.right}/${mine.total}（${mine.rate}%）` : '本组还没练'}
+          {mine ? tr('本组 {a}/{b}（{c}%）', { a: mine.right, b: mine.total, c: mine.rate }) : '本组还没练'}
           {weakest && weakest.group !== gid
-            ? ` ｜ 最需要练：${data.groups.find((g) => g.id === weakest.group).title}（${weakest.rate}%）`
+            ? tr(' ｜ 最需要练：{a}（{b}%）', {
+                a: data.groups.find((g) => g.id === weakest.group).title,
+                b: weakest.rate,
+              })
             : ''}
         </div>
       </div>

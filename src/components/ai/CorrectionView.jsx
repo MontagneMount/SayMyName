@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { wordDiff, countChanges } from '../../lib/diff.js';
+import { t as tr } from '../../i18n/index.js';
 
 const TYPE_ZH = {
   grammar: '语法',
@@ -21,15 +22,15 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
     <div className="corr" data-unchanged={result.unchanged ? '1' : '0'}>
       <div className="corr-summary">
         {result.unchanged ? (
-          <span className="corr-ok">没有发现需要修改的地方</span>
+          <span className="corr-ok">{tr('没有发现需要修改的地方')}</span>
         ) : (
-          <span className="corr-count">改了 {n} 处</span>
+          <span className="corr-count">{tr('改了 {a} 处', { a: n })}</span>
         )}
         {result.overall && <span className="corr-overall">{result.overall}</span>}
       </div>
 
       {!result.unchanged && (
-        <div className="corr-diff" aria-label="改动对比">
+        <div className="corr-diff" aria-label={tr('改动对比')}>
           {parts.map((p, i) => {
             // 前导空格放在高亮外面，删除线不会画到空格上
             const sp = p.v.startsWith(' ') ? ' ' : '';
@@ -47,12 +48,12 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
       )}
 
       <div className="corr-section">
-        <div className="corr-label">改好的句子</div>
+        <div className="corr-label">{tr('改好的句子')}</div>
         <div className="corr-fixed">
           <span>{result.corrected}</span>
           {onCopy && (
             <button className="btn sm" onClick={() => onCopy(result.corrected)}>
-              复制
+              {tr('复制')}
             </button>
           )}
         </div>
@@ -60,7 +61,7 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
 
       {result.edits.length > 0 && (
         <div className="corr-section">
-          <div className="corr-label">逐条说明</div>
+          <div className="corr-label">{tr('逐条说明')}</div>
           <ol className="corr-edits">
             {result.edits.map((e, i) => (
               <li key={i}>
@@ -77,7 +78,7 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
 
       {result.alternatives.length > 0 && (
         <div className="corr-section">
-          <div className="corr-label">更地道的说法</div>
+          <div className="corr-label">{tr('更地道的说法')}</div>
           <ul className="corr-alts">
             {result.alternatives.map((a, i) => (
               <li key={i}>
@@ -85,7 +86,7 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
                 {a.note && <div className="corr-alt-note">{a.note}</div>}
                 {onAdd && (
                   <button className="btn sm corr-add" onClick={() => onAdd(a.text, result.corrected)}>
-                    加入生词本
+                    {tr('加入生词本')}
                   </button>
                 )}
               </li>

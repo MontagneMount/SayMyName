@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import { parseAiError } from '../lib/ai.js';
+import { t as tr } from '../i18n/index.js';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const GENRES = [
@@ -61,67 +62,67 @@ export default function GenerateModal({ onClose }) {
   return (
     <div className="modal-mask" onClick={onClose}>
       <div className="modal gen-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">AI 生成素材</div>
-        <div className="modal-hint">按主题、等级和长度生成一篇原创短文，确认后像普通素材一样自动断句、翻译、配音。用的是设置 → AI 里「生成素材」对应的服务。</div>
+        <div className="modal-title">{tr('AI 生成素材')}</div>
+        <div className="modal-hint">{tr('按主题、等级和长度生成一篇原创短文，确认后像普通素材一样自动断句、翻译、配音。用的是设置 → AI 里「生成素材」对应的服务。')}</div>
         <div className="gen-form">
           <label>
-            <span>主题</span>
-            <input className="gen-topic" placeholder="比如：周末去菜市场、第一次面试、睡眠和记忆" value={p.topic} maxLength={80} onChange={(e) => setP({ ...p, topic: e.target.value })} />
+            <span>{tr('主题')}</span>
+            <input className="gen-topic" placeholder={tr('比如：周末去菜市场、第一次面试、睡眠和记忆')} value={p.topic} maxLength={80} onChange={(e) => setP({ ...p, topic: e.target.value })} />
           </label>
           <label>
-            <span>等级</span>
+            <span>{tr('等级')}</span>
             <select className="mini-select gen-level" value={p.level} onChange={(e) => setP({ ...p, level: e.target.value })}>
               {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
           </label>
           <label>
-            <span>长度</span>
+            <span>{tr('长度')}</span>
             <select className="mini-select gen-words" value={p.words} onChange={(e) => setP({ ...p, words: Number(e.target.value) })}>
-              {LENGTHS.map((n) => <option key={n} value={n}>约 {n} 词</option>)}
+              {LENGTHS.map((n) => <option key={n} value={n}>{tr('约 {a} 词', { a: n })}</option>)}
             </select>
           </label>
           <label>
-            <span>体裁</span>
+            <span>{tr('体裁')}</span>
             <select className="mini-select gen-genre" value={p.genre} onChange={(e) => setP({ ...p, genre: e.target.value })}>
-              {GENRES.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+              {GENRES.map((g) => <option key={g.key} value={g.key}>{tr(g.label)}</option>)}
             </select>
           </label>
         </div>
 
         {state === 'nollm' && (
           <div className="gen-msg error">
-            还没有可用的 AI 服务：{error}
-            <button className="btn" onClick={() => { onClose(); setView('settings'); }}>去设置</button>
+            {tr('还没有可用的 AI 服务：{a}', { a: error })}
+            <button className="btn" onClick={() => { onClose(); setView('settings'); }}>{tr('去设置')}</button>
           </div>
         )}
         {state === 'error' && <div className="gen-msg error">{error}</div>}
-        {state === 'loading' && <div className="gen-msg">正在生成，一般 10–30 秒…</div>}
+        {state === 'loading' && <div className="gen-msg">{tr('正在生成，一般 10–30 秒…')}</div>}
 
         {draft && state !== 'loading' && (
           <div className="gen-preview">
             <div className="gen-preview-head">
               <b className="gen-title">{draft.title}</b>
-              <span className="gen-meta">{draft.words} 词 · 目标 {draft.params.level} · 复核 <span className={`gen-level-tag ${chk.ok ? 'ok' : 'warn'}`}>{chk.level}</span></span>
+              <span className="gen-meta">{tr('{a} 词 · 目标 {b} · 复核', { a: draft.words, b: draft.params.level })} <span className={`gen-level-tag ${chk.ok ? 'ok' : 'warn'}`}>{chk.level}</span></span>
             </div>
             {!chk.ok && (
               <div className="gen-msg warn gen-warn">
-                自动定级是 {chk.level}，和目标 {draft.params.level} 差了 {Math.abs(chk.diff)} 级{chk.diff > 0 ? '（偏难）' : '（偏简单）'}，建议重新生成；也可以直接导入。
+                自动定级是 {chk.level}，和目标 {draft.params.level} 差了 {Math.abs(chk.diff)} 级{chk.diff > 0 ? tr('（偏难）') : tr('（偏简单）')}，建议重新生成；也可以直接导入。
               </div>
             )}
             <div className="gen-text">
               {draft.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
             </div>
-            {draft.keywords.length ? <div className="gen-keywords">重点词：{draft.keywords.join('，')}</div> : null}
+            {draft.keywords.length ? <div className="gen-keywords">{tr('重点词：{a}', { a: draft.keywords.join('，') })}</div> : null}
           </div>
         )}
 
         <div className="modal-foot">
-          <span className="modal-tip">{draft && draft.model ? `模型：${draft.model}` : ''}</span>
-          <button className="btn" onClick={state === 'loading' ? cancel : onClose}>{state === 'loading' ? '停止' : '关闭'}</button>
-          <button className="btn gen-run" disabled={state === 'loading'} onClick={run}>{draft ? '重新生成' : '生成'}</button>
+          <span className="modal-tip">{draft && draft.model ? tr('模型：{a}', { a: draft.model }) : ''}</span>
+          <button className="btn" onClick={state === 'loading' ? cancel : onClose}>{state === 'loading' ? tr('停止') : tr('关闭')}</button>
+          <button className="btn gen-run" disabled={state === 'loading'} onClick={run}>{draft ? tr('重新生成') : tr('生成')}</button>
           {draft && (
             <button className="btn primary gen-import" disabled={importing || state === 'loading'} onClick={doImport}>
-              {importing ? '导入中…' : '导入'}
+              {importing ? tr('导入中…') : tr('导入')}
             </button>
           )}
         </div>

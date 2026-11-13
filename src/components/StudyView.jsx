@@ -12,6 +12,7 @@ import { createAbPlayers } from '../lib/abAudio.js';
 import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import * as player from '../lib/player.js';
+import { t as tr } from '../i18n/index.js';
 
 const MODES = [
   { key: 'both', label: '中英' },
@@ -224,7 +225,7 @@ export default function StudyView() {
     segs.splice(mergeModal.idx, parts.length, merged);
     setMergeModal(null);
     await persistSegments(segs);
-    notify(`已合并 ${parts.length} 句，译文与配音在后台补齐`, 'success');
+    notify(tr('已合并 {a} 句，译文与配音在后台补齐', { a: parts.length }), 'success');
   }
 
   async function deleteSeg(i) {
@@ -262,7 +263,7 @@ export default function StudyView() {
     try {
       await window.api.vocabAdd({ word: wordPop.word, reason: 'manual', sentence: '', senZh: '' });
       setWordPop((p) => ({ ...p, added: true }));
-      notify(`「${wordPop.word}」已加入生词库`, 'success');
+      notify(tr('「{a}」已加入生词库', { a: wordPop.word }), 'success');
     } catch (_) { notify('加入生词库失败', 'error'); }
   }
 
@@ -332,11 +333,11 @@ export default function StudyView() {
   if (!doc) {
     return (
       <div className="empty">
-        <div className="empty-title">开始你的第一篇影子跟读</div>
+        <div className="empty-title">{tr('开始你的第一篇影子跟读')}</div>
         <div className="empty-hint">
           1. 左侧「导入文件」选一段英语文本 / 音频 / 视频，或者点「粘贴文本」把文章直接贴进来<br />
           2. 系统自动切句、翻译、生成配音（英音美音都能选）<br />
-          3. 逐句精听，点麦克风跟读打分，最后导出 MP3 随身听
+          {tr('3. 逐句精听，点麦克风跟读打分，最后导出 MP3 随身听')}
         </div>
       </div>
     );
@@ -358,58 +359,58 @@ export default function StudyView() {
           <div className="doc-head">
             <div className="doc-title" title={doc.title}>{doc.title}</div>
             <div className="doc-meta">
-              <span>{segs.length} 句</span>
+              <span>{tr('{a} 句', { a: segs.length })}</span>
               {doc.duration ? <span>{fmtTime(doc.duration)}</span> : null}
-              {scored ? <span>均分 {avg}</span> : null}
+              {scored ? <span>{tr('均分 {a}', { a: avg })}</span> : null}
             </div>
           </div>
 
           <div className="toolbar-actions">
-            <div className="mode-switch" title="切换句子显示方式">
+            <div className="mode-switch" title={tr('切换句子显示方式')}>
               {MODES.map((m) => (
                 <button
                   key={m.key}
                   className={`mode-btn ${displayMode === m.key ? 'on' : ''}`}
                   onClick={() => setDisplayMode(m.key)}
                 >
-                  {m.label}
+                  {tr(m.label)}
                 </button>
               ))}
             </div>
             {segs.some((s) => !s.zh) && (
-              <button className="btn sm" disabled={busy} onClick={() => translateDoc('missing')} title="翻译还没翻译的句子">
-                <IconSpark size={12} /> 补翻译
+              <button className="btn sm" disabled={busy} onClick={() => translateDoc('missing')} title={tr('翻译还没翻译的句子')}>
+                <IconSpark size={12} /> {tr('补翻译')}
               </button>
             )}
             {segs.length >= 3 && (
-              <button className="btn sm retell-open" onClick={() => setRetellOpen(true)} title="听一段后不看原文复述（3–8 句）">
-                复述
+              <button className="btn sm retell-open" onClick={() => setRetellOpen(true)} title={tr('听一段后不看原文复述（3–8 句）')}>
+                {tr('复述')}
               </button>
             )}
             <button
               className={`btn sm prosody-toggle ${settings && settings.prosodyMarks ? 'on' : ''}`}
-              title="提示性标注：连读（弧线）、弱读（灰色小字）、失爆（删除线）、闪音、重读（加粗）、句末升降调"
+              title={tr('提示性标注：连读（弧线）、弱读（灰色小字）、失爆（删除线）、闪音、重读（加粗）、句末升降调')}
               onClick={() => useStore.getState().patchSettings({ prosodyMarks: !(settings && settings.prosodyMarks) })}
             >
-              发音标注
+              {tr('发音标注')}
             </button>
-            <button className="btn sm mini-open" title="缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）" onClick={() => window.api.miniToggle(true)}>
-              迷你窗
+            <button className="btn sm mini-open" title={tr('缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）')} onClick={() => window.api.miniToggle(true)}>
+              {tr('迷你窗')}
             </button>
             {doc.segments.length > 1 && (
               <button
                 className="btn sm clip-open"
-                title="把其中几句另存为新素材（截音频、时间轴跟着平移，不重新识别）"
+                title={tr('把其中几句另存为新素材（截音频、时间轴跟着平移，不重新识别）')}
                 onClick={() => setClipModal({ from: currentIdx + 1, to: Math.min(doc.segments.length, currentIdx + 5), saving: false })}
               >
-                截取
+                {tr('截取')}
               </button>
             )}
             <select className="mini-select" value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
-              {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
             <button className="btn sm" disabled={busy} onClick={doExport}>
-              <IconDownload size={12} /> 导出
+              <IconDownload size={12} /> {tr('导出')}
             </button>
           </div>
         </div>
@@ -446,8 +447,8 @@ export default function StudyView() {
           {ab && (
             <div className="ab-bar">
               <span className="ab-title">
-                A/B 对比 · 第 {ab.idx + 1} 句
-                <span className="ab-step">{ab.step === 'ref' ? '原声' : ab.step === 'mine' ? '我的' : ab.step === 'both' ? '同时播放' : ab.step === 'done' ? '播完了，可以换个方式再听' : '准备中'}</span>
+                {tr('A/B 对比 · 第 {a} 句', { a: ab.idx + 1 })}
+                <span className="ab-step">{ab.step === 'ref' ? '原声' : ab.step === 'mine' ? '我的' : ab.step === 'both' ? '同时播放' : ab.step === 'done' ? tr('播完了，可以换个方式再听') : tr('准备中')}</span>
               </span>
               <div className="mode-switch ab-modes">
                 {AB_MODES.map((m) => (
@@ -457,17 +458,17 @@ export default function StudyView() {
                     title={m.help}
                     onClick={() => startAb(ab.idx, ab.rec, m.key)}
                   >
-                    {m.label}
+                    {tr(m.label)}
                   </button>
                 ))}
               </div>
-              <button className="btn sm ab-stop" onClick={stopAb}>{ab.step === 'done' ? '关闭' : '停止'}</button>
+              <button className="btn sm ab-stop" onClick={stopAb}>{ab.step === 'done' ? tr('关闭') : tr('停止')}</button>
             </div>
           )}
           {segs.length === 0 && (
             <div className="empty">
-              <div className="empty-title">没有解析到英文句子</div>
-              <div className="empty-hint">这个素材里可能没有英文内容，换一个文件试试。</div>
+              <div className="empty-title">{tr('没有解析到英文句子')}</div>
+              <div className="empty-hint">{tr('这个素材里可能没有英文内容，换一个文件试试。')}</div>
             </div>
           )}
         </div>
@@ -479,12 +480,12 @@ export default function StudyView() {
         <>
           <div className="menu-mask" onClick={() => setSegMenu(null)} />
           <div className="seg-menu" style={{ left: Math.max(8, segMenu.x), top: segMenu.y }}>
-            <button className="seg-menu-ai" onClick={() => { setExplainIdx(segMenu.idx); setSegMenu(null); }}>AI 讲解</button>
+            <button className="seg-menu-ai" onClick={() => { setExplainIdx(segMenu.idx); setSegMenu(null); }}>{tr('AI 讲解')}</button>
             <div className="seg-menu-sep" />
-            <button onClick={() => startInlineEdit(segMenu.idx)}>编辑</button>
-            <button onClick={() => openSplit(segMenu.idx)}>拆分</button>
-            <button onClick={() => openMerge(segMenu.idx)}>合并</button>
-            <button className="danger" onClick={() => deleteSeg(segMenu.idx)}>删除</button>
+            <button onClick={() => startInlineEdit(segMenu.idx)}>{tr('编辑')}</button>
+            <button onClick={() => openSplit(segMenu.idx)}>{tr('拆分')}</button>
+            <button onClick={() => openMerge(segMenu.idx)}>{tr('合并')}</button>
+            <button className="danger" onClick={() => deleteSeg(segMenu.idx)}>{tr('删除')}</button>
           </div>
         </>
       )}
@@ -509,8 +510,8 @@ export default function StudyView() {
         return (
           <div className="modal-mask" onClick={() => setSplitModal(null)}>
             <div className="modal split-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">拆分第 {splitModal.idx + 1} 句</div>
-              <div className="modal-hint">点一下某个词，表示在这个词后面切开；也可以直接一键从中间拆。</div>
+              <div className="modal-title">{tr('拆分第 {a} 句', { a: splitModal.idx + 1 })}</div>
+              <div className="modal-hint">{tr('点一下某个词，表示在这个词后面切开；也可以直接一键从中间拆。')}</div>
               <div className="split-words">
                 {words.map((w, k) => (
                   <button
@@ -521,13 +522,13 @@ export default function StudyView() {
                 ))}
               </div>
               <div className="split-preview">
-                <div><span>前一句</span>{a || '（空）'}</div>
-                <div><span>后一句</span>{b || '（空）'}</div>
+                <div><span>{tr('前一句')}</span>{a || '（空）'}</div>
+                <div><span>{tr('后一句')}</span>{b || '（空）'}</div>
               </div>
               <div className="modal-foot">
-                <button className="btn" onClick={() => setSplitModal(null)}>取消</button>
-                <button className="btn" onClick={() => applySplit(true)}>一键拆分</button>
-                <button className="btn primary" onClick={() => applySplit(false)}>按选中位置拆分</button>
+                <button className="btn" onClick={() => setSplitModal(null)}>{tr('取消')}</button>
+                <button className="btn" onClick={() => applySplit(true)}>{tr('一键拆分')}</button>
+                <button className="btn primary" onClick={() => applySplit(false)}>{tr('按选中位置拆分')}</button>
               </div>
             </div>
           </div>
@@ -540,8 +541,8 @@ export default function StudyView() {
         return (
           <div className="modal-mask" onClick={() => setMergeModal(null)}>
             <div className="modal merge-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">合并第 {mergeModal.idx + 1} 句</div>
-              <div className="modal-hint">默认勾选下一句；继续往后勾会连同中间的句子一起合并。</div>
+              <div className="modal-title">{tr('合并第 {a} 句', { a: mergeModal.idx + 1 })}</div>
+              <div className="modal-hint">{tr('默认勾选下一句；继续往后勾会连同中间的句子一起合并。')}</div>
               <div className="merge-list">
                 {Array.from({ length: max }, (_, k) => {
                   const j = k + 1;
@@ -556,9 +557,9 @@ export default function StudyView() {
                 })}
               </div>
               <div className="modal-foot">
-                <button className="btn" onClick={() => setMergeModal(null)}>取消</button>
+                <button className="btn" onClick={() => setMergeModal(null)}>{tr('取消')}</button>
                 <button className="btn primary" disabled={mergeModal.count < 1} onClick={applyMerge}>
-                  合并 {mergeModal.count + 1} 句
+                  {tr('合并 {a} 句', { a: mergeModal.count + 1 })}
                 </button>
               </div>
             </div>
@@ -579,26 +580,26 @@ export default function StudyView() {
         return (
           <div className="modal-mask" onClick={() => setClipModal(null)}>
             <div className="modal clip-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">截取一段另存为新素材</div>
-              <div className="modal-hint">原素材不变；新素材只带这几句和对应音频，跟读记录从零开始。</div>
+              <div className="modal-title">{tr('截取一段另存为新素材')}</div>
+              <div className="modal-hint">{tr('原素材不变；新素材只带这几句和对应音频，跟读记录从零开始。')}</div>
               <div className="clip-row">
-                从第
+                {tr('从第')}
                 <input type="number" className="clip-from" min={1} max={n} value={clipModal.from} onChange={(e) => setClipModal({ ...clipModal, from: parseInt(e.target.value, 10) || 1 })} />
-                句到第
+                {tr('句到第')}
                 <input type="number" className="clip-to" min={1} max={n} value={clipModal.to} onChange={(e) => setClipModal({ ...clipModal, to: parseInt(e.target.value, 10) || 1 })} />
-                句（共 {n} 句）
+                {tr('句（共 {a} 句）', { a: n })}
               </div>
               <div className="clip-preview">
-                <div>共 {hi - lo + 1} 句{timed && typeof s0.start === 'number' ? `，约 ${Math.round(s1.end - s0.start)} 秒` : ''}</div>
+                <div>共 {hi - lo + 1} 句{timed && typeof s0.start === 'number' ? tr('，约 {a} 秒', { a: Math.round(s1.end - s0.start) }) : ''}</div>
                 <div className="clip-first">「{s0.text.slice(0, 60)}」</div>
                 {hi > lo && <div className="clip-last">…「{s1.text.slice(0, 60)}」</div>}
               </div>
               <div className="modal-foot">
-                <button className="btn" onClick={() => setClipModal(null)}>取消</button>
+                <button className="btn" onClick={() => setClipModal(null)}>{tr('取消')}</button>
                 <button
                   className="btn primary clip-save"
                   disabled={all || clipModal.saving}
-                  title={all ? '选了全部句子，不用另存' : ''}
+                  title={all ? tr('选了全部句子，不用另存') : ''}
                   onClick={async () => {
                     setClipModal({ ...clipModal, saving: true });
                     try {
@@ -610,7 +611,7 @@ export default function StudyView() {
                     }
                   }}
                 >
-                  {clipModal.saving ? '正在截取…' : '另存为新素材'}
+                  {clipModal.saving ? tr('正在截取…') : tr('另存为新素材')}
                 </button>
               </div>
             </div>
@@ -623,11 +624,11 @@ export default function StudyView() {
           <div className="word-pop-head">
             <b>{wordPop.word}</b>
             {wordPop.detail && wordPop.detail.phonetic ? <span className="word-pop-ph">{wordPop.detail.phonetic}</span> : null}
-            <button className="icon-btn" title="发音" onClick={speakPopWord}><IconVolume size={13} /></button>
+            <button className="icon-btn" title={tr('发音')} onClick={speakPopWord}><IconVolume size={13} /></button>
             <button className="word-pop-add" onClick={addPopWord} disabled={wordPop.added}>
-              {wordPop.added ? '已加入' : '加入生词库'}
+              {wordPop.added ? tr('已加入') : tr('加入生词库')}
             </button>
-            <button className="icon-btn" title="关闭" onClick={() => setWordPop(null)}><IconClose size={13} /></button>
+            <button className="icon-btn" title={tr('关闭')} onClick={() => setWordPop(null)}><IconClose size={13} /></button>
           </div>
           <div className="word-pop-body">
             {!wordPop.detail ? '查词中…' : (wordPop.detail.zh || (wordPop.detail.defs || [])[0] || '没查到释义')}

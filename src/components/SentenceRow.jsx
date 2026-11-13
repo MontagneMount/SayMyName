@@ -2,6 +2,7 @@ import React from 'react';
 import { IconPlay, IconMic, IconHeadphone } from './Icons.jsx';
 import { fmtTime, scoreColor } from '../lib/utils.js';
 import ProsodyText from './ProsodyText.jsx';
+import { t as tr } from '../i18n/index.js';
 
 /**
  * 四种显示模式：
@@ -39,9 +40,9 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
                 }}
               />
               <div className="row-edit-actions">
-                <span className="row-edit-hint">可直接改词、删词，Enter 保存 · Esc 取消</span>
-                <button className="btn sm" onClick={onEditCancel}>取消</button>
-                <button className="btn sm primary" onClick={onEditSave}>保存</button>
+                <span className="row-edit-hint">{tr('可直接改词、删词，Enter 保存 · Esc 取消')}</span>
+                <button className="btn sm" onClick={onEditCancel}>{tr('取消')}</button>
+                <button className="btn sm primary" onClick={onEditSave}>{tr('保存')}</button>
               </div>
             </div>
           )}
@@ -77,10 +78,10 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
             {attempts ? (
               <button
                 className="row-history"
-                title="查看这句的跟读历史和进步"
+                title={tr('查看这句的跟读历史和进步')}
                 onClick={(e) => { e.stopPropagation(); onHistory && onHistory(idx); }}
               >
-                已跟读 {attempts} 次
+                {tr('已跟读 {a} 次', { a: attempts })}
               </button>
             ) : null}
           </div>
@@ -90,15 +91,15 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
         <span data-tour="score" className={`score-slot ${score ? badgeClass : 'none'}`} style={score ? { color: scoreColor(score) } : null}>
           {score || '—'}
         </span>
-        <button className="icon-btn" data-tour="play" title="播放这一句" onClick={() => onPlay(idx)}>
+        <button className="icon-btn" data-tour="play" title={tr('播放这一句')} onClick={() => onPlay(idx)}>
           <IconPlay size={13} />
         </button>
-        <button className="icon-btn rec" data-tour="shadow" title="跟读这一句（点击开始录音）" onClick={() => onShadow(idx)}>
+        <button className="icon-btn rec" data-tour="shadow" title={tr('跟读这一句（点击开始录音）')} onClick={() => onShadow(idx)}>
           <IconMic size={13} />
         </button>
         <button
           className="icon-btn"
-          title={lastRec ? '回放我的录音' : '还没有跟读录音'}
+          title={lastRec ? tr('回放我的录音') : tr('还没有跟读录音')}
           disabled={!lastRec}
           onClick={() => lastRec && onReplay(lastRec)}
         >
@@ -107,7 +108,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
         {onCompare && (
           <button
             className={`icon-btn row-ab ${comparing ? 'on' : ''}`}
-            title={lastRec ? (comparing ? '停止对比' : '原声和我的录音对比着听（A/B）') : '跟读一次后可以对比'}
+            title={lastRec ? (comparing ? tr('停止对比') : tr('原声和我的录音对比着听（A/B）')) : '跟读一次后可以对比'}
             disabled={!lastRec}
             onClick={() => lastRec && onCompare(idx, lastRec)}
           >
@@ -118,7 +119,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
       {onMenu && (
         <button
           className="seg-more"
-          title="编辑 / 删除这一句"
+          title={tr('编辑 / 删除这一句')}
           onClick={(e) => { e.stopPropagation(); onMenu(idx, e.currentTarget); }}
         >
           ⋯

@@ -5,6 +5,7 @@ import { Recorder } from '../lib/recorder.js';
 import * as player from '../lib/player.js';
 import { IconMic, IconPlay, IconStop } from './Icons.jsx';
 import { fmtTime } from '../lib/examFlow.js';
+import { t as tr } from '../i18n/index.js';
 
 const MAX_SEC = 180;
 
@@ -100,19 +101,19 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
   return (
     <div className="modal-mask" onClick={phase === 'recording' ? undefined : onClose}>
       <div className="modal retell-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">自由复述</div>
+        <div className="modal-title">{tr('自由复述')}</div>
         {phase === 'pick' || phase === 'done' ? (
           <div className="retell-pick">
-            从第
-            <select value={start} onChange={(e) => setStart(Number(e.target.value))} aria-label="起始句">
+            {tr('从第')}
+            <select value={start} onChange={(e) => setStart(Number(e.target.value))} aria-label={tr('起始句')}>
               {segs.map((s, i) => (
                 <option key={s.id} value={i}>
                   {i + 1}
                 </option>
               ))}
             </select>
-            句开始，共
-            <select value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="句数">
+            {tr('句开始，共')}
+            <select value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label={tr('句数')}>
               {[3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -129,7 +130,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
         {phase !== 'done' && (
           <div className="exam-actions">
             <button className="btn" onClick={listen} disabled={hidden}>
-              <IconPlay size={13} /> 听原文
+              <IconPlay size={13} /> {tr('听原文')}
             </button>
             {phase === 'recording' ? (
               <button className="btn primary retell-rec on" onClick={stopRec}>
@@ -137,7 +138,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
               </button>
             ) : (
               <button className="btn primary retell-rec" onClick={startRec} disabled={phase === 'scoring'}>
-                <IconMic size={13} /> {phase === 'scoring' ? '识别和评价中…' : '隐藏原文，开始复述'}
+                <IconMic size={13} /> {phase === 'scoring' ? tr('识别和评价中…') : tr('隐藏原文，开始复述')}
               </button>
             )}
           </div>
@@ -146,9 +147,9 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
         {phase === 'done' && result && <RetellResult r={result} onAgain={() => setPhase('pick')} />}
 
         <div className="modal-foot">
-          <span className="retell-note">评价仅供参考；没配 AI 模型时只看关键词覆盖率</span>
+          <span className="retell-note">{tr('评价仅供参考；没配 AI 模型时只看关键词覆盖率')}</span>
           <button className="btn" onClick={onClose} disabled={phase === 'recording'}>
-            关闭
+            {tr('关闭')}
           </button>
         </div>
       </div>
@@ -162,8 +163,8 @@ function RetellResult({ r, onAgain }) {
     <div className="retell-result">
       <div className="retell-top">
         <span className="retell-total">{r.total}</span>
-        <span className="retell-total-label">{ai ? '总分（AI）' : '总分（覆盖率估算）'}</span>
-        <span className="retell-cov">关键词覆盖 {local.rate}%</span>
+        <span className="retell-total-label">{ai ? tr('总分（AI）') : tr('总分（覆盖率估算）')}</span>
+        <span className="retell-cov">{tr('关键词覆盖 {a}%', { a: local.rate })}</span>
       </div>
       <div className="retell-kw">
         {local.keywords.map((k) => (
@@ -187,13 +188,13 @@ function RetellResult({ r, onAgain }) {
           )}
           {ai.language.comments && (
             <div className="exam-comment">
-              <b>语言{ai.language.score != null ? ` ${ai.language.score} 分` : ''}：</b>
+              <b>语言{ai.language.score != null ? tr(' {a} 分', { a: ai.language.score }) : ''}：</b>
               {ai.language.comments}
             </div>
           )}
           {ai.better.length > 0 && (
             <div className="exam-list">
-              <div className="exam-list-title">更地道的说法</div>
+              <div className="exam-list-title">{tr('更地道的说法')}</div>
               <ul>
                 {ai.better.map((b, i) => (
                   <li key={i} className="retell-better">
@@ -206,14 +207,14 @@ function RetellResult({ r, onAgain }) {
           )}
         </>
       )}
-      {!ai && r.aiError && <div className="phoneme-error">AI 评价没做成：{r.aiError}</div>}
+      {!ai && r.aiError && <div className="phoneme-error">{tr('AI 评价没做成：{a}', { a: r.aiError })}</div>}
       <details className="exam-transcript">
-        <summary>我的复述（{local.words} 词）</summary>
+        <summary>{tr('我的复述（{a} 词）', { a: local.words })}</summary>
         <div className="exam-tr-a">{r.transcript || '（没识别到）'}</div>
       </details>
       <div className="exam-actions">
         <button className="btn primary" onClick={onAgain}>
-          再复述一次
+          {tr('再复述一次')}
         </button>
       </div>
     </div>

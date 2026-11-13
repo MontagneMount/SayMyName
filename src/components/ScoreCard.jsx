@@ -1,6 +1,7 @@
 import React from 'react';
 import { scoreColor } from '../lib/utils.js';
 import PitchChart from './PitchChart.jsx';
+import { t as tr } from '../i18n/index.js';
 
 export default function ScoreCard({ result, index = null }) {
   if (!result) return null;
@@ -36,13 +37,13 @@ export default function ScoreCard({ result, index = null }) {
             {'☆'.repeat(5 - stars)}
           </div>
           <div className="score-note">
-            用时 {stats.duration}s · 参考 {stats.expected}s · 语速 {stats.wpm} wpm
+            {tr('用时 {a}s · 参考 {b}s · 语速 {c} wpm', { a: stats.duration, b: stats.expected, c: stats.wpm })}
           </div>
         </div>
       </div>
 
       <div className="bar-row">
-        <span className="bar-label">准确度</span>
+        <span className="bar-label">{tr('准确度')}</span>
         <div className="bar-track">
           <div
             className="bar-fill"
@@ -52,7 +53,7 @@ export default function ScoreCard({ result, index = null }) {
         <span className="bar-val">{breakdown.accuracy}</span>
       </div>
       <div className="bar-row">
-        <span className="bar-label">流利度</span>
+        <span className="bar-label">{tr('流利度')}</span>
         <div className="bar-track">
           <div
             className="bar-fill"
@@ -62,7 +63,7 @@ export default function ScoreCard({ result, index = null }) {
         <span className="bar-val">{breakdown.fluency}</span>
       </div>
       <div className="bar-row">
-        <span className="bar-label">音量</span>
+        <span className="bar-label">{tr('音量')}</span>
         <div className="bar-track">
           <div
             className="bar-fill"
@@ -110,7 +111,7 @@ export default function ScoreCard({ result, index = null }) {
 
       {issues?.substitutions?.length > 0 && (
         <div className="heard-line">
-          <b>读偏的词：</b>
+          <b>{tr('读偏的词：')}</b>
           {issues.substitutions.map((s, i) => (
             <span key={i}>
               {s.expected}（听成 {s.heard}
@@ -132,7 +133,7 @@ export default function ScoreCard({ result, index = null }) {
       {pace && pace.words && pace.words.length > 1 && (
         <div className="pace-block">
           <div className="pace-head">
-            <span className="pace-title">语速与停顿</span>
+            <span className="pace-title">{tr('语速与停顿')}</span>
             <span className="pace-wpm">
               你 <b>{pace.wpm}</b> 词/分
               {pace.refWpm ? (
@@ -161,7 +162,7 @@ export default function ScoreCard({ result, index = null }) {
                   {p ? (
                     <span
                       className={`pace-mark ${p.kind}`}
-                      title={p.kind === 'ok' ? '在标点或意群边界停顿，合理' : '停在了意群中间，读的时候尽量连起来'}
+                      title={p.kind === 'ok' ? tr('在标点或意群边界停顿，合理') : tr('停在了意群中间，读的时候尽量连起来')}
                     >
                       | {p.duration}s
                     </span>
@@ -174,7 +175,7 @@ export default function ScoreCard({ result, index = null }) {
             {pace.pauses.length
               ? `停顿 ${pace.pauses.length} 处：合理 ${pace.okCount} 处，意群内部 ${pace.badCount} 处`
               : '中间没有明显停顿'}
-            {pace.estimated && pace.pauses.length ? '（停顿位置按时长比例估算，可能差一两个词）' : ''}
+            {pace.estimated && pace.pauses.length ? tr('（停顿位置按时长比例估算，可能差一两个词）') : ''}
           </div>
         </div>
       )}
@@ -186,7 +187,7 @@ export default function ScoreCard({ result, index = null }) {
       {phonemes && phonemes.ok && (
         <div className="phoneme-block">
           <div className="phoneme-head">
-            <b>音素评分（实验）</b>
+            <b>{tr('音素评分（实验）')}</b>
             {phonemes.score != null && <span className="phoneme-total">{phonemes.score}</span>}
           </div>
           <div className="phoneme-words">
@@ -205,7 +206,7 @@ export default function ScoreCard({ result, index = null }) {
                       title={
                         p.level === 'skip'
                           ? `/${p.ipa}/ 被吞掉了（不扣分）`
-                          : `/${p.ipa}/ ${p.score} 分${p.heard ? `，听起来像 /${p.heard}/` : ''}`
+                          : `/${p.ipa}/ ${p.score} 分${p.heard ? tr('，听起来像 /{a}/', { a: p.heard }) : ''}`
                       }
                     >
                       {p.ipa}
@@ -217,10 +218,10 @@ export default function ScoreCard({ result, index = null }) {
           </div>
         </div>
       )}
-      {phonemeError && <div className="heard-line phoneme-error">音素评分没做成：{phonemeError}</div>}
+      {phonemeError && <div className="heard-line phoneme-error">{tr('音素评分没做成：{a}', { a: phonemeError })}</div>}
 
       <div className="heard-line">
-        <b>系统听到：</b>
+        <b>{tr('系统听到：')}</b>
         {heard || '（没有识别到语音）'}
       </div>
 

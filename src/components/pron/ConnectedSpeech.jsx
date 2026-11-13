@@ -5,6 +5,7 @@ import * as player from '../../lib/player.js';
 import ProsodyText from '../ProsodyText.jsx';
 import { IconPlay } from '../Icons.jsx';
 import data from '../../../content/phonics/connected-speech.json';
+import { t as tr } from '../../i18n/index.js';
 
 export default function ConnectedSpeech() {
   const [key, setKey] = useState(data.groups[0].key);
@@ -37,7 +38,7 @@ export default function ConnectedSpeech() {
   }
 
   function importAll() {
-    useStore.getState().importText(group.sentences.join('\n'), `${group.title}专项练习`);
+    useStore.getState().importText(group.sentences.join('\n'), tr('{a}专项练习', { a: group.title }));
   }
 
   return (
@@ -56,16 +57,16 @@ export default function ConnectedSpeech() {
         <button
           className="btn sm primary cs-import"
           onClick={importAll}
-          title="把这 10 句导入成素材，在学习跟读页逐句跟读评分"
+          title={tr('把这 10 句导入成素材，在学习跟读页逐句跟读评分')}
         >
-          导入这组跟读
+          {tr('导入这组跟读')}
         </button>
       </div>
       <div className="cs-tip">{group.tip}</div>
       <div className="cs-list">
         {group.sentences.map((s, i) => (
           <div className="cs-row" key={s}>
-            <button className="iconb cs-play" title="试听" onClick={() => play(s)}>
+            <button className="iconb cs-play" title={tr('试听')} onClick={() => play(s)}>
               <IconPlay size={13} />
             </button>
             <div className="cs-text">{pros[i] ? <ProsodyText pros={pros[i]} /> : s}</div>
@@ -74,24 +75,24 @@ export default function ConnectedSpeech() {
       </div>
       <div className="cs-legend">
         <span className="pros">
-          <span className="pw-stress">重读</span>
+          <span className="pw-stress">{tr('重读')}</span>
         </span>
         <span className="pros">
-          <span className="pw-weak">弱读</span>
+          <span className="pw-weak">{tr('弱读')}</span>
         </span>
         <span className="pros">
           连<span className="pw-link"> </span>读
         </span>
         <span className="pros">
-          失<s className="pw-elide">爆</s>
+          失<s className="pw-elide">{tr('爆')}</s>
         </span>
         <span className="pros">
-          <span className="pw-flap">闪音</span>
+          <span className="pw-flap">{tr('闪音')}</span>
         </span>
         <span className="pros">
           升降调<span className="pw-tone">↗↘</span>
         </span>
-        <span className="cs-note">规则生成的提示性标注，按美式音标；实际语流会更灵活。</span>
+        <span className="cs-note">{tr('规则生成的提示性标注，按美式音标；实际语流会更灵活。')}</span>
       </div>
     </div>
   );

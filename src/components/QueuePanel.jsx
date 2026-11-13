@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 const KIND = { asr: '识别', net: '联网', cpu: '处理', translate: '翻译', tts: '配音' };
 const STATE = { queued: '排队中', running: '进行中', done: '完成', failed: '失败', canceled: '已取消' };
-const fmtEta = (s) => (s == null ? '' : s >= 60 ? `约 ${Math.round(s / 60)} 分钟` : `约 ${Math.max(1, s)} 秒`);
+const fmtEta = (s) =>
+  s == null ? '' : s >= 60 ? tr('约 {a} 分钟', { a: Math.round(s / 60) }) : tr('约 {a} 秒', { a: Math.max(1, s) });
 
 /** 2.5.4 处理队列面板（侧栏）：有排队 / 失败 / 进行中的任务时显示；排队的可以取消，失败的可以重试 */
 export default function QueuePanel() {
@@ -27,7 +29,7 @@ export default function QueuePanel() {
         const st = useStore.getState();
         useStore.setState({ docs: [doc, ...st.docs.filter((d) => d.id !== doc.id)] });
         st.enrichDoc(doc.id).catch(() => {});
-        notify(`「${doc.title}」重试成功`, 'success');
+        notify(tr('「{a}」重试成功', { a: doc.title }), 'success');
       }
     } catch (e) {
       notify(e.message || '重试失败', 'error');
@@ -36,10 +38,10 @@ export default function QueuePanel() {
   return (
     <div className="queue-panel">
       <div className="queue-head">
-        <span>处理队列{waiting ? `（${waiting} 个排队）` : ''}</span>
+        <span>处理队列{waiting ? tr('（{a} 个排队）', { a: waiting }) : ''}</span>
         {jobs.some((j) => ['failed', 'canceled'].includes(j.state)) && (
           <button className="queue-clear" onClick={() => api.queueClear()}>
-            清除已结束
+            {tr('清除已结束')}
           </button>
         )}
       </div>
@@ -66,12 +68,12 @@ export default function QueuePanel() {
           <div className="queue-actions">
             {['queued', 'running'].includes(j.state) && (
               <button className="queue-cancel" onClick={() => api.queueCancel(j.id)}>
-                取消
+                {tr('取消')}
               </button>
             )}
             {['failed', 'canceled'].includes(j.state) && (
               <button className="queue-retry" onClick={() => retry(j)}>
-                重试
+                {tr('重试')}
               </button>
             )}
           </div>

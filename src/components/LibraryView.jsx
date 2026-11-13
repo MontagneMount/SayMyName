@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store.js';
+import { t as tr } from '../i18n/index.js';
 
 const LEVEL_HINT = {
   A1: '入门',
@@ -61,13 +62,13 @@ export default function LibraryView() {
   if (err)
     return (
       <div className="library-wrap">
-        <div className="card-note">素材库加载失败：{err}</div>
+        <div className="card-note">{tr('素材库加载失败：{a}', { a: err })}</div>
       </div>
     );
   if (!packs)
     return (
       <div className="library-wrap">
-        <div className="chart-empty">正在读取素材库…</div>
+        <div className="chart-empty">{tr('正在读取素材库…')}</div>
       </div>
     );
 
@@ -75,10 +76,10 @@ export default function LibraryView() {
     <div className="library-wrap">
       <div className="library-inner">
         <div className="stats-head">
-          <h2>素材库</h2>
-          <div className="mode-switch" role="group" aria-label="按等级筛选">
+          <h2>{tr('素材库')}</h2>
+          <div className="mode-switch" role="group" aria-label={tr('按等级筛选')}>
             <button className={`mode-btn ${level === 'all' ? 'on' : ''}`} onClick={() => setLevel('all')}>
-              全部
+              {tr('全部')}
             </button>
             {levels.map((l) => (
               <button key={l} className={`mode-btn ${level === l ? 'on' : ''}`} onClick={() => setLevel(l)}>
@@ -87,7 +88,7 @@ export default function LibraryView() {
             ))}
           </div>
         </div>
-        {!packs.length ? <div className="card-note">没有找到内置素材包。</div> : null}
+        {!packs.length ? <div className="card-note">{tr('没有找到内置素材包。')}</div> : null}
         {packs.map((pack) => {
           const list = pack.docs.filter((d) => level === 'all' || d.level === level);
           const todo = list.filter((d) => !imported(pack, d)).map((d) => d.id);
@@ -98,7 +99,7 @@ export default function LibraryView() {
                   <h3>{pack.title}</h3>
                   <p className="setting-desc">
                     {pack.description}
-                    {pack.error ? `（读取失败：${pack.error}）` : ''}
+                    {pack.error ? tr('（读取失败：{a}）', { a: pack.error }) : ''}
                   </p>
                 </div>
                 <button className="btn" disabled={!todo.length || !!busy} onClick={() => doImport(pack, todo, pack.id)}>
@@ -122,20 +123,18 @@ export default function LibraryView() {
                       <div className="library-card-top">
                         <span className={`level-badge lv-${d.level}`}>{d.level}</span>
                         {d.topic ? <span className="library-topic">{d.topic}</span> : null}
-                        <span className="library-meta">
-                          {d.words} 词 · {d.sentences} 句
-                        </span>
+                        <span className="library-meta">{tr('{a} 词 · {b} 句', { a: d.words, b: d.sentences })}</span>
                       </div>
                       <div className="library-title">{d.title}</div>
                       <div className="library-preview">{d.preview}</div>
                       <div className="library-preview-zh">{d.previewZh}</div>
                       {d.suggested && d.suggested !== d.level ? (
-                        <div className="library-suggest">自动定级 {d.suggested}（仅供参考）</div>
+                        <div className="library-suggest">{tr('自动定级 {a}（仅供参考）', { a: d.suggested })}</div>
                       ) : null}
                       <div className="library-actions">
                         {mine ? (
                           <button className="btn primary" onClick={() => study(mine)}>
-                            去学习
+                            {tr('去学习')}
                           </button>
                         ) : (
                           <button
@@ -143,10 +142,10 @@ export default function LibraryView() {
                             disabled={!!busy}
                             onClick={() => doImport(pack, [d.id], d.id)}
                           >
-                            {busy === d.id ? '导入中…' : '导入'}
+                            {busy === d.id ? tr('导入中…') : tr('导入')}
                           </button>
                         )}
-                        {mine ? <span className="library-done">已导入</span> : null}
+                        {mine ? <span className="library-done">{tr('已导入')}</span> : null}
                       </div>
                     </div>
                   );

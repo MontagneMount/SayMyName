@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../store.js';
 import BADGES from '../../../content/badges.json';
 import { buildReport } from '../../lib/report.js';
+import { t as tr } from '../../i18n/index.js';
 
 const api = window.api;
 
 function Change({ v, unit = '' }) {
-  if (v == null || v === 0) return <span className="report-change flat">与上期持平</span>;
+  if (v == null || v === 0) return <span className="report-change flat">{tr('与上期持平')}</span>;
   return (
     <span className={`report-change ${v > 0 ? 'up' : 'down'}`}>
       {v > 0 ? '↑' : '↓'} {Math.abs(v)}
@@ -47,10 +48,10 @@ export default function ReportCard({ initialKind = 'week', onLoaded } = {}) {
     try {
       const f = await api.reportPng({
         rect: { x: Math.round(b.left), y: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) },
-        name: `${kind === 'week' ? '周报' : '月报'}-${r.from}`,
+        name: `${kind === 'week' ? tr('周报') : tr('月报')}-${r.from}`,
         format,
       });
-      if (f) notify((format === 'pdf' ? '已导出 PDF：' : '已导出图片：') + f, 'success');
+      if (f) notify((format === 'pdf' ? tr('已导出 PDF：') : tr('已导出图片：')) + f, 'success');
     } catch (e) {
       notify(e.message || '导出失败', 'error');
     }
@@ -62,78 +63,81 @@ export default function ReportCard({ initialKind = 'week', onLoaded } = {}) {
     <section className="setting-card report-card" ref={ref}>
       <div className="report-head">
         <h3>
-          {kind === 'week' ? '上周' : '上月'}学习报告 <span className="report-range">{r.label}</span>
+          {kind === 'week' ? tr('上周') : tr('上月')}学习报告 <span className="report-range">{tr(r.label)}</span>
         </h3>
         <div className="seg-tabs">
           <button className={`seg-tab report-week ${kind === 'week' ? 'active' : ''}`} onClick={() => setKind('week')}>
-            周报
+            {tr('周报')}
           </button>
           <button
             className={`seg-tab report-month ${kind === 'month' ? 'active' : ''}`}
             onClick={() => setKind('month')}
           >
-            月报
+            {tr('月报')}
           </button>
         </div>
         <button
           className="btn sm report-png"
           onClick={() => exportPng('png')}
-          title="把这张报告存成 PNG 图片（适合分享）"
+          title={tr('把这张报告存成 PNG 图片（适合分享）')}
         >
-          导出图片
+          {tr('导出图片')}
         </button>
-        <button className="btn sm report-pdf" onClick={() => exportPng('pdf')} title="把这张报告存成 PDF">
-          导出 PDF
+        <button className="btn sm report-pdf" onClick={() => exportPng('pdf')} title={tr('把这张报告存成 PDF')}>
+          {tr('导出 PDF')}
         </button>
       </div>
       {r.empty ? (
-        <div className="report-empty">这个周期没有学习记录。</div>
+        <div className="report-empty">{tr('这个周期没有学习记录。')}</div>
       ) : (
         <>
           <div className="report-grid">
             <div className="report-cell">
-              <div className="report-label">学习时长</div>
-              <div className="report-value">{t.minutes} 分钟</div>
-              <Change v={r.change.minutes} unit=" 分钟" />
+              <div className="report-label">{tr('学习时长')}</div>
+              <div className="report-value">{tr('{n} 分钟', { n: t.minutes })}</div>
+              <Change v={r.change.minutes} unit={tr(' 分钟')} />
             </div>
             <div className="report-cell">
-              <div className="report-label">跟读</div>
-              <div className="report-value">{t.attempts} 句</div>
-              <Change v={r.change.attempts} unit=" 句" />
+              <div className="report-label">{tr('跟读')}</div>
+              <div className="report-value">{tr('{n} 句', { n: t.attempts })}</div>
+              <Change v={r.change.attempts} unit={tr(' 句')} />
             </div>
             <div className="report-cell">
-              <div className="report-label">平均分</div>
+              <div className="report-label">{tr('平均分')}</div>
               <div className="report-value">{t.avgScore ?? '—'}</div>
-              <Change v={r.change.avgScore} unit=" 分" />
+              <Change v={r.change.avgScore} unit={tr(' 分')} />
             </div>
             <div className="report-cell">
-              <div className="report-label">学习天数</div>
-              <div className="report-value">{t.activeDays} 天</div>
-              <Change v={r.change.activeDays} unit=" 天" />
+              <div className="report-label">{tr('学习天数')}</div>
+              <div className="report-value">{tr('{n} 天', { n: t.activeDays })}</div>
+              <Change v={r.change.activeDays} unit={tr(' 天')} />
             </div>
             <div className="report-cell">
-              <div className="report-label">背词 / 新词</div>
+              <div className="report-label">{tr('背词 / 新词')}</div>
               <div className="report-value">
                 {t.reviews} / {t.newWords}
               </div>
             </div>
             <div className="report-cell">
-              <div className="report-label">听写正确率</div>
+              <div className="report-label">{tr('听写正确率')}</div>
               <div className="report-value">{t.dictationRate == null ? '—' : t.dictationRate + '%'}</div>
             </div>
           </div>
           {r.badges.length > 0 && (
             <div className="report-line report-badges">
-              新解锁徽章：
+              {tr('新解锁徽章：')}
               {r.badges.map((b) => (
                 <span key={b.id} className="report-badge">
-                  {b.icon} {b.name}
+                  {b.icon} {tr(b.name)}
                 </span>
               ))}
             </div>
           )}
           {r.hardWords.length > 0 && (
-            <div className="report-line report-hard">当前难词前 10：{r.hardWords.join('、')}</div>
+            <div className="report-line report-hard">
+              {tr('当前难词前 10：')}
+              {r.hardWords.join(tr('、'))}
+            </div>
           )}
         </>
       )}

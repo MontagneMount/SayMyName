@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import * as player from '../lib/player.js';
+import { t as tr } from '../i18n/index.js';
 
 export default function VideoPanel({ doc }) {
   const ref = useRef(null);
@@ -39,9 +40,9 @@ export default function VideoPanel({ doc }) {
   return (
     <div className={`video-panel ${collapsed ? 'collapsed' : ''}`}>
       <div className="video-bar">
-        <span className="video-title">原视频画面</span>
-        {!collapsed && <button className="btn sm video-pip" onClick={pip} title="小窗悬浮播放（画中画）">画中画</button>}
-        <button className="btn sm video-toggle" onClick={toggle}>{collapsed ? '展开' : '收起'}</button>
+        <span className="video-title">{tr('原视频画面')}</span>
+        {!collapsed && <button className="btn sm video-pip" onClick={pip} title={tr('小窗悬浮播放（画中画）')}>{tr('画中画')}</button>}
+        <button className="btn sm video-toggle" onClick={toggle}>{collapsed ? tr('展开') : tr('收起')}</button>
       </div>
       {!collapsed && (
         <video

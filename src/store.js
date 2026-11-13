@@ -2,6 +2,8 @@ import BRAND from './brand.js';
 import { applyTheme } from './lib/theme.js';
 import { create } from 'zustand';
 import * as player from './lib/player.js';
+import { translate } from './i18n/translate.js';
+import enDict from './i18n/locales/en.json';
 
 const api = window.api;
 
@@ -74,8 +76,12 @@ export const useStore = create((set, get) => ({
     });
   },
 
-  notify: (message, type = 'info') => {
+  notify: (message0, type = 'info') => {
     const id = Date.now();
+    // 2.6.4 提示和主进程错误也翻译：去掉 IPC 前缀后按原文查表（查不到原样显示）
+    const raw = String(message0 == null ? '' : message0).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    const st0 = get().settings;
+    const message = st0 && st0.uiLang === 'en' ? translate(enDict, raw) : raw;
     set({ toast: { message, type, id } });
     setTimeout(() => {
       if (get().toast && get().toast.id === id) set({ toast: null });
