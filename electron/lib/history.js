@@ -116,9 +116,16 @@ function createHistory(recRoot) {
         for (const r of list) {
           if (Number.isNaN(Date.parse(r.at))) continue; // 时间损坏的记录不进曲线
           const day = localDay(r.at);
-          if (!byDay.has(day)) byDay.set(day, { best: new Map(), attempts: 0 });
+          if (!byDay.has(day)) byDay.set(day, { best: new Map(), attempts: 0, wpmSum: 0, wpmN: 0 });
           const d = byDay.get(day);
           d.attempts++;
+          // 2.1.3 语速趋势：优先用停顿分析的语速（不算首尾静音），老记录退回评分里的整体语速
+          const res = r.result || {};
+          const wpm = Number((res.pace && res.pace.wpm) || (res.stats && res.stats.wpm)) || 0;
+          if (wpm > 20 && wpm < 400) {
+            d.wpmSum += wpm;
+            d.wpmN++;
+          }
           d.best.set(sid, Math.max(d.best.get(sid) || 0, r.score || 0));
         }
       }
@@ -131,6 +138,7 @@ function createHistory(recRoot) {
             avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length),
             sentences: v.length,
             attempts: d.attempts,
+            wpm: d.wpmN ? Math.round(d.wpmSum / d.wpmN) : null,
           };
         });
     },
