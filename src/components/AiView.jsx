@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import CorrectionView from './ai/CorrectionView.jsx';
+import ChatPanel from './ai/ChatPanel.jsx';
 import { parseAiError } from '../lib/ai.js';
 
 const SAMPLE =
   'Yesterday I go to the park with my friend and we very enjoy it. He said me that the weather is good for play football.';
 let seq = 0;
 
-/** AI 练习页（规划 2.2.x）：第一版只有「语法与表达纠错」（2.2.3），对话陪练（2.2.1）会加在这里 */
+/** AI 练习页（规划 2.2.x）：对话陪练（2.2.1，文字版）和语法与表达纠错（2.2.3） */
 export default function AiView() {
   const notify = useStore((s) => s.notify);
   const setView = useStore((s) => s.setView);
@@ -18,11 +19,17 @@ export default function AiView() {
   const [error, setError] = useState('');
   const [ready, setReady] = useState(null);
   const reqRef = useRef(null);
+  const [tab, setTab] = useState('chat'); // chat | correct
 
+  useEffect(() => () => reqRef.current && window.api.aiCancel(reqRef.current), []);
+  // 每次切换面板都重新检查一次（用户可能刚在设置里加了模型）
   useEffect(() => {
-    window.api.aiReady('explain').then(setReady, () => setReady({ ready: false }));
-    return () => reqRef.current && window.api.aiCancel(reqRef.current);
-  }, []);
+    window.api.aiReady(tab === 'chat' ? 'chat' : 'explain').then(setReady, () => setReady({ ready: false }));
+  }, [tab]);
+  const llmOk = () => {
+    setReady({ ready: true });
+    setState((st) => (st === 'nollm' ? 'idle' : st));
+  };
 
   async function run(refresh = false) {
     if (!text.trim()) {
@@ -38,6 +45,7 @@ export default function AiView() {
       if (reqRef.current !== reqId) return;
       setResult(r);
       setState('done');
+      setReady({ ready: true });
     } catch (e) {
       if (reqRef.current !== reqId) return;
       const err = parseAiError(e);
@@ -76,7 +84,22 @@ export default function AiView() {
     <div className="stats-wrap ai-wrap">
       <div className="stats-head">
         <h2>AI 练习</h2>
-        <span className="ai-head-sub">语法与表达纠错 · 对话陪练即将推出</span>
+        <div className="mode-switch ai-tabs" role="tablist" aria-label="AI 练习">
+          {[
+            ['chat', '对话陪练'],
+            ['correct', '语法纠错'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              className={`mode-btn ${tab === k ? 'on' : ''}`}
+              onClick={() => setTab(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {noLlm && (
@@ -88,78 +111,89 @@ export default function AiView() {
         </div>
       )}
 
-      <div className="ai-card corr-card">
-        <div className="corr-input-head">
-          <div className="corr-title">语法与表达纠错</div>
-          <div className="mode-switch corr-modes" role="radiogroup" aria-label="文字类型">
-            {[
-              ['written', '书面'],
-              ['spoken', '口语转写'],
-            ].map(([k, label]) => (
-              <button
-                key={k}
-                role="radio"
-                aria-checked={mode === k}
-                className={`mode-btn ${mode === k ? 'on' : ''}`}
-                onClick={() => setMode(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <textarea
-          className="corr-input"
-          rows={5}
-          value={text}
-          placeholder="输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false);
-          }}
-        />
-        <div className="corr-actions">
-          <span className="corr-hint">{text.length} / 2000 · Ctrl+Enter 提交</span>
-          {!text && (
-            <button className="btn" onClick={() => setText(SAMPLE)}>
-              填入示例
-            </button>
-          )}
-          {state === 'loading' ? (
-            <button
-              className="btn"
-              onClick={() => {
-                window.api.aiCancel(reqRef.current);
-              }}
-            >
-              停止
-            </button>
-          ) : (
-            <>
-              {result && (
-                <button className="btn" onClick={() => run(true)}>
-                  重新生成
-                </button>
-              )}
-              <button className="btn primary" disabled={!text.trim() || text.length > 2000} onClick={() => run(false)}>
-                开始纠错
-              </button>
-            </>
-          )}
-        </div>
-        {state === 'loading' && <div className="corr-loading">正在分析…</div>}
-        {state === 'error' && <div className="corr-error">纠错失败：{error}</div>}
+      {/* 两个面板都保持挂载，切换不丢对话 */}
+      <div className={tab === 'chat' ? '' : 'view-hidden'}>
+        <ChatPanel onNoLlm={(msg) => setError(msg) || setState('nollm')} onLlmOk={llmOk} />
       </div>
 
-      {result && state !== 'loading' && (
-        <div className="ai-card corr-result-card">
-          <CorrectionView result={result} onAdd={addPhrase} onCopy={copy} />
-          <div className="corr-foot">
-            {result.cached ? '来自缓存' : '刚刚生成'}
-            {result.model ? ` · ${result.model}` : ''} · AI 生成，仅供参考
+      <div className={tab === 'correct' ? '' : 'view-hidden'}>
+        <div className="ai-card corr-card">
+          <div className="corr-input-head">
+            <div className="corr-title">语法与表达纠错</div>
+            <div className="mode-switch corr-modes" role="radiogroup" aria-label="文字类型">
+              {[
+                ['written', '书面'],
+                ['spoken', '口语转写'],
+              ].map(([k, label]) => (
+                <button
+                  key={k}
+                  role="radio"
+                  aria-checked={mode === k}
+                  className={`mode-btn ${mode === k ? 'on' : ''}`}
+                  onClick={() => setMode(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
+          <textarea
+            className="corr-input"
+            rows={5}
+            value={text}
+            placeholder="输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false);
+            }}
+          />
+          <div className="corr-actions">
+            <span className="corr-hint">{text.length} / 2000 · Ctrl+Enter 提交</span>
+            {!text && (
+              <button className="btn" onClick={() => setText(SAMPLE)}>
+                填入示例
+              </button>
+            )}
+            {state === 'loading' ? (
+              <button
+                className="btn"
+                onClick={() => {
+                  window.api.aiCancel(reqRef.current);
+                }}
+              >
+                停止
+              </button>
+            ) : (
+              <>
+                {result && (
+                  <button className="btn" onClick={() => run(true)}>
+                    重新生成
+                  </button>
+                )}
+                <button
+                  className="btn primary"
+                  disabled={!text.trim() || text.length > 2000}
+                  onClick={() => run(false)}
+                >
+                  开始纠错
+                </button>
+              </>
+            )}
+          </div>
+          {state === 'loading' && <div className="corr-loading">正在分析…</div>}
+          {state === 'error' && <div className="corr-error">纠错失败：{error}</div>}
         </div>
-      )}
+
+        {result && state !== 'loading' && (
+          <div className="ai-card corr-result-card">
+            <CorrectionView result={result} onAdd={addPhrase} onCopy={copy} />
+            <div className="corr-foot">
+              {result.cached ? '来自缓存' : '刚刚生成'}
+              {result.model ? ` · ${result.model}` : ''} · AI 生成，仅供参考
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
