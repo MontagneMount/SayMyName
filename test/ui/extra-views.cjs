@@ -18,7 +18,7 @@ module.exports = [
   // 2.3.1 FSRS：默认顺序是「今日到期 + 新词」，开始后显示“新词/复习”标签和今日待复习计数；点不认识后进入揭晓页
   {
     name: 'vocab-srs',
-    go: `(async () => { document.querySelectorAll('.tab')[2].click(); await new Promise((r) => setTimeout(r, 400)); ${clickText('.vocab-bar .btn.primary', '开始')}; await new Promise((r) => setTimeout(r, 600)); document.querySelector('.known-half.unknown').click(); })()`,
+    go: `(async () => { document.querySelectorAll('.tab')[2].click(); await new Promise((r) => setTimeout(r, 400)); ${clickText('.vocab-bar .btn.primary', '开始')}; for (let i = 0; i < 50 && !document.querySelector('.known-half.unknown'); i++) await new Promise((r) => setTimeout(r, 100)); document.querySelector('.known-half.unknown').click(); })()`,
     wait: 1500,
     check: ['.srs-today', '.srs-today b', '.tag-srs', '.result-banner'],
     expect: `!!document.querySelector('.srs-today') && !!document.querySelector('.tag-srs') && !!document.querySelector('.result-banner')`,
@@ -49,5 +49,14 @@ module.exports = [
     check: ['.history-sentence', '.hi-time', '.hi-break', '.hi-tag', '.pc-title', '.row-history'],
     expect: `document.querySelectorAll('.history-item').length === 3 && !!document.querySelector('.history-chart') && !!document.querySelector('.progress-curve') && document.querySelector('.row-history').textContent.includes('3')`,
     after: `[...document.querySelectorAll('.history-modal .btn')].find((b) => b.textContent.includes('关闭')).click()`,
+  },
+  // 2.4.1 学习统计：老录音回填成 3 次跟读事件；今日卡片、折线图、生词本状态条都要出来
+  {
+    name: 'stats',
+    go: `(async () => { ${clickText('.tab', '学习统计')}; for (let i = 0; i < 40 && !document.querySelector('.stat-card'); i++) await new Promise((r) => setTimeout(r, 100)); })()`,
+    wait: 800,
+    check: ['.stats-head h2', '.stat-label', '.stat-value', '.stat-sub', '.lc-tick', '.srs-legend', '.stats-foot', '.mode-btn.on'],
+    expect: `document.querySelectorAll('.stat-card').length === 4 && !!document.querySelector('.stats-wrap .line-chart') && !!document.querySelector('.srs-bar') && /跟读 3 次/.test(document.querySelector('.stats-foot').textContent)`,
+    after: `${clickText('.tab', '学习跟读')}`,
   },
 ];
