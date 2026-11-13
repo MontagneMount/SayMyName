@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { IconPlay, IconMic, IconNext } from './Icons.jsx';
+import { applyTheme } from '../lib/theme.js';
 
 const api = window.api;
 
@@ -11,7 +12,7 @@ export default function MiniView() {
     api
       .getSettings()
       .then((s) => {
-        document.documentElement.setAttribute('data-theme', s.theme || 'light');
+        applyTheme(s);
         setOpacity(s.miniOpacity || 0.95);
       })
       .catch(() => {});

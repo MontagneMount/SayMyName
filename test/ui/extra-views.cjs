@@ -924,4 +924,25 @@ module.exports = [
     expect: `/文件不存在/.test(window.__qErr) && document.querySelector('.queue-item.failed .queue-kind').textContent === '识别' && window.__qLimits.asr === 1 && window.__qLimits.net === 3`,
     after: `(async () => { await window.api.queueClear(); delete window.__qErr; delete window.__qLimits; })()`,
   },
+  // 2.6.2 护眼主题：设置里切到「护眼（暖色）」截图（自检会检查这套配色的对比度），结束后切回原来的主题
+  {
+    name: 'theme-sepia',
+    go: `(async () => {
+      window.__prevTheme = document.documentElement.getAttribute('data-theme');
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.theme-select'); i++) await new Promise((r) => setTimeout(r, 100));
+      ${setSelect('.theme-select', 'sepia')};
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('.theme-select').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.theme-select', '.accent-select', '.theme-system'],
+    expect: `document.documentElement.getAttribute('data-theme') === 'sepia' && getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f4ecd8'`,
+    after: `(async () => {
+      ${setSelect('.theme-select', "' + window.__prevTheme + '")};
+      await new Promise((r) => setTimeout(r, 300));
+      delete window.__prevTheme;
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
 ];

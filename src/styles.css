@@ -1732,3 +1732,59 @@ body.mini-body { overflow: hidden; background: var(--panel); }
 .queue-msg { color: var(--ink-2); font-size: 11px; }
 .queue-error { color: var(--red); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .queue-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* 2.6.2 护眼（暖色低对比）和高对比主题：都基于白天模式的样式，只换变量 */
+html[data-theme="sepia"] {
+  --bg: #f4ecd8;
+  --panel: #fbf6ea;
+  --panel-2: #f7f0df;
+  --ink: #3b2f22;
+  --ink-2: #5e4f3d;
+  --ink-3: #66553f;
+  --line: #e4d8bd;
+  --line-2: #d6c7a6;
+  --accent: #8a5a14;
+  --accent-hi: #a16a1a;
+  --accent-soft: #f1e3c4;
+  --amber: #9a4b05;
+  --amber-soft: #f6e6c8;
+  --red: #a3311f;
+  --red-soft: #f7dfd5;
+  --green: #3f6b1f;
+  --green-soft: #e5edd2;
+  --on-accent: #ffffff;
+  --danger: #a3311f;
+  --danger-hi: #8c2a1a;
+  --focus-ring: 0 0 0 3px rgba(138, 90, 20, 0.35);
+}
+html[data-theme="contrast"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f3f3f3;
+  --ink: #000000;
+  --ink-2: #1f1f1f;
+  --ink-3: #333333;
+  --line: #767676;
+  --line-2: #555555;
+  --accent: #0040c0;
+  --accent-hi: #0033a0;
+  --accent-soft: #e6eeff;
+  --amber: #7a4100;
+  --amber-soft: #fff1dc;
+  --red: #a00000;
+  --red-soft: #ffe5e5;
+  --green: #006400;
+  --green-soft: #e3f5e3;
+  --on-accent: #ffffff;
+  --danger: #a00000;
+  --danger-hi: #800000;
+  --focus-ring: 0 0 0 3px rgba(0, 64, 192, 0.6);
+}
+html[data-theme="sepia"] body,
+html[data-theme="contrast"] body { background: var(--bg); color: var(--ink); }
+
+/* 2.6.2 主题色（白天 / 夜晚模式下可选；护眼和高对比自带配色） */
+html[data-theme="light"][data-accent="blue"] { --accent: #1d4ed8; --accent-hi: #2563eb; --accent-soft: #e8effd; --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.35); }
+html[data-theme="light"][data-accent="purple"] { --accent: #6d28d9; --accent-hi: #7c3aed; --accent-soft: #f1eafd; --focus-ring: 0 0 0 3px rgba(124, 58, 237, 0.35); }
+html[data-theme="dark"][data-accent="blue"] { --accent: #60a5fa; --accent-hi: #93c5fd; --accent-soft: #13243d; --on-accent: #04142b; --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.4); }
+html[data-theme="dark"][data-accent="purple"] { --accent: #c4b5fd; --accent-hi: #ddd6fe; --accent-soft: #261a40; --on-accent: #1a0b3a; --focus-ring: 0 0 0 3px rgba(196, 181, 253, 0.4); }

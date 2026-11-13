@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import BRAND from '../brand.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import { THEMES, ACCENTS } from '../lib/theme.js';
 import * as player from '../lib/player.js';
 import AiModelsCard from './settings/AiModelsCard.jsx';
 
@@ -181,6 +182,24 @@ export default function SettingsView() {
               value={settings.spellWrongLimit}
               onChange={(e) => save({ spellWrongLimit: Math.max(1, Math.min(9, parseInt(e.target.value, 10) || 1)) })}
             />
+          </Field>
+
+          <Field label="外观" help="护眼是暖色低对比，适合长时间看；高对比是纯黑白、边框更清楚。主题色只在白天 / 夜晚模式下生效。跟随系统时按 Windows 的深浅色自动切换白天 / 夜晚。">
+            <div className="goal-inputs">
+              <select className="mini-select theme-select" value={settings.theme || 'light'} onChange={(e) => useStore.getState().setTheme(e.target.value)}>
+                {THEMES.map((t) => (
+                  <option key={t.key} value={t.key}>{t.label}</option>
+                ))}
+              </select>
+              <select className="mini-select accent-select" value={settings.accent || 'teal'} onChange={(e) => useStore.getState().setAppearance({ accent: e.target.value })}>
+                {ACCENTS.map((t) => (
+                  <option key={t.key} value={t.key}>{t.label}</option>
+                ))}
+              </select>
+              <label className="goal-input">
+                <input type="checkbox" className="theme-system" checked={!!settings.themeFollowSystem} onChange={(e) => useStore.getState().setAppearance({ themeFollowSystem: e.target.checked })} /> 跟随系统
+              </label>
+            </div>
           </Field>
 
           <GlobalHotkeys settings={settings} save={save} notify={notify} />
