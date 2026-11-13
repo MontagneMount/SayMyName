@@ -71,6 +71,12 @@ contextBridge.exposeInMainWorld('api', {
   asrModels: () => invoke('asr:models'),
   vocabMark: (payload) => invoke('vocab:mark', payload),
 
+  wordlists: () => invoke('wordlist:list'),
+  wordlistWords: (payload) => invoke('wordlist:words', payload),
+  wordlistProgress: (tag) => invoke('wordlist:progress', { tag }),
+  wordlistFresh: (tag, limit) => invoke('wordlist:fresh', { tag, limit }),
+  dictStatus: () => invoke('dict:status'),
+
   getSpellingStats: () => invoke('spelling:get'),
   setSpellingStats: (s) => invoke('spelling:set', s),
 

@@ -1149,3 +1149,15 @@ html[data-theme="dark"] .play-big.stop { background: #3a5a5f; }
 html[data-theme="dark"] .diag-row.ok .diag-mark { color: var(--green); }
 html[data-theme="dark"] .diag-row.bad .diag-mark { color: var(--red); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4a5a5e; background-clip: content-box; }
+
+/* ---------------- 1.2.1 考试词表 ---------------- */
+.wordlist-select { max-width: 190px; }
+.wordlist-progress {
+  display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; color: var(--ink-2);
+}
+.wordlist-progress .wl-name { font-weight: 650; color: var(--ink); }
+.wl-bar { flex: 1; display: flex; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 80px; }
+.wl-bar i { display: block; height: 100%; }
+.wl-mastered { background: var(--green); }
+.wl-learning { background: var(--amber); opacity: .75; }
