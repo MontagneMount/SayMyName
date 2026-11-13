@@ -87,8 +87,24 @@ test('进步曲线：按本地日期，每天每句取最好分再求平均', (t
   h.add('d1', 's2', fakeRec(dir, 's2', 5, 10, 'not-a-date'));
   const p = h.progress('d1');
   assert.equal(p.length, 2);
-  assert.deepEqual(p[0], { day: p[0].day, avg: 80, sentences: 2, attempts: 3 });
+  assert.deepEqual(p[0], { day: p[0].day, avg: 80, sentences: 2, attempts: 3, wpm: p[0].wpm });
   assert.equal(p[1].avg, 95);
+});
+
+test('语速趋势：每天取停顿分析的语速平均，老记录退回整体语速，没有就是 null', (t) => {
+  const rec = path.join(tmpDir(t), 'recordings');
+  const h = createHistory(rec);
+  const dir = path.join(rec, 'd1');
+  const withPace = (r, pace, stats) => ({
+    ...r,
+    result: { score: r.score, ...(pace ? { pace: { wpm: pace } } : {}), ...(stats ? { stats: { wpm: stats } } : {}) },
+  });
+  h.add('d1', 's1', withPace(fakeRec(dir, 's1', 1, 60, '2026-11-10T02:00:00Z'), 120, 100));
+  h.add('d1', 's2', withPace(fakeRec(dir, 's2', 2, 70, '2026-11-10T03:00:00Z'), null, 140));
+  h.add('d1', 's1', withPace(fakeRec(dir, 's1', 3, 80, '2026-11-12T03:00:00Z'), 9999, null));
+  const p = h.progress('d1');
+  assert.equal(p[0].wpm, 130);
+  assert.equal(p[1].wpm, null);
 });
 
 test('拆句 / 合句 / 删句：清掉对应句子的历史和文件，句子上不留 recordings', (t) => {

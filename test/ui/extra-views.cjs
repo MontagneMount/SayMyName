@@ -136,8 +136,8 @@ module.exports = [
     name: 'study-history',
     go: `(async () => { document.querySelectorAll('.tab')[0].click(); await new Promise((r) => setTimeout(r, 500)); document.querySelector('.row-history').click(); })()`,
     wait: 900,
-    check: ['.history-sentence', '.hi-time', '.hi-break', '.hi-tag', '.pc-title', '.row-history'],
-    expect: `document.querySelectorAll('.history-item').length === 3 && !!document.querySelector('.history-chart') && !!document.querySelector('.progress-curve') && document.querySelector('.row-history').textContent.includes('3')`,
+    check: ['.history-sentence', '.hi-time', '.hi-break', '.hi-tag', '.pc-title', '.pace-curve', '.row-history'],
+    expect: `document.querySelectorAll('.history-item').length === 3 && !!document.querySelector('.history-chart') && !!document.querySelector('.progress-curve') && document.querySelector('.pace-avg')?.textContent === '110' && document.querySelector('.row-history').textContent.includes('3')`,
     after: `[...document.querySelectorAll('.history-modal .btn')].find((b) => b.textContent.includes('关闭')).click()`,
   },
   // 2.1.4 A/B 对比：有录音的句子点「A/B」出现对比条，可以切换交替 / 循环交替 / 叠加

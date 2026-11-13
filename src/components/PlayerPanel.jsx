@@ -44,6 +44,11 @@ export default function PlayerPanel() {
 
   const [mode, setMode] = useState('idle'); // idle | playing | recording | scoring
   const [curve, setCurve] = useState([]); // 2.1.5 素材进步曲线（按天的平均最好分）
+  // 2.1.3 素材平均语速和趋势（按次数加权）
+  const paceDays = curve.filter((c) => c.wpm);
+  const paceN = paceDays.reduce((a, c) => a + c.attempts, 0);
+  const paceAvg = paceN ? Math.round(paceDays.reduce((a, c) => a + c.wpm * c.attempts, 0) / paceN) : 0;
+  const refWpm = doc && doc.segments && doc.segments.length ? Math.round(useStore.getState().settings.wpm || 150) : 0;
   const [level, setLevel] = useState(0);
   const [secs, setSecs] = useState(0);
   const [result, setResult] = useState(null);
@@ -446,6 +451,16 @@ export default function PlayerPanel() {
             <div className="progress-curve" title="按天统计：当天每句的最好分再求平均">
               <div className="pc-title">进步曲线</div>
               <LineChart height={86} data={curve.map((c) => ({ label: c.day.slice(5), value: c.avg }))} unit=" 分" ariaLabel="这篇素材的进步曲线" />
+            </div>
+          ) : null}
+          {paceDays.length ? (
+            <div className="progress-curve pace-curve" title="按天统计：当天每次跟读的语速（每分钟词数）求平均">
+              <div className="pc-title">
+                语速趋势 · 平均 <b className="pace-avg">{paceAvg}</b> 词/分{refWpm ? `（参考约 ${refWpm}）` : ''}
+              </div>
+              {paceDays.length > 1 ? (
+                <LineChart height={70} data={paceDays.map((c) => ({ label: c.day.slice(5), value: c.wpm }))} unit=" 词/分" ariaLabel="这篇素材的语速趋势" />
+              ) : null}
             </div>
           ) : null}
         </div>
