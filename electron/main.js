@@ -13,6 +13,7 @@ const { mergeBackup } = require('./lib/backupMerge');
 const storage = require('./lib/storage');
 const globalKeys = require('./lib/globalKeys');
 const { createQueue } = require('./lib/queue');
+const queueStore = require('./lib/queueStore');
 const MEDIA_EXT = /\.(mp3|wav|m4a|aac|flac|ogg|mp4|mov|mkv|webm|avi)$/i;
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
@@ -244,9 +245,13 @@ function createWindow() {
 }
 
 // ---------------------------------------------------------------- 2.5.4 处理队列
+let saveQueue = () => {}; // 2.5.4 在 registerIpc 里接上 queue.json 持久化
 const queue = createQueue({
   limits: { asr: 1, net: 3, cpu: 2, translate: 2, tts: 2 },
-  onChange: (jobs) => send('progress', { scope: 'queue', type: 'queue', jobs }),
+  onChange: (jobs) => {
+    send('progress', { scope: 'queue', type: 'queue', jobs });
+    saveQueue();
+  },
 });
 
 // ---------------------------------------------------------------- 2.6.1 迷你窗 + 全局快捷键
@@ -891,13 +896,15 @@ function registerIpc() {
   });
 
   // 2.5.4：导入走统一队列（音视频要识别，归 asr 类，默认一次 1 个；其它归 cpu 类）
-  ipcMain.handle('import:file', async (e, filePath, opts = {}) => {
+  const enqueueFile = (filePath, opts = {}, ro = {}) => {
     const range = parseRange(opts && opts.range); // 2.5.3 只导入一段（音视频）；格式不对直接报错，不进队列
     const job = queue.add({
+      paused: !!ro.paused,
       kind: MEDIA_EXT.test(filePath) ? 'asr' : 'cpu',
       title: path.basename(filePath),
-      meta: { type: 'file' },
+      meta: { type: 'file', restore: { type: 'file', args: { filePath, opts } }, restored: !!ro.restored },
       run: async (ctx) => {
+        await ctx.checkpoint();
         const doc = await importFile(filePath, {
           settings: settingsWithCache(),
           dirs,
@@ -907,14 +914,15 @@ function registerIpc() {
             ctx.progress(p.percent, p.message);
           },
         });
-        if (ctx.canceled) throw new Error('已取消');
+        await ctx.checkpoint();
         store.upsertDoc(doc);
         activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
         return doc;
       },
     });
-    return job.promise;
-  });
+    return job;
+  };
+  ipcMain.handle('import:file', async (e, filePath, opts) => enqueueFile(filePath, opts).promise);
 
   // ---------------------------------------------------------------- 素材包 1.1.6
   ipcMain.handle('pack:ext', () => PACK_EXT.slice(1));
@@ -956,12 +964,13 @@ function registerIpc() {
     return doc;
   });
 
-  ipcMain.handle('import:url', async (e, urlStr, taskId, opts = {}) => {
+  const enqueueUrl = (urlStr, taskId, opts = {}, ro = {}) => {
     const range = parseRange(opts && opts.range); // 2.5.3 只下载一段
     const job = queue.add({
+      paused: !!ro.paused,
       kind: 'net',
       title: urlStr,
-      meta: { type: 'url' },
+      meta: { type: 'url' , restore: { type: 'url', args: { urlStr, taskId: null, opts } }, restored: !!ro.restored },
       run: async (ctx) => {
         const doc = await importUrl(urlStr, {
           settings: { ...settingsWithCache(), ytdlpBin: bundledYtdlp() },
@@ -978,8 +987,9 @@ function registerIpc() {
         return doc;
       },
     });
-    return job.promise;
-  });
+    return job;
+  };
+  ipcMain.handle('import:url', async (e, urlStr, taskId, opts) => enqueueUrl(urlStr, taskId, opts).promise);
 
   // ---------------- 2.5.1 更多导入来源：网页文章 / 播客 RSS / epub ----------------
   const fetchText = async (url, limit = 8 * 1024 * 1024) => {
@@ -996,12 +1006,14 @@ function registerIpc() {
     activity.log('doc.import', { docId: doc.id, sourceType: extra.sourceType || doc.sourceType });
     return doc;
   };
-  ipcMain.handle('import:web', async (e, url) => {
+  const enqueueWeb = (url, ro = {}) => {
     const job = queue.add({
+      paused: !!ro.paused,
       kind: 'net',
       title: url,
-      meta: { type: 'web' },
+      meta: { type: 'web' , restore: { type: 'web', args: { url } }, restored: !!ro.restored },
       run: async (ctx) => {
+        await ctx.checkpoint();
         ctx.progress(20, '下载网页');
         const a = sources.extractArticle(await fetchText(url), url);
         if (a.words < 40) throw new Error('没有找到正文（可能需要登录、是付费内容，或者页面靠脚本加载）');
@@ -1009,19 +1021,21 @@ function registerIpc() {
         return importTextDoc(a.text, a.title, { sourceType: 'web', url });
       },
     });
-    return job.promise;
-  });
+    return job;
+  };
+  ipcMain.handle('import:web', async (e, url) => enqueueWeb(url).promise);
   ipcMain.handle('import:rssList', async (e, url) => {
     const r = sources.parseRss(await fetchText(url));
     if (!r.items.length) throw new Error('这个地址里没有找到带音频的剧集');
     return { ...r, items: r.items.slice(0, 60) };
   });
-  ipcMain.handle('import:rssEpisode', async (e, { audio, title } = {}) => {
+  const enqueueRss = ({ audio, title } = {}, ro = {}) => {
     if (!/^https?:\/\//i.test(String(audio || ''))) throw new Error('剧集地址不对');
     const job = queue.add({
+      paused: !!ro.paused,
       kind: 'asr',
       title: title || audio,
-      meta: { type: 'rss' },
+      meta: { type: 'rss' , restore: { type: 'rss', args: { audio, title } }, restored: !!ro.restored },
       run: async (ctx) => {
         ctx.progress(5, '下载音频');
         const r = await net.fetch(audio);
@@ -1031,6 +1045,10 @@ function registerIpc() {
         const safe = String(title || 'episode').replace(/[^A-Za-z0-9 _-]+/g, '').trim().slice(0, 60) || 'episode';
         const tmp = path.join(dirs.tmp, `${safe}${ext}`);
         fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+        await ctx.checkpoint().catch((err) => {
+          try { fs.unlinkSync(tmp); } catch (_) {}
+          throw err;
+        });
         try {
           const doc = await importFile(tmp, {
             settings: settingsWithCache(),
@@ -1047,8 +1065,9 @@ function registerIpc() {
         }
       },
     });
-    return job.promise;
-  });
+    return job;
+  };
+  ipcMain.handle('import:rssEpisode', async (e, req) => enqueueRss(req).promise);
   ipcMain.handle('import:pickEpub', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'epub 电子书', extensions: ['epub'] }] });
     return r.canceled ? null : r.filePaths[0];
@@ -1065,18 +1084,21 @@ function registerIpc() {
 
   // ---------------- 翻译 ----------------
   // 2.5.4 翻译和配音也进统一队列（各自默认并发 2），可以在队列面板里看进度、取消、重试
-  ipcMain.handle('translate:doc', async (e, req) => {
+  const enqueueTranslate = (req, ro = {}) => {
     const doc0 = store.getDoc(req && req.id);
     if (!doc0) throw new Error('素材不存在');
     const job = queue.add({
+      paused: !!ro.paused,
       kind: 'translate',
       title: `翻译 · ${doc0.title}`,
-      meta: { type: 'translate', docId: doc0.id },
+      meta: { type: 'translate', docId: doc0.id , restore: { type: 'translate', args: req }, restored: !!ro.restored },
       run: (ctx) => translateDocJob(req, ctx),
     });
-    return job.promise;
-  });
+    return job;
+  };
+  ipcMain.handle('translate:doc', async (e, req) => enqueueTranslate(req).promise);
   async function translateDocJob({ id, scope = 'all', silent = false }, ctx) {
+    await ctx.checkpoint();
     const doc = store.getDoc(id);
     if (!doc) throw new Error('素材不存在');
     const s = store.getSettings();
@@ -1124,17 +1146,19 @@ function registerIpc() {
     return r;
   });
 
-  ipcMain.handle('tts:doc', async (e, req) => {
+  const enqueueTts = (req, ro = {}) => {
     const doc0 = store.getDoc(req && req.id);
     if (!doc0) throw new Error('素材不存在');
     const job = queue.add({
+      paused: !!ro.paused,
       kind: 'tts',
       title: `配音 · ${doc0.title}`,
-      meta: { type: 'tts', docId: doc0.id },
+      meta: { type: 'tts', docId: doc0.id , restore: { type: 'tts', args: req }, restored: !!ro.restored },
       run: (ctx) => ttsDocJob(req, ctx),
     });
-    return job.promise;
-  });
+    return job;
+  };
+  ipcMain.handle('tts:doc', async (e, req) => enqueueTts(req).promise);
   async function ttsDocJob({ id, onlyMissing = true, silent = false }, ctx) {
     const doc = store.getDoc(id);
     if (!doc) throw new Error('素材不存在');
@@ -1143,6 +1167,7 @@ function registerIpc() {
     const list = onlyMissing ? doc.segments.filter((x) => !x.ttsFile) : doc.segments;
     let done = 0;
     for (const seg of list) {
+      await ctx.checkpoint().catch(() => {}); // 2.5.4 暂停：在两句之间停下
       if (ctx.canceled) break; // 取消：已经配好的句子保留，剩下的不再合成
       try {
         const r = await tts.ensure(seg.text, {
@@ -1181,6 +1206,53 @@ function registerIpc() {
     if (!silent) progress('tts', { phase: 'done', percent: 100, message: '配音完成' });
     return doc;
   }
+
+  // 2.5.4 重启恢复：没做完的任务（排队 / 运行 / 暂停中）存到 queue.json，下次启动重新入队；做完后通知界面刷新
+  const queueFile = path.join(dirs.base, 'queue.json');
+  const RESTORE = {
+    file: (a, o) => enqueueFile(a.filePath, a.opts, o),
+    url: (a, o) => enqueueUrl(a.urlStr, null, a.opts, o),
+    web: (a, o) => enqueueWeb(a.url, o),
+    rss: (a, o) => enqueueRss(a, o),
+    translate: (a, o) => enqueueTranslate(a, o),
+    tts: (a, o) => enqueueTts(a, o),
+  };
+  let saveQueueTimer = null;
+  saveQueue = () => {
+    if (!restoredOnce) return; // 还没读回上次的任务前不写，免得把它覆盖掉
+    clearTimeout(saveQueueTimer);
+    saveQueueTimer = setTimeout(() => {
+      try {
+        queueStore.saveQueue(queueFile, queue.pending());
+      } catch (_) {}
+    }, 300);
+  };
+  let restoredOnce = false;
+  const restoreQueue = () => {
+    if (restoredOnce) return 0;
+    restoredOnce = true;
+    let n = 0;
+    for (const spec of queueStore.loadQueue(queueFile)) {
+      const make = RESTORE[spec.type];
+      if (!make) continue;
+      try {
+        const o = { restored: true, paused: !!spec.paused };
+        const job = make(spec.args || {}, o);
+        n++;
+        job.promise.then(
+          (res) => send('progress', { scope: 'queue', type: 'queue-restored', kind: spec.type, doc: (res && res.doc) || res }),
+          () => {},
+        );
+      } catch (_) {}
+    }
+    return n;
+  };
+  ipcMain.handle('queue:pause', (e, id) => queue.pause(id));
+  ipcMain.handle('queue:resume', (e, id) => queue.resume(id));
+  ipcMain.handle('queue:restore', (e, opts = {}) => {
+    if (opts && opts.force && process.env.SMOKE_SCRIPT) restoredOnce = false; // 界面自检专用：再恢复一次
+    return restoreQueue();
+  });
 
   // ---------------- 跟读评分 ----------------
   ipcMain.handle('score:run', async (e, { docId, segId, target, bytes, mime = 'audio/webm', referenceDuration = 0 }) => {

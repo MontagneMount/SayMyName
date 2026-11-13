@@ -107,3 +107,67 @@ test('2.5.4 翻译 / 配音种类：各自限并发 2，互不占用；取消正
   assert.equal(q.list().find((j) => j.id === tts.id).state, 'canceled');
   assert.equal(q.setLimit('tts', 3).tts, 3);
 });
+
+test('2.5.4 暂停 / 继续：排队中的暂停后不被取走；运行中的在 checkpoint 停下并让出名额，继续后接着跑', async () => {
+  const q = createQueue({ limits: { cpu: 1 } });
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const steps = [];
+  const a = q.add({
+    kind: 'cpu',
+    title: 'a',
+    meta: { restore: { type: 'x', args: { n: 1 } } },
+    run: async (ctx) => {
+      for (let i = 0; i < 3; i++) {
+        await ctx.checkpoint();
+        steps.push('a' + i);
+        await tick();
+      }
+      return 'A';
+    },
+  });
+  const b = q.add({ kind: 'cpu', title: 'b', run: async () => 'B' });
+  q.pause(b.id);
+  await tick();
+  assert.equal(q.list().find((j) => j.id === b.id).state, 'paused');
+  q.pause(a.id);
+  await tick();
+  await tick();
+  const sa = q.list().find((j) => j.id === a.id);
+  assert.equal(sa.state, 'paused');
+  const before = steps.length;
+  assert.ok(before >= 1 && before < 3);
+  await tick();
+  assert.equal(steps.length, before); // 停住了
+  // 重启恢复：暂停中的也要保存，并记下是暂停状态
+  assert.deepEqual(q.pending()[0], { type: 'x', args: { n: 1 }, title: 'a', paused: true });
+  q.resume(b.id);
+  assert.equal(await b.promise, 'B'); // a 让出了名额，b 能跑
+  q.resume(a.id);
+  assert.equal(await a.promise, 'A');
+  assert.deepEqual(steps, ['a0', 'a1', 'a2']);
+  assert.deepEqual(q.pending(), []);
+});
+
+test('2.5.4 暂停中的任务取消：run 收到已取消；add 可以直接以暂停状态加入（重启恢复时用）', async () => {
+  const q = createQueue({ limits: { cpu: 1 } });
+  const a = q.add({
+    kind: 'cpu',
+    run: async (ctx) => {
+      await new Promise((r) => setTimeout(r, 5));
+      await ctx.checkpoint();
+      return 'never';
+    },
+  });
+  q.pause(a.id);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(q.list()[0].state, 'paused');
+  q.cancel(a.id);
+  await assert.rejects(a.promise, /已取消/);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(q.list()[0].state, 'canceled');
+  const p = q.add({ kind: 'cpu', paused: true, run: async () => 1 });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(q.list().find((j) => j.id === p.id).state, 'paused');
+  q.resume(p.id);
+  assert.equal(await p.promise, 1);
+});
