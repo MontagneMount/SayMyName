@@ -237,6 +237,14 @@ await okAsync('免费翻译通道', async () => {
   });
 }
 
+// ---------- 自动定级（1.1.1） ----------
+ok('自动定级：A2 短文比 C1 学术文本等级低', () => {
+  const { levelText } = require('../electron/lib/leveler.js');
+  const a = levelText('I get up at seven. I have bread and milk for breakfast. Then I walk to school with my sister.');
+  const c = levelText('The proliferation of ubiquitous surveillance technologies has precipitated unprecedented dilemmas regarding autonomy and the legitimacy of institutional authority.');
+  assert.ok(a.levelIndex < c.levelIndex, `${a.level} vs ${c.level}`);
+});
+
 // ---------- 汇总 ----------
 console.log('\n核心逻辑冒烟测试\n' + results.join('\n'));
 const fails = results.filter((r) => r.includes('FAIL')).length;
