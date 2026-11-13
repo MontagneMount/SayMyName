@@ -65,6 +65,9 @@ contextBridge.exposeInMainWorld('api', {
   aiCorrect: (req) => invoke('ai:correct', req),
   // 2.2.1 对话陪练（文字版）
   chatRoles: () => invoke('chat:roles'),
+  // F1 常驻识别
+  asrWarm: () => invoke('asr:warm'),
+  asrStatus: () => invoke('asr:status'),
   chatTurn: (req) => invoke('chat:turn', req),
 
   voices: () => invoke('tts:voices'),
