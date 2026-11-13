@@ -1,5 +1,6 @@
 import React from 'react';
 import useWidth from './useWidth.js';
+import { t as tr } from '../../i18n/index.js';
 
 /**
  * 轻量柱状图（纯 SVG，颜色走 CSS 变量）。
@@ -24,7 +25,7 @@ export default function BarChart({
   if (!data.some((d) => d.value))
     return (
       <div ref={boxRef} className={`chart-empty ${className}`}>
-        还没有数据
+        {tr('还没有数据')}
       </div>
     );
   return (
@@ -33,7 +34,7 @@ export default function BarChart({
         className={`bar-chart ${className}`}
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={ariaLabel}
+        aria-label={tr(ariaLabel)}
         width={W}
         height={H}
       >

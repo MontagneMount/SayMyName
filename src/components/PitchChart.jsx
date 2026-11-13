@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { refSource } from '../lib/playActions.js';
 import { comparePitch } from '../lib/pitchCompare.js';
+import { t as tr } from '../i18n/index.js';
 
 const SR = 16000; // 解码时直接重采样到 16 kHz，YIN 计算量小
 const MAX_REF_SECONDS = 20 * 60; // 原声文件太长就不整段解码
@@ -113,22 +114,24 @@ export default function PitchChart({ index, mineUrl }) {
           if (next && !state.result && !state.loading) run();
         }}
       >
-        {open ? '▾' : '▸'} 音高对比（语调）
+        {open ? '▾' : '▸'} {tr('音高对比（语调）')}
       </button>
       {open && (
         <div className="pitch-body">
-          {state.loading && <div className="pitch-note">正在分析音高…</div>}
-          {state.error && <div className="pitch-error">没画出来：{state.error}</div>}
+          {state.loading && <div className="pitch-note">{tr('正在分析音高…')}</div>}
+          {state.error && <div className="pitch-error">{tr('没画出来：{a}', { a: tr(state.error) })}</div>}
           {state.result && (
             <>
               <div className="pitch-legend">
-                <span className="pitch-key ref">原声</span>
-                <span className="pitch-key mine">我的</span>
-                {state.result.worst ? <span className="pitch-key worst">差异最大</span> : null}
+                <span className="pitch-key ref">{tr('原声')}</span>
+                <span className="pitch-key mine">{tr('我的')}</span>
+                {state.result.worst ? <span className="pitch-key worst">{tr('差异最大')}</span> : null}
               </div>
               <canvas ref={canvasRef} className="pitch-canvas" />
               <div className="pitch-msg">{state.result.message}</div>
-              <div className="pitch-note">按半音画、各自减去自己的平均音高（男女声可以直接比）；时间轴按能量对齐。</div>
+              <div className="pitch-note">
+                {tr('按半音画、各自减去自己的平均音高（男女声可以直接比）；时间轴按能量对齐。')}
+              </div>
             </>
           )}
         </div>

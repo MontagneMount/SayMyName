@@ -146,7 +146,7 @@ export default function Sidebar() {
       <div className="lib-list">
         {shownTasks.map((tk) => (
           <div key={tk.id} className="lib-item importing" title={t('正在后台导入，可以先去做别的')}>
-            <div className="lib-icon">{tk.kind === 'text' ? 'TXT' : tk.kind === 'file' ? 'FILE' : (tk.url && /bilibili|b23/i.test(tk.url) ? 'B站' : 'URL')}</div>
+            <div className="lib-icon">{tk.kind === 'text' ? 'TXT' : tk.kind === 'file' ? 'FILE' : (tk.url && /bilibili|b23/i.test(tk.url) ? t('B站') : 'URL')}</div>
             <div className="lib-main">
               <div className="lib-title">{tk.title}</div>
               <div className="lib-meta">{tk.phase || '导入中…'} · {Math.round(tk.percent || 0)}%</div>

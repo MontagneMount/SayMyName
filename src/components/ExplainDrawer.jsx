@@ -69,9 +69,9 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      notify('讲解已复制', 'success');
+      notify(tr('讲解已复制'), 'success');
     } catch (_) {
-      notify('复制失败', 'error');
+      notify(tr('复制失败'), 'error');
     }
   }
 
@@ -93,7 +93,9 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
               <div className="explain-empty-title">{tr('还没有可用的 AI 模型')}</div>
               <div className="explain-empty-hint">
                 {error ||
-                  '到「设置 → AI 模型」添加一个服务（推荐免费的本机 Ollama，或者 DeepSeek 等），并在「讲解和纠错」里选中它。'}
+                  tr(
+                    '到「设置 → AI 模型」添加一个服务（推荐免费的本机 Ollama，或者 DeepSeek 等），并在「讲解和纠错」里选中它。',
+                  )}
               </div>
               <button
                 className="btn primary"
@@ -123,7 +125,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
             {state === 'done' && (info.cached ? tr('来自缓存') : tr('刚刚生成'))}
             {state === 'done' && info.provider ? ` · ${info.provider}` : ''}
             {state === 'done' && info.model ? ` · ${info.model}` : ''}
-            {state === 'done' && ' · AI 生成，仅供参考'}
+            {state === 'done' && tr(' · AI 生成，仅供参考')}
           </span>
           <span className="explain-actions">
             {busy && (
@@ -133,7 +135,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
                   window.api.aiCancel(reqRef.current);
                   reqRef.current = null;
                   setState(text ? 'done' : 'error');
-                  if (!text) setError('已取消');
+                  if (!text) setError(tr('已取消'));
                 }}
               >
                 {tr('停止')}

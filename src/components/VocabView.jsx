@@ -182,7 +182,7 @@ export default function VocabView() {
       const r = await api.ttsOne({ text: word, voice: storeVoice(), rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('配音失败：' + (e.message || ''), 'error');
+      notify(tr('配音失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -192,7 +192,7 @@ export default function VocabView() {
       const r = await api.ttsOne({ text, voice: storeVoice(), rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('例句配音失败：' + (e.message || ''), 'error');
+      notify(tr('例句配音失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -278,7 +278,7 @@ export default function VocabView() {
       const fresh = room > 0 ? await api.wordlistFresh(source, room).catch(() => []) : [];
       list = [...reviews, ...fresh.map((word) => ({ word, source: 'wordlist:' + source }))];
       if (!list.length) {
-        notify(due.newLeft === 0 ? '今天的新词配额用完了，到期的词也复习完了。可以在设置里调高每天新词数' : '这个词表今天没有要背的词了', 'info');
+        notify(due.newLeft === 0 ? tr('今天的新词配额用完了，到期的词也复习完了。可以在设置里调高每天新词数') : tr('这个词表今天没有要背的词了'), 'info');
         return;
       }
     } else if (order === 'due') {
@@ -286,11 +286,11 @@ export default function VocabView() {
       const due = await api.srsDue({ limit: size }).catch(() => null);
       list = (due && due.words) || [];
       if (!list.length) {
-        notify(bankList.length ? '今天到期的词都复习完了，新词配额也用完了。想多背可以把「背的顺序」换成随机' : '生词库还是空的，可以先去听写，或从文件导入生词', 'info');
+        notify(bankList.length ? tr('今天到期的词都复习完了，新词配额也用完了。想多背可以把「背的顺序」换成随机') : tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info');
         return;
       }
     } else {
-      if (!bankList.length) { notify('生词库还是空的，可以先去听写，或从文件导入生词', 'info'); return; }
+      if (!bankList.length) { notify(tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info'); return; }
       list = sortWords(bankList.map((x) => ({ ...x })), order);
     }
     setSession(list.slice(0, size));
@@ -369,13 +369,13 @@ export default function VocabView() {
     if (!cur || !result || !result.ok || result.easy) return;
     await api.srsRegrade({ word: cur.word, rating: 'easy' }).catch(() => {});
     setResult((r) => ({ ...r, easy: true }));
-    notify('已标为简单，会隔更久再出现', 'info');
+    notify(tr('已标为简单，会隔更久再出现'), 'info');
   }
 
   async function deleteCurrent() {
     await api.vocabRemove(cur.word).catch(() => {});
     await reload();
-    notify('已从生词库移除，这个单词以后不会再出现', 'info');
+    notify(tr('已从生词库移除，这个单词以后不会再出现'), 'info');
     nextWord();
   }
 
@@ -506,7 +506,7 @@ export default function VocabView() {
       setTimeout(() => setImportTask({ running: false, percent: 0 }), 1500);
     } catch (e) {
       setImportTask({ running: false, percent: 0 });
-      notify('导入失败：' + (e.message || ''), 'error');
+      notify(tr('导入失败：') + (e.message || ''), 'error');
     } finally { setBusy(false); }
   }
 
@@ -571,12 +571,12 @@ export default function VocabView() {
       const r = await api.chooseDir({ defaultPath: exportPath });
       if (r && r.ok) setExportPath(r.path);
     } catch (e) {
-      setExportError('选择目录失败：' + (e.message || ''));
+      setExportError(tr('选择目录失败：') + (e.message || ''));
     }
   }
 
   async function startExport() {
-    if (!exportPath.trim()) { setExportError('请填写或选择导出目录'); return; }
+    if (!exportPath.trim()) { setExportError(tr('请填写或选择导出目录')); return; }
     if (exportTask.running) return;
     setExportError('');
     setExportOpen(false);
@@ -603,16 +603,16 @@ export default function VocabView() {
       } else if (r && r.canceled) {
         setExportTask({ running: false, percent: 0 });
         setExportOpen(true);
-        setExportError('已取消导出');
+        setExportError(tr('已取消导出'));
       } else {
         setExportTask({ running: false, percent: 0 });
         setExportOpen(true);
-        setExportError('导出没有完成，请重试');
+        setExportError(tr('导出没有完成，请重试'));
       }
     } catch (e) {
       setExportTask({ running: false, percent: 0 });
       setExportOpen(true);
-      setExportError('导出失败：' + (e.message || '未知错误'));
+      setExportError(tr('导出失败：') + (e.message || tr('未知错误')));
     }
   }
 
@@ -766,7 +766,7 @@ export default function VocabView() {
               <div className="empty-hint">
                 {bankList.length
                   ? tr('生词库里有 {a} 个词。选好「背的顺序」和「背几个」，点上面的「开始背」就行。', { a: bankList.length })
-                  : '可以从文件导入生词（txt / pdf / word / csv），或者在「听写拼写」里拼错几个词，它们会自动进来。'}
+                  : tr('可以从文件导入生词（txt / pdf / word / csv），或者在「听写拼写」里拼错几个词，它们会自动进来。')}
               </div>
               <div style={{ marginTop: 16 }} className="inline empty-actions">
                 {bankList.length ? (
@@ -802,7 +802,7 @@ export default function VocabView() {
                   {phase === 'ask' ? (
                     <div className="vocab-peek">
                       <span className={`vocab-peek-text ${askShowDef ? '' : 'masked'}`}>
-                        {(askDetail && ((askDetail.defs && askDetail.defs[0]) || askDetail.zh)) || '查词中…'}
+                        {(askDetail && ((askDetail.defs && askDetail.defs[0]) || askDetail.zh)) || tr('查词中…')}
                       </span>
                       <button
                         className="icon-btn peek-eye"
@@ -867,7 +867,7 @@ export default function VocabView() {
                     {result && result.quiz
                       ? (result.ok ? tr('选对了，记住它') : tr('选错了，看看正确答案'))
                       : result && result.ok
-                      ? '拼写正确，记住它'
+                      ? tr('拼写正确，记住它')
                       : (result && result.reason === 'unknown' ? tr('不认识没关系，看看怎么记') : tr('这个词还没拼对，看看怎么记'))}
                   </div>
 
@@ -965,7 +965,7 @@ export default function VocabView() {
               <button className={`seg-tab ${mask === 'none' ? 'active' : ''}`} onClick={() => setMask('none')}>{tr('不遮挡')}</button>
             </div>
             <button className="btn sm" onClick={removeSelected} disabled={!selected.length}>
-              <IconTrash size={12} /> 删除 {selected.length ? `(${selected.length})` : ''}
+              <IconTrash size={12} /> {tr('删除')} {selected.length ? `(${selected.length})` : ''}
             </button>
           </div>
 
@@ -974,7 +974,7 @@ export default function VocabView() {
               <span className="bank-check">
                 <input type="checkbox" checked={pageWords().length > 0 && pageWords().every((w) => selected.includes(w))} onChange={toggleAllOnPage} />
               </span>
-              {['单词', '音标', '词性 / 中文意思', '熟悉度', '加入时间'].map((label, idx) => (
+              {[tr('单词'), tr('音标'), tr('词性 / 中文意思'), tr('熟悉度'), tr('加入时间')].map((label, idx) => (
                 <span className="bank-th" key={label}>
                   {label}
                   {idx < 4 && (
@@ -1087,7 +1087,7 @@ export default function VocabView() {
                 )}
               </div>
             </div>
-            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? '生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）' : tr('生词本-日期.{a}', { a: exportFormat === 'txt' ? 'txt' : 'csv' })}。音标和中文缺失时会在导出前自动补齐。</div>
+            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? tr('生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）') : tr('生词本-日期.{a}', { a: exportFormat === 'txt' ? 'txt' : 'csv' })}。音标和中文缺失时会在导出前自动补齐。</div>
             {exportError ? <div className="export-error">{exportError}</div> : null}
             <div className="modal-foot">
               <button className="btn" onClick={startExport} title={tr('关闭弹窗，导出放到后台继续，不影响其他操作')}>{tr('后台导出')}</button>

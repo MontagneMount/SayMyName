@@ -125,7 +125,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
 
   function start(r) {
     if (r.id === 'custom' && !scene.trim()) {
-      notify('先描述一下场景', 'error');
+      notify(tr('先描述一下场景'), 'error');
       return;
     }
     setRole(r);
@@ -167,7 +167,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     }
     const ok = await warmupMic();
     if (!ok) {
-      notify('打不开麦克风：请在系统设置里允许本程序使用麦克风', 'error');
+      notify(tr('打不开麦克风：请在系统设置里允许本程序使用麦克风'), 'error');
       return;
     }
     setVoice(true);
@@ -199,7 +199,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     } catch (e) {
       recRef.current = null;
       setPhase('idle');
-      notify('录音失败：' + ((e && e.message) || e), 'error');
+      notify(tr('录音失败：') + ((e && e.message) || e), 'error');
     }
   }
 
@@ -212,7 +212,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     releaseAt.current = performance.now();
     if (!out || out.duration < 0.5) {
       setPhase('idle');
-      notify('按住说话的时间太短了', 'error');
+      notify(tr('按住说话的时间太短了'), 'error');
       return;
     }
     setPhase('recognizing');
@@ -225,7 +225,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       setLatency({ asr: r.ms / 1000 });
       if (!r.text) {
         setPhase('idle');
-        notify('没听清，再说一次试试', 'error');
+        notify(tr('没听清，再说一次试试'), 'error');
         return;
       }
       const next = [...history, { role: 'user', content: r.text, voice: true }];
@@ -234,7 +234,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       ask(next);
     } catch (e) {
       setPhase('idle');
-      setError('识别失败：' + parseAiError(e).message);
+      setError(tr('识别失败：') + parseAiError(e).message);
     }
   }
 
@@ -287,7 +287,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     try {
       await importText(text, title);
     } catch (e) {
-      notify('保存失败：' + parseAiError(e).message, 'error');
+      notify(tr('保存失败：') + parseAiError(e).message, 'error');
     }
   }
 
@@ -301,7 +301,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       });
       setReport(r);
     } catch (e) {
-      notify('纠错失败：' + parseAiError(e).message, 'error');
+      notify(tr('纠错失败：') + parseAiError(e).message, 'error');
     } finally {
       setReporting(false);
     }
@@ -310,9 +310,9 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   async function addPhrase(phrase, sentence) {
     try {
       await window.api.vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
-      notify('已加入生词本', 'success');
+      notify(tr('已加入生词本'), 'success');
     } catch (_) {
-      notify('加入生词本失败', 'error');
+      notify(tr('加入生词本失败'), 'error');
     }
   }
 
@@ -360,7 +360,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
             <button
               className="btn primary"
               disabled={!scene.trim()}
-              onClick={() => start({ id: 'custom', nameZh: '自定义场景', name: 'Custom', level, opening: '' })}
+              onClick={() => start({ id: 'custom', nameZh: tr('自定义场景'), name: 'Custom', level, opening: '' })}
             >
               {tr('开始')}
             </button>
@@ -443,7 +443,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
             <div className="chat-voice-phase">{PHASE_TEXT[phase]}</div>
             {latency && (
               <div className="chat-latency">
-                识别 {latency.asr != null ? latency.asr.toFixed(1) : '—'} 秒
+                {tr('识别 {a} 秒', { a: latency.asr != null ? latency.asr.toFixed(1) : '—' })}
                 {latency.first != null && tr(' · 松开到 AI 开口 {a} 秒', { a: latency.first.toFixed(1) })}
               </div>
             )}

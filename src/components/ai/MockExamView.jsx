@@ -74,7 +74,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
       const out = r ? await r.stop() : null;
       if (!out || out.duration < 0.5) {
         setRec('idle');
-        notify('录音太短了', 'error');
+        notify(tr('录音太短了'), 'error');
         return;
       }
       setRec('recognizing');
@@ -85,9 +85,9 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
           mime: out.mime,
         });
         if (res.text) dispatch({ type: 'answer', text: res.text, append: true });
-        else notify('没听清，可以再录一次或直接打字', 'error');
+        else notify(tr('没听清，可以再录一次或直接打字'), 'error');
       } catch (e) {
-        notify('识别失败：' + parseAiError(e).message, 'error');
+        notify(tr('识别失败：') + parseAiError(e).message, 'error');
       }
       setRec('idle');
       return;
@@ -100,7 +100,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
       setRec('recording');
     } catch (e) {
       recRef.current = null;
-      notify('无法使用麦克风：' + ((e && e.message) || e), 'error');
+      notify(tr('无法使用麦克风：') + ((e && e.message) || e), 'error');
     }
   }
 
@@ -114,7 +114,9 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
         <div className="corr-title">{tr('雅思口语模考')}</div>
         <p className="exam-desc">
           {tr(
-            '按真实考试的三部分进行：Part 1 日常问答 4 题 → Part 2 话题卡（准备 1 分钟、陈述最长 2 分钟）→ Part 3 深入讨论',
+            tr(
+              '按真实考试的三部分进行：Part 1 日常问答 4 题 → Part 2 话题卡（准备 1 分钟、陈述最长 2 分钟）→ Part 3 深入讨论',
+            ),
           )}
           {tr('3 题。 每题可以录音（本地识别成文字）或直接打字，答完点「下一题」。结束后 AI')}
           {tr('按转写给出流利与连贯、词汇、语法三项分数，发音按语速和停顿词粗估。')}
@@ -197,7 +199,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
                 disabled={rec === 'recognizing'}
               >
                 {rec === 'recording' ? <IconStop size={13} /> : <IconMic size={13} />}
-                {rec === 'recording' ? '停止录音' : rec === 'recognizing' ? tr('识别中…') : tr('录音')}
+                {rec === 'recording' ? tr('停止录音') : rec === 'recognizing' ? tr('识别中…') : tr('录音')}
               </button>
               <button
                 className="btn primary exam-next"
@@ -266,7 +268,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
         </div>
       </div>
       <div className="exam-disclaimer">
-        仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{r.model || '模型'}）；发音分只根据语速
+        仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{r.model || tr('模型')}）；发音分只根据语速
         {r.stats.wpm ? tr(' {a} 词/分钟', { a: r.stats.wpm }) : ''}和停顿词粗估。
       </div>
       {['fc', 'lr', 'gra'].map((k) =>
@@ -310,7 +312,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
             <div className="exam-tr-q">
               {a.part} · {a.question}
             </div>
-            <div className="exam-tr-a">{a.text || '（没有回答）'}</div>
+            <div className="exam-tr-a">{a.text || tr('（没有回答）')}</div>
           </div>
         ))}
       </details>

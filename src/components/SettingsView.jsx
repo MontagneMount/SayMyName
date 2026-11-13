@@ -61,7 +61,7 @@ export default function SettingsView() {
       const r = await api.diagnose();
       setDiag(r);
     } catch (e) {
-      setDiag([{ name: '自检', ok: false, detail: e.message || '检测失败' }]);
+      setDiag([{ name: tr('自检'), ok: false, detail: e.message || tr('检测失败') }]);
     } finally {
       setDiagRunning(false);
     }
@@ -101,12 +101,12 @@ export default function SettingsView() {
   }
 
   async function testTranslate() {
-    setTestResult('正在测试翻译…');
+    setTestResult(tr('正在测试翻译…'));
     try {
       const t = await api.translateOne('Practice makes perfect.');
-      setTestResult(t ? '翻译可用：' + t : '翻译通道无返回，可能额度用尽');
+      setTestResult(t ? tr('翻译可用：') + t : tr('翻译通道无返回，可能额度用尽'));
     } catch (e) {
-      setTestResult('翻译测试失败：' + (e.message || ''));
+      setTestResult(tr('翻译测试失败：') + (e.message || ''));
     }
   }
 
@@ -218,7 +218,7 @@ export default function SettingsView() {
             <div className="goal-inputs">
               <select className="mini-select reading-size" aria-label={tr('句子字号')} value={settings.readingSize || 3} onChange={(e) => save({ readingSize: Number(e.target.value) })}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{tr('{s}字号', { s: tr(['特小', '小', '标准', '大', '特大'][n - 1]) })}</option>
+                  <option key={n} value={n}>{tr('{s}字号', { s: tr([tr('特小'), tr('小'), tr('标准'), tr('大'), tr('特大')][n - 1]) })}</option>
                 ))}
               </select>
               <select className="mini-select reading-leading" aria-label={tr('行距')} value={settings.readingLeading || 'normal'} onChange={(e) => save({ readingLeading: e.target.value })}>
@@ -262,10 +262,10 @@ export default function SettingsView() {
           <Field label={tr('每日目标')} help={tr('顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项')}>
             <div className="goal-inputs">
               {[
-                ['attempts', '跟读', '句'],
-                ['reviews', '背词', '个'],
-                ['minutes', '学习', '分钟'],
-                ['dictation', '听写', '题'],
+                ['attempts', tr('跟读'), tr('句')],
+                ['reviews', tr('背词'), tr('个')],
+                ['minutes', tr('学习'), tr('分钟')],
+                ['dictation', tr('听写'), tr('题')],
               ].map(([k, label, unit]) => (
                 <label key={k} className="goal-input">
                   {tr(label)}
@@ -303,7 +303,7 @@ export default function SettingsView() {
                 {tr('开启')}
               </label>
               <ReminderTimes value={settings.reminderTimes} onSave={(v) => save({ reminderTimes: v })} />
-              <button className="btn sm reminder-test" onClick={() => window.api.reminderTest().then((ok) => !ok && notify('这台电脑不支持系统通知', 'error'))}>
+              <button className="btn sm reminder-test" onClick={() => window.api.reminderTest().then((ok) => !ok && notify(tr('这台电脑不支持系统通知'), 'error'))}>
                 {tr('试一下')}
               </button>
             </div>
@@ -436,10 +436,10 @@ export default function SettingsView() {
             <div className="hotkey-block-hint">{tr('在听写页面按这些键：再听一遍、显示中文意思、提示、下一题。')}</div>
             <div className="hotkey-grid">
               {[
-                ['replay', '再听一遍'],
-                ['meaning', '中文意思'],
-                ['hint', '提示'],
-                ['next', '下一题'],
+                ['replay', tr('再听一遍')],
+                ['meaning', tr('中文意思')],
+                ['hint', tr('提示')],
+                ['next', tr('下一题')],
               ].map(([k, label]) => (
                 <HotkeyInput
                   key={`spell-${k}`}
@@ -456,14 +456,14 @@ export default function SettingsView() {
             <div className="hotkey-block-hint">{tr('在生词背诵页面按这些键：认识 / 不认识 / 太简单 / 重写，以及常规的再听、释义和切换。')}</div>
             <div className="hotkey-grid">
               {[
-                ['replay', '再听一遍'],
-                ['meaning', '中文意思'],
-                ['hint', '提示'],
-                ['next', '下一个'],
-                ['known', '认识'],
-                ['unknown', '不认识'],
-                ['tooEasy', '太简单了！'],
-                ['rewrite', '重写一遍'],
+                ['replay', tr('再听一遍')],
+                ['meaning', tr('中文意思')],
+                ['hint', tr('提示')],
+                ['next', tr('下一个')],
+                ['known', tr('认识')],
+                ['unknown', tr('不认识')],
+                ['tooEasy', tr('太简单了！')],
+                ['rewrite', tr('重写一遍')],
               ].map(([k, label]) => (
                 <HotkeyInput
                   key={`vocab-${k}`}
@@ -720,7 +720,7 @@ function BackupPanel({ notify }) {
       if (r) notify(tr('已备份 {a} 个文件（{b}）', { a: r.files, b: mb(r.bytes) }), 'success');
       reload();
     } catch (e) {
-      notify(e.message || '备份失败', 'error');
+      notify(e.message || tr('备份失败'), 'error');
     }
     setBusy(false);
   }
@@ -729,9 +729,9 @@ function BackupPanel({ notify }) {
     setBusy(true);
     try {
       const r = await window.api.backupRestore({ file, mode });
-      if (r) notify(`${mode === 'merge' ? tr('已合并 {a} 个数据文件、补上 {b} 个文件', { a: r.merged.length, b: r.added }) : tr('已恢复 {a} 个文件', { a: r.restored })}，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。`, 'success');
+      if (r) notify(tr('{a}，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。', { a: mode === 'merge' ? tr('已合并 {a} 个数据文件、补上 {b} 个文件', { a: r.merged.length, b: r.added }) : tr('已恢复 {a} 个文件', { a: r.restored }) }), 'success');
     } catch (e) {
-      notify(e.message || '恢复失败', 'error');
+      notify(e.message || tr('恢复失败'), 'error');
     }
     setBusy(false);
   }
@@ -750,7 +750,7 @@ function BackupPanel({ notify }) {
           <button className="btn sm primary backup-create" disabled={busy} onClick={doBackup}>
             {tr('备份全部数据…')}
           </button>
-          <button className="btn sm backup-restore" disabled={busy} onClick={() => setConfirm({ name: '选择的备份文件' })}>
+          <button className="btn sm backup-restore" disabled={busy} onClick={() => setConfirm({ name: tr('选择的备份文件') })}>
             {tr('从备份恢复…')}
           </button>
         </div>
@@ -783,8 +783,8 @@ function BackupPanel({ notify }) {
           title={tr('从备份恢复')}
           message={
             mode === 'merge'
-              ? `把「${confirm.name}」合并进当前数据吗？生词本按词合并（较新的释义、复习次数多的记忆状态），素材按 id 合并，设置保持当前。合并前会先自动备份当前数据，完成后程序会重启。`
-              : `用「${confirm.name}」覆盖当前的学习数据吗？恢复前会先把当前数据自动备份一份，恢复后程序会重启。`
+              ? tr('把「{a}」合并进当前数据吗？生词本按词合并（较新的释义、复习次数多的记忆状态），素材按 id 合并，设置保持当前。合并前会先自动备份当前数据，完成后程序会重启。', { a: confirm.name })
+              : tr('用「{a}」覆盖当前的学习数据吗？恢复前会先把当前数据自动备份一份，恢复后程序会重启。', { a: confirm.name })
           }
           confirmText={tr('恢复')}
           danger
@@ -813,7 +813,7 @@ function StoragePanel({ notify }) {
     <Field label={tr('磁盘占用')} help={tr('各目录占用的空间；可以清理已删除素材留下的媒体和录音、没有素材在用的配音缓存和临时文件，素材和学习记录不会动。')}>
       <div className="storage-panel">
         <div className="storage-total">
-          共 <b>{mb(u.total)}</b>
+          {tr('共')} <b>{mb(u.total)}</b>
         </div>
         <div className="storage-areas">
           {u.areas
@@ -844,15 +844,15 @@ function StoragePanel({ notify }) {
                 setBusy(true);
                 try {
                   const r = await window.api.storageCleanup({ kinds: chosen.map((g) => g.kind) });
-                  notify(`已清理 ${r.count} 项，释放 ${mb(r.bytes)}`, 'success');
+                  notify(tr('已清理 {a} 项，释放 {b}', { a: r.count, b: mb(r.bytes) }), 'success');
                   load();
                 } catch (e) {
-                  notify(e.message || '清理失败', 'error');
+                  notify(e.message || tr('清理失败'), 'error');
                 }
                 setBusy(false);
               }}
             >
-              清理选中的（{mb(chosen.reduce((s, g) => s + g.bytes, 0))}）
+              {tr('清理选中的（{a}）', { a: mb(chosen.reduce((s, g) => s + g.bytes, 0)) })}
             </button>
           </div>
         ) : (
@@ -877,7 +877,7 @@ function GlobalHotkeys({ settings, save, notify }) {
     try {
       const r = await window.api.hotkeysApply();
       setStatus(r);
-      if (r.failed && r.failed.length) notify(`有 ${r.failed.length} 个全局快捷键被别的程序占用：${r.failed.map((x) => x.accel).join('、')}，请换一个组合`, 'error');
+      if (r.failed && r.failed.length) notify(tr('有 {a} 个全局快捷键被别的程序占用：{b}，请换一个组合', { a: r.failed.length, b: r.failed.map((x) => x.accel).join('、') }), 'error');
     } catch (_) {}
   }
   return (
@@ -922,19 +922,19 @@ function QueueLimits() {
       <div className="goal-inputs">
         <label className="goal-input">
           {tr('识别')}
-          <input type="number" className="queue-limit-asr" min={1} max={8} style={{ width: 60 }} value={l.asr} onChange={(e) => set('asr', e.target.value)} />个
+          <input type="number" className="queue-limit-asr" min={1} max={8} style={{ width: 60 }} value={l.asr} onChange={(e) => set('asr', e.target.value)} />{tr('个')}
         </label>
         <label className="goal-input">
           {tr('联网')}
-          <input type="number" className="queue-limit-net" min={1} max={8} style={{ width: 60 }} value={l.net} onChange={(e) => set('net', e.target.value)} />个
+          <input type="number" className="queue-limit-net" min={1} max={8} style={{ width: 60 }} value={l.net} onChange={(e) => set('net', e.target.value)} />{tr('个')}
         </label>
         <label className="goal-input">
           {tr('翻译')}
-          <input type="number" className="queue-limit-translate" min={1} max={8} style={{ width: 60 }} value={l.translate || 2} onChange={(e) => set('translate', e.target.value)} />个
+          <input type="number" className="queue-limit-translate" min={1} max={8} style={{ width: 60 }} value={l.translate || 2} onChange={(e) => set('translate', e.target.value)} />{tr('个')}
         </label>
         <label className="goal-input">
           {tr('配音')}
-          <input type="number" className="queue-limit-tts" min={1} max={8} style={{ width: 60 }} value={l.tts || 2} onChange={(e) => set('tts', e.target.value)} />个
+          <input type="number" className="queue-limit-tts" min={1} max={8} style={{ width: 60 }} value={l.tts || 2} onChange={(e) => set('tts', e.target.value)} />{tr('个')}
         </label>
       </div>
     </Field>

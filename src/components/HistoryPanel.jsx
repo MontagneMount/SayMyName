@@ -46,8 +46,8 @@ export default function HistoryPanel({ docId, seg, onClose }) {
               className="history-chart"
               height={110}
               data={list.map((r) => ({ label: fmt(r.at), value: r.score }))}
-              unit=" 分"
-              ariaLabel="这句历次跟读得分"
+              unit={tr(' 分')}
+              ariaLabel={tr('这句历次跟读得分')}
             />
             <div className="history-list">
               {recent.map((r, i) => {
@@ -68,7 +68,11 @@ export default function HistoryPanel({ docId, seg, onClose }) {
                       {r.score}
                     </span>
                     <span className="hi-break">
-                      准确 {b.accuracy ?? '—'} · 流利 {b.fluency ?? '—'} · 音量 {b.volume ?? '—'}
+                      {tr('准确 {a} · 流利 {b} · 音量 {c}', {
+                        a: b.accuracy ?? '—',
+                        b: b.fluency ?? '—',
+                        c: b.volume ?? '—',
+                      })}
                     </span>
                   </div>
                 );

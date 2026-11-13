@@ -34,7 +34,7 @@ export default function VideoPanel({ doc }) {
       if (document.pictureInPictureElement) await document.exitPictureInPicture();
       else if (ref.current) await ref.current.requestPictureInPicture();
     } catch (e) {
-      setErr('画中画打不开：' + (e.message || e));
+      setErr(tr('画中画打不开：') + (e.message || e));
     }
   }
   return (
@@ -51,7 +51,7 @@ export default function VideoPanel({ doc }) {
           src={src}
           preload="auto"
           playsInline
-          onError={() => setErr('视频播放失败（格式不支持或文件丢失），声音仍然可以用')}
+          onError={() => setErr(tr('视频播放失败（格式不支持或文件丢失），声音仍然可以用'))}
           onLoadedData={() => setErr('')}
         />
       )}

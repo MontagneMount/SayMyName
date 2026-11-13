@@ -1,5 +1,6 @@
 import React from 'react';
 import useWidth from './useWidth.js';
+import { t as tr } from '../../i18n/index.js';
 
 /**
  * 轻量折线图（纯 SVG，不引第三方库，颜色全部走 CSS 变量，明暗主题自动适配）。
@@ -21,7 +22,7 @@ export default function LineChart({
   if (!pts.length)
     return (
       <div ref={boxRef} className={`chart-empty ${className}`}>
-        还没有数据
+        {tr('还没有数据')}
       </div>
     );
   const n = Math.max(1, data.length - 1);
@@ -38,7 +39,7 @@ export default function LineChart({
         className={`line-chart ${className}`}
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={ariaLabel}
+        aria-label={tr(ariaLabel)}
         width={W}
         height={H}
       >

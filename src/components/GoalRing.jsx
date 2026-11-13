@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 const R = 9;
@@ -28,7 +29,7 @@ export default function GoalRing() {
         if (d && d.type === 'reminder-open') return useStore.getState().setView('stats');
         if (!d || d.type !== 'goal-progress') return;
         setP((old) => ({ ...(old || {}), ...d }));
-        if (d.reachedNow) notify('今日目标全部达成，继续保持！', 'success');
+        if (d.reachedNow) notify(tr('今日目标全部达成，继续保持！'), 'success');
       }),
     [],
   );
@@ -37,13 +38,15 @@ export default function GoalRing() {
   const hasGoals = p.items && p.items.length > 0;
   const pct = Math.round((p.ratio || 0) * 100);
   const tip = hasGoals
-    ? '今日目标\n' + p.items.map((x) => `${x.label} ${x.value}/${x.target} ${x.unit}${x.done ? ' ✓' : ''}`).join('\n')
-    : '还没设每日目标（设置 → 一、学习与跟读）';
+    ? tr('今日目标') +
+      '\n' +
+      p.items.map((x) => `${tr(x.label)} ${x.value}/${x.target} ${tr(x.unit)}${x.done ? ' ✓' : ''}`).join('\n')
+    : tr('还没设每日目标（设置 → 一、学习与跟读）');
   return (
     <>
       {p.examDays != null && (
-        <span className="exam-countdown" title={`考试日期 ${settings.examDate}`}>
-          距{p.examName || '考试'} <b>{p.examDays}</b> 天
+        <span className="exam-countdown" title={tr('考试日期 {a}', { a: settings.examDate })}>
+          {tr('距{a}', { a: p.examName || tr('考试') })} <b>{p.examDays}</b> {tr('天')}
         </span>
       )}
       {hasGoals && (

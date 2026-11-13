@@ -39,7 +39,7 @@ export default function QueuePanel() {
         notify(tr('「{a}」重试成功', { a: doc.title }), 'success');
       }
     } catch (e) {
-      notify(e.message || '重试失败', 'error');
+      notify(e.message || tr('重试失败'), 'error');
     }
   }
   return (

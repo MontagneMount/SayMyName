@@ -108,7 +108,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
         {onCompare && (
           <button
             className={`icon-btn row-ab ${comparing ? 'on' : ''}`}
-            title={lastRec ? (comparing ? tr('停止对比') : tr('原声和我的录音对比着听（A/B）')) : '跟读一次后可以对比'}
+            title={lastRec ? (comparing ? tr('停止对比') : tr('原声和我的录音对比着听（A/B）')) : tr('跟读一次后可以对比')}
             disabled={!lastRec}
             onClick={() => lastRec && onCompare(idx, lastRec)}
           >

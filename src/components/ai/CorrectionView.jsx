@@ -66,9 +66,9 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
             {result.edits.map((e, i) => (
               <li key={i}>
                 <span className={`corr-type t-${e.type}`}>{TYPE_ZH[e.type] || e.type}</span>
-                <span className="corr-from">{e.from || '（无）'}</span>
+                <span className="corr-from">{e.from || tr('（无）')}</span>
                 <span className="corr-arrow">→</span>
-                <span className="corr-to">{e.to || '（删去）'}</span>
+                <span className="corr-to">{e.to || tr('（删去）')}</span>
                 {e.reason && <div className="corr-reason">{e.reason}</div>}
               </li>
             ))}

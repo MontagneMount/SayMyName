@@ -104,10 +104,10 @@ export default function LibraryView() {
                 </div>
                 <button className="btn" disabled={!todo.length || !!busy} onClick={() => doImport(pack, todo, pack.id)}>
                   {busy === pack.id
-                    ? '导入中…'
+                    ? tr('导入中…')
                     : todo.length
-                      ? `导入${level === 'all' ? '全部' : ` ${level} `}（${todo.length} 篇）`
-                      : '都已导入'}
+                      ? `导入${level === 'all' ? tr('全部') : ` ${level} `}（${todo.length} 篇）`
+                      : tr('都已导入')}
                 </button>
               </div>
               {level !== 'all' && LEVEL_HINT[level] ? (
@@ -152,8 +152,8 @@ export default function LibraryView() {
                 })}
               </div>
               <div className="library-foot">
-                许可证：{LICENSE_TEXT[pack.license] || pack.license || '未注明'} · 来源：
-                {LICENSE_TEXT[pack.source] || pack.source || '未注明'}
+                许可证：{LICENSE_TEXT[pack.license] || pack.license || tr('未注明')} · 来源：
+                {LICENSE_TEXT[pack.source] || pack.source || tr('未注明')}
                 {pack.author ? ` · ${pack.author}` : ''}
               </div>
             </section>

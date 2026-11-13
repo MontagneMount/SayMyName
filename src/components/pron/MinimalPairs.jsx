@@ -27,7 +27,7 @@ export default function MinimalPairs() {
       const a = await window.api.ttsOne({ text, voice: VOICE });
       player.play({ src: window.api.mediaUrl(a.file) });
     } catch (e) {
-      notify('配音失败：' + ((e && e.message) || e), 'error');
+      notify(tr('配音失败：') + ((e && e.message) || e), 'error');
     }
   }
 
@@ -66,7 +66,7 @@ export default function MinimalPairs() {
       const out = r ? await r.stop() : null;
       if (!out || out.duration < 0.4) {
         setRec('idle');
-        notify('录音太短了', 'error');
+        notify(tr('录音太短了'), 'error');
         return;
       }
       setRec('recognizing');
@@ -84,7 +84,7 @@ export default function MinimalPairs() {
         setAnswer({ verdict, heard: res.heard, asrVerdict, gop: res.gop, gopError: res.gopError });
         record(verdict === 'ok');
       } catch (e) {
-        notify('识别失败：' + parseAiError(e).message, 'error');
+        notify(tr('识别失败：') + parseAiError(e).message, 'error');
       }
       setRec('idle');
       return;
@@ -97,7 +97,7 @@ export default function MinimalPairs() {
       setAnswer(null);
     } catch (e) {
       recRef.current = null;
-      notify('无法使用麦克风：' + ((e && e.message) || e), 'error');
+      notify(tr('无法使用麦克风：') + ((e && e.message) || e), 'error');
     }
   }
 
@@ -132,8 +132,8 @@ export default function MinimalPairs() {
           </div>
           <div className="mode-switch mp-modes" role="tablist" aria-label={tr('练习方式')}>
             {[
-              ['listen', '辨音'],
-              ['speak', '发音'],
+              ['listen', tr('辨音')],
+              ['speak', tr('发音')],
             ].map(([k, label]) => (
               <button
                 key={k}
@@ -174,7 +174,7 @@ export default function MinimalPairs() {
             </div>
             {answer && (
               <div className={`mp-result ${answer.right ? 'ok' : 'bad'}`}>
-                {answer.right ? '答对了！' : tr('不对，读的是 {a}', { a: q.word })}
+                {answer.right ? tr('答对了！') : tr('不对，读的是 {a}', { a: q.word })}
                 <button className="btn sm" onClick={() => say(q.other)}>
                   {tr('听 {a}', { a: q.other })}
                 </button>
@@ -193,7 +193,7 @@ export default function MinimalPairs() {
               Say <b className="mp-target">{q.word}</b> again.
             </div>
             <div className="mp-zh-line">
-              {q.word}：{q.word === q.pair.a ? q.pair.zhA : q.pair.zhB} ｜ 对比词 {q.other}
+              {q.word}：{q.word === q.pair.a ? q.pair.zhA : q.pair.zhB} ｜ {tr('对比词')} {q.other}
             </div>
             <div className="exam-actions">
               <button className="btn" onClick={() => say(`Say ${q.word} again.`)}>
@@ -205,7 +205,7 @@ export default function MinimalPairs() {
                 disabled={rec === 'recognizing'}
               >
                 {rec === 'recording' ? <IconStop size={13} /> : <IconMic size={13} />}
-                {rec === 'recording' ? '停止' : rec === 'recognizing' ? tr('识别中…') : tr('录音')}
+                {rec === 'recording' ? tr('停止') : rec === 'recognizing' ? tr('识别中…') : tr('录音')}
               </button>
               <button className="btn mp-next" onClick={() => next(false)} disabled={rec !== 'idle'}>
                 {tr('换一个')}
@@ -223,14 +223,19 @@ export default function MinimalPairs() {
                     ? tr('识别成了 {a}，读得不错', { a: q.word })
                     : answer.verdict === 'other'
                       ? tr('被识别成了对立词 {a}，注意：{b}', { a: q.other, b: group.tip })
-                      : '没识别出目标词，再读一次试试'}
-                <span className="mp-heard">（识别结果：{answer.heard || '空'}）</span>
+                      : tr('没识别出目标词，再读一次试试')}
+                <span className="mp-heard">（识别结果：{answer.heard || tr('空')}）</span>
               </div>
             )}
             {answer && answer.gop && (
               <div className="mp-gop">
                 <span className="mp-gop-title">{tr('音素评分（实验）：')}</span>
-                {q.word} {answer.gop.target ?? '—'} 分 ｜ {q.other} {answer.gop.other ?? '—'} 分
+                {tr('{a} {b} 分 ｜ {c} {d} 分', {
+                  a: q.word,
+                  b: answer.gop.target ?? '—',
+                  c: q.other,
+                  d: answer.gop.other ?? '—',
+                })}
                 <span className="phoneme-phones mp-gop-phones">
                   {answer.gop.phones.map((p, j) => (
                     <span
@@ -249,14 +254,16 @@ export default function MinimalPairs() {
             )}
             <div className="mp-note">
               {tr(
-                '判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。',
+                tr(
+                  '判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。',
+                ),
               )}
             </div>
           </div>
         )}
 
         <div className="mp-stats">
-          {mine ? tr('本组 {a}/{b}（{c}%）', { a: mine.right, b: mine.total, c: mine.rate }) : '本组还没练'}
+          {mine ? tr('本组 {a}/{b}（{c}%）', { a: mine.right, b: mine.total, c: mine.rate }) : tr('本组还没练')}
           {weakest && weakest.group !== gid
             ? tr(' ｜ 最需要练：{a}（{b}%）', {
                 a: data.groups.find((g) => g.id === weakest.group).title,
