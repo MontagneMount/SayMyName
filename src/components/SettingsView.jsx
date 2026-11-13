@@ -28,9 +28,9 @@ function HotkeyInput({ label, value, onSet }) {
   );
 }
 
-function Field({ label, help, children }) {
+function Field({ label, help, children, top = false }) {
   return (
-    <div className="field">
+    <div className={top ? 'field field-top' : 'field'}>
       <div>
         <div className="field-label">{label}</div>
         {help ? <div className="field-help">{help}</div> : null}
@@ -184,7 +184,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="外观" help="护眼是暖色低对比，适合长时间看；高对比是纯黑白、边框更清楚。主题色只在白天 / 夜晚模式下生效。跟随系统时按 Windows 的深浅色自动切换白天 / 夜晚。">
+          <Field top label="外观" help="护眼是暖色低对比，适合长时间看；高对比是纯黑白、边框更清楚。主题色只在白天 / 夜晚模式下生效。跟随系统时按 Windows 的深浅色自动切换白天 / 夜晚。">
             <div className="goal-inputs">
               <select className="mini-select theme-select" value={settings.theme || 'light'} onChange={(e) => useStore.getState().setTheme(e.target.value)}>
                 {THEMES.map((t) => (
@@ -826,10 +826,10 @@ function GlobalHotkeys({ settings, save, notify }) {
     } catch (_) {}
   }
   return (
-    <Field label="全局快捷键" help="开启后，程序在后台（比如你在看视频、读网页）也能用这些组合键控制跟读；单键不能当全局快捷键。默认关闭。">
+    <Field top label="全局快捷键" help="开启后，程序在后台（比如你在看视频、读网页）也能用这些组合键控制跟读；单键不能当全局快捷键。默认关闭。">
       <div className="ghk">
         <label className="goal-input">
-          <input type="checkbox" className="ghk-on" checked={!!settings.globalHotkeysEnabled} onChange={(e) => apply({ globalHotkeysEnabled: e.target.checked })} /> 开启
+          <input type="checkbox" className="ghk-on" checked={!!settings.globalHotkeysEnabled} onChange={(e) => apply({ globalHotkeysEnabled: e.target.checked })} /> 开启全局快捷键
         </label>
         <div className="ghk-list">
           {Object.keys(GLOBAL_DEFAULTS).map((k) => {
