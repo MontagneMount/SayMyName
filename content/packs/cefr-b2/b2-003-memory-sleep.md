@@ -2,6 +2,7 @@
 title: Why Sleep Helps Us Remember
 level: B2
 topic: 科学
+genre: science
 license: CC0-1.0
 source: original
 ---

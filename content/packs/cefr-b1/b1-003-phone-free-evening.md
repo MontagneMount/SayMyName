@@ -2,6 +2,7 @@
 title: A Phone-Free Evening
 level: B1
 topic: 健康习惯
+genre: daily
 license: CC0-1.0
 source: original
 ---

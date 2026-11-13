@@ -28,19 +28,23 @@ test('leveler：变形词按原形算，be 动词不算难词', () => {
   assert.equal(wordLevel('qwertyzx'), null);
 });
 
-test('示范包源文件全部通过检查，自动定级与标注一致', () => {
-  const dir = path.join(ROOT, 'content', 'packs', 'cefr-demo');
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
-  assert.equal(files.length, 9);
-  const byLevel = {};
-  for (const f of files) {
-    const art = parseArticle(fs.readFileSync(path.join(dir, f), 'utf8'));
-    const r = checkArticle(art);
-    assert.deepEqual(r.errors, [], f);
-    assert.equal(r.suggested.level, art.meta.level, f);
-    byLevel[art.meta.level] = (byLevel[art.meta.level] || 0) + 1;
+test('分级包源文件全部通过检查：每个包只放一个等级，自动定级与标注一致，标题不重复', () => {
+  const titles = new Set();
+  for (const lv of ['a2', 'b1', 'b2']) {
+    const dir = path.join(ROOT, 'content', 'packs', `cefr-${lv}`);
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
+    assert.ok(files.length >= 3, lv);
+    for (const f of files) {
+      assert.ok(f.startsWith(lv + '-'), f);
+      const art = parseArticle(fs.readFileSync(path.join(dir, f), 'utf8'));
+      const r = checkArticle(art);
+      assert.deepEqual(r.errors, [], f);
+      assert.equal(art.meta.level, lv.toUpperCase(), f);
+      assert.equal(r.suggested.level, art.meta.level, f);
+      assert.ok(!titles.has(art.meta.title), `标题重复：${art.meta.title}`);
+      titles.add(art.meta.title);
+    }
   }
-  assert.deepEqual(byLevel, { A2: 3, B1: 3, B2: 3 });
 });
 
 test('build-packs --check 能发现缺字段、缺译文、词数不对', () => {
@@ -64,16 +68,17 @@ test('library IPC：列出内置包、按篇导入、不重复导入', async (t)
   };
   libraryIpc.register({ handle: (n, fn) => (h[n] = fn) }, ctx);
   const list = await h['library:list']();
-  const demo = list.find((p) => p.id === 'cefr-demo');
-  assert.ok(demo, '找到示范包');
-  assert.equal(demo.docs.length, 9);
+  const demo = list.find((p) => p.id === 'cefr-a2');
+  assert.ok(demo, '找到 A2 包');
+  assert.ok(['cefr-b1', 'cefr-b2'].every((id) => list.some((p) => p.id === id)));
+  assert.ok(demo.docs.length >= 3 && demo.docs.every((d) => d.level === 'A2'));
   assert.ok(demo.docs.every((d) => d.preview && d.previewZh && d.words >= 80));
   const first = demo.docs[0].id;
-  const got = await h['library:import']({}, { packId: 'cefr-demo', docIds: [first] });
+  const got = await h['library:import']({}, { packId: 'cefr-a2', docIds: [first] });
   assert.equal(got.length, 1);
   assert.equal(got[0].pack.docId, first);
   assert.ok(got[0].segments.every((s) => s.zh));
-  assert.equal((await h['library:import']({}, { packId: 'cefr-demo', docIds: [first] })).length, 0, '已导入的跳过');
-  assert.ok((await h['library:list']()).find((p) => p.id === 'cefr-demo').docs[0].imported);
+  assert.equal((await h['library:import']({}, { packId: 'cefr-a2', docIds: [first] })).length, 0, '已导入的跳过');
+  assert.ok((await h['library:list']()).find((p) => p.id === 'cefr-a2').docs[0].imported);
   await assert.rejects(() => h['library:import']({}, { packId: '../../etc', docIds: [first] }), /找不到/);
 });

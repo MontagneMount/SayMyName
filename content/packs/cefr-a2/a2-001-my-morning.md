@@ -2,6 +2,7 @@
 title: My Morning
 level: A2
 topic: 日常生活
+genre: daily
 license: CC0-1.0
 source: original
 ---

@@ -2,6 +2,7 @@
 title: A New Friend
 level: A2
 topic: 人际交往
+genre: story
 license: CC0-1.0
 source: original
 ---

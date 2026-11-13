@@ -2,6 +2,7 @@
 title: Learning to Cook
 level: B1
 topic: 生活技能
+genre: story
 license: CC0-1.0
 source: original
 ---

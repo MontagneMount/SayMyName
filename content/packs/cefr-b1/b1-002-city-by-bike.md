@@ -2,6 +2,7 @@
 title: Seeing the City by Bike
 level: B1
 topic: 出行
+genre: travel
 license: CC0-1.0
 source: original
 ---

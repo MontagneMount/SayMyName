@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // 把 content/packs/<packId>/ 下的源文件编译成内置素材包 resources/packs/<packId>.mspack（规划 1.1.1 / 1.1.6）
-// 源文件：pack.json（包信息）+ 每篇一个 Markdown，front-matter 写 title/level/topic/license/source，
+// 源文件：pack.json（包信息）+ 每篇一个 Markdown，front-matter 写 title/level/topic/genre/license/source，
 //         正文每行一句：`English sentence. | 中文译文。`
-// 用法：node scripts/build-packs.mjs           编译全部
-//       node scripts/build-packs.mjs --check   只检查（每篇都有 level/license/source、词数 80–300、每句都有译文），不写文件
+// 用法：node scripts/build-packs.mjs            编译全部
+//       node scripts/build-packs.mjs --check    只检查（level/license/source/genre、词数符合等级、每句都有译文），不写文件
+//       加 --strict：自动定级和标注不一致也算失败（npm run check:packs 用的就是这个）
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -17,8 +18,19 @@ const { estimateTimeline, wordCount } = require('../electron/lib/text.js');
 const { exportPack } = require('../electron/lib/packs.js');
 const { levelText, LEVELS } = require('../electron/lib/leveler.js');
 
-export const WORDS_MIN = 80;
+export const WORDS_MIN = 70;
 export const WORDS_MAX = 300;
+/** 各等级的篇幅（英文词数）：A2 短小，B2 可以展开论证 */
+export const WORDS_BY_LEVEL = {
+  A1: [50, 110],
+  A2: [70, 150],
+  B1: [110, 220],
+  B2: [150, 300],
+  C1: [180, 300],
+  C2: [180, 300],
+};
+/** 体裁：日常、故事、对话、科普、文化、职场、旅行 */
+export const GENRES = ['daily', 'story', 'dialogue', 'science', 'culture', 'work', 'travel'];
 
 /** 解析一篇源文件 → { meta, lines: [{ en, zh }] } */
 export function parseArticle(raw) {
@@ -48,15 +60,17 @@ export function checkArticle({ meta, lines }) {
   const warnings = [];
   for (const k of ['title', 'level', 'license', 'source']) if (!meta[k]) errors.push(`缺少 ${k}`);
   if (meta.level && !LEVELS.includes(meta.level)) errors.push(`level 应为 ${LEVELS.join('/')}`);
+  if (meta.genre && !GENRES.includes(meta.genre)) errors.push(`genre 应为 ${GENRES.join('/')}`);
   const words = lines.reduce((n, l) => n + wordCount(l.en), 0);
-  if (words < WORDS_MIN || words > WORDS_MAX) errors.push(`词数 ${words} 不在 ${WORDS_MIN}–${WORDS_MAX}`);
+  const [lo, hi] = WORDS_BY_LEVEL[meta.level] || [WORDS_MIN, WORDS_MAX];
+  if (words < lo || words > hi) errors.push(`词数 ${words} 不在 ${meta.level || ''} 的 ${lo}–${hi}`);
   lines.forEach((l, i) => {
     if (!l.zh) errors.push(`第 ${i + 1} 句没有译文`);
     if (!/[.!?]["']?$/.test(l.en)) warnings.push(`第 ${i + 1} 句没有句末标点`);
   });
   const lv = levelText(lines.map((l) => l.en));
-  if (meta.level && Math.abs(LEVELS.indexOf(meta.level) - lv.levelIndex) > 1)
-    warnings.push(`标注 ${meta.level}，自动定级 ${lv.level}，相差较大，请人工确认`);
+  if (meta.level && lv.level !== meta.level)
+    warnings.push(`标注 ${meta.level}，自动定级 ${lv.level}（${lv.score}），请调整文本或人工确认`);
   return { errors, warnings, words, suggested: lv };
 }
 
@@ -72,6 +86,7 @@ export function buildDoc(packId, file, art) {
     sourceType: 'text',
     level: art.meta.level,
     topic: art.meta.topic || '',
+    genre: art.meta.genre || '',
     license: art.meta.license,
     source: art.meta.source,
     tags: art.meta.topic ? [art.meta.topic] : [],
@@ -91,6 +106,8 @@ export function buildDoc(packId, file, art) {
 
 function main() {
   const check = process.argv.includes('--check');
+  const strict = process.argv.includes('--strict'); // 自动定级和标注不一致也算失败
+  const summary = {};
   if (!fs.existsSync(SRC)) return console.log('没有 content/packs，跳过');
   let failed = 0;
   for (const packId of fs.readdirSync(SRC).filter((d) => fs.statSync(path.join(SRC, d)).isDirectory())) {
@@ -110,6 +127,9 @@ function main() {
       );
       r.errors.forEach((e) => console.log(`       ✖ ${e}`));
       r.warnings.forEach((w) => console.log(`       ! ${w}`));
+      const key = `${art.meta.level}→${r.suggested.level}`;
+      summary[key] = (summary[key] || 0) + 1;
+      if (strict && r.suggested.level !== art.meta.level) r.errors.push('自动定级不一致');
       if (r.errors.length) failed++;
       else docs.push(buildDoc(packId, f, art));
     }
@@ -124,6 +144,12 @@ function main() {
       console.log(`  → ${path.relative(ROOT, out)}（${(r.bytes / 1024).toFixed(1)} KB，${r.docs} 篇）`);
     }
   }
+  console.log(
+    '\n定级（标注→自动）：' +
+      Object.entries(summary)
+        .map(([k, v]) => `${k} ${v} 篇`)
+        .join('，'),
+  );
   if (failed) {
     console.error(`\n${failed} 篇没通过检查`);
     process.exit(1);

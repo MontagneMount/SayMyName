@@ -2,6 +2,7 @@
 title: The Four-Day Working Week
 level: B2
 topic: 职场
+genre: work
 license: CC0-1.0
 source: original
 ---

@@ -2,6 +2,7 @@
 title: The Weekend Market
 level: A2
 topic: 购物
+genre: daily
 license: CC0-1.0
 source: original
 ---
