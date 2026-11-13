@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import GenerateModal from './GenerateModal.jsx';
+import SourcesModal from './SourcesModal.jsx';
 import { useStore } from '../store.js';
 import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import QueuePanel from './QueuePanel.jsx';
 
-const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT' };
+const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT', web: 'WEB', rss: 'POD', epub: 'EPUB' };
 
 export default function Sidebar() {
   const docs = useStore((s) => s.docs);
@@ -47,6 +48,7 @@ export default function Sidebar() {
   const [renameText, setRenameText] = useState('');
   const [confirmDel, setConfirmDel] = useState(null);
   const [genOpen, setGenOpen] = useState(false);
+  const [srcOpen, setSrcOpen] = useState(false);
 
   useEffect(() => {
     if (!pasteOpen) return;
@@ -92,9 +94,14 @@ export default function Sidebar() {
             <IconText size={14} /> 粘贴文本
           </button>
         </div>
-        <button className="btn gen-open" onClick={() => setGenOpen(true)} title="按主题、等级和长度让 AI 写一篇原创短文（1.1.5）">
-          AI 生成素材
-        </button>
+        <div className="import-row more-row">
+          <button className="btn gen-open" onClick={() => setGenOpen(true)} title="按主题、等级和长度让 AI 写一篇原创短文（1.1.5）">
+            AI 生成素材
+          </button>
+          <button className="btn sources-open" onClick={() => setSrcOpen(true)} title="网页文章、播客 RSS、epub 电子书（2.5.1）">
+            更多来源
+          </button>
+        </div>
         <div className="url-box">
           <input
             placeholder="粘贴视频链接（B站/YouTube）"
@@ -258,6 +265,7 @@ export default function Sidebar() {
       )}
 
       {genOpen && <GenerateModal onClose={() => setGenOpen(false)} />}
+      {srcOpen && <SourcesModal onClose={() => setSrcOpen(false)} />}
       {pasteOpen && (
         <div className="modal-mask" onClick={() => setPasteOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>

@@ -6,6 +6,7 @@ const { spawn } = require('child_process');
 const mammoth = require('mammoth');
 const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath, run: runFfmpeg } = require('./ffmpeg');
 const { prepareVideo } = require('./video');
+const { findSidecar, pickEmbedded, extractArgs } = require('./subtitles');
 const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
 const { buildSegments, cleanText } = require('./text');
@@ -260,6 +261,41 @@ async function importFile(filePath, { settings, dirs, onProgress = () => {}, ran
       playbackPath = await cutSegment(playbackPath, path.join(docDir, 'clip.wav'), range.start, end);
       duration = end - range.start;
       clipOf = { start: range.start, end };
+    }
+
+    // 2.5.1 带字幕的视频：外挂字幕 > 内嵌英文字幕轨 > 语音识别
+    if (isVideo && settings.useVideoSubs !== false) {
+      let subFile = findSidecar(filePath);
+      let subFrom = subFile ? 'sidecar' : '';
+      const emb = !subFile ? pickEmbedded(info.subtitles) : null;
+      if (emb) {
+        try {
+          subFile = path.join(docDir, 'embedded.srt');
+          onProgress({ phase: 'subtitle', percent: 26, message: '抽取视频里的英文字幕' });
+          await runFfmpeg(extractArgs(copied, emb.sub, subFile));
+          subFrom = 'embedded';
+        } catch (_) {
+          subFile = null;
+        }
+      }
+      if (subFile) {
+        let cues = parseSubtitle(fs.readFileSync(subFile, 'utf8'));
+        if (range) cues = clipCues(cues, range.start, range.end);
+        if (cues.length) {
+          onProgress({ phase: 'subtitle', percent: 60, message: subFrom === 'sidecar' ? '使用同名字幕文件断句' : '使用内嵌字幕断句' });
+          return {
+            ...base,
+            ...(clipOf ? { title: `${title}（${fmtClock(clipOf.start)}–${fmtClock(clipOf.end)}）`, clipOf } : {}),
+            sourceType: 'video',
+            playbackPath,
+            ...(videoPath ? { videoPath } : {}),
+            duration,
+            subtitleFrom: subFrom,
+            segments: buildSegments(cues.map((c) => c.text).join(' '), { chunks: cues, duration }),
+            hasTiming: true,
+          };
+        }
+      }
     }
 
     return await transcribeToDoc({

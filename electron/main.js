@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage, Notification, globalShortcut } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage, Notification, globalShortcut, net } = require('electron');
+const sources = require('./lib/sources');
 const path = require('path');
 const fs = require('fs');
 
@@ -957,6 +958,88 @@ function registerIpc() {
       },
     });
     return job.promise;
+  });
+
+  // ---------------- 2.5.1 更多导入来源：网页文章 / 播客 RSS / epub ----------------
+  const fetchText = async (url, limit = 8 * 1024 * 1024) => {
+    if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('请输入 http 或 https 开头的地址');
+    const r = await net.fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) M-shadow-Studio' } });
+    if (!r.ok) throw new Error(`打开失败（HTTP ${r.status}）`);
+    const t = await r.text();
+    if (t.length > limit) throw new Error('页面太大了');
+    return t;
+  };
+  const importTextDoc = async (text, title, extra = {}) => {
+    const doc = { ...(await importText(text, { settings: settingsWithCache(), dirs, title })), ...extra };
+    store.upsertDoc(doc);
+    activity.log('doc.import', { docId: doc.id, sourceType: extra.sourceType || doc.sourceType });
+    return doc;
+  };
+  ipcMain.handle('import:web', async (e, url) => {
+    const job = queue.add({
+      kind: 'net',
+      title: url,
+      meta: { type: 'web' },
+      run: async (ctx) => {
+        ctx.progress(20, '下载网页');
+        const a = sources.extractArticle(await fetchText(url), url);
+        if (a.words < 40) throw new Error('没有找到正文（可能需要登录、是付费内容，或者页面靠脚本加载）');
+        ctx.progress(70, '提取正文');
+        return importTextDoc(a.text, a.title, { sourceType: 'web', url });
+      },
+    });
+    return job.promise;
+  });
+  ipcMain.handle('import:rssList', async (e, url) => {
+    const r = sources.parseRss(await fetchText(url));
+    if (!r.items.length) throw new Error('这个地址里没有找到带音频的剧集');
+    return { ...r, items: r.items.slice(0, 60) };
+  });
+  ipcMain.handle('import:rssEpisode', async (e, { audio, title } = {}) => {
+    if (!/^https?:\/\//i.test(String(audio || ''))) throw new Error('剧集地址不对');
+    const job = queue.add({
+      kind: 'asr',
+      title: title || audio,
+      meta: { type: 'rss' },
+      run: async (ctx) => {
+        ctx.progress(5, '下载音频');
+        const r = await net.fetch(audio);
+        if (!r.ok) throw new Error(`下载失败（HTTP ${r.status}）`);
+        const ext = (String(audio).split('?')[0].match(/\.(mp3|m4a|aac|ogg|opus)$/i) || ['.mp3'])[0].toLowerCase();
+        fs.mkdirSync(dirs.tmp, { recursive: true });
+        const safe = String(title || 'episode').replace(/[^A-Za-z0-9 _-]+/g, '').trim().slice(0, 60) || 'episode';
+        const tmp = path.join(dirs.tmp, `${safe}${ext}`);
+        fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+        try {
+          const doc = await importFile(tmp, {
+            settings: settingsWithCache(),
+            dirs,
+            onProgress: (p) => ctx.progress(10 + (p.percent || 0) * 0.9, p.message),
+          });
+          if (ctx.canceled) throw new Error('已取消');
+          const d = { ...doc, title: title || doc.title, sourceType: 'rss', url: audio, sourcePath: null };
+          store.upsertDoc(d);
+          activity.log('doc.import', { docId: d.id, sourceType: 'rss' });
+          return d;
+        } finally {
+          try { fs.unlinkSync(tmp); } catch (_) {}
+        }
+      },
+    });
+    return job.promise;
+  });
+  ipcMain.handle('import:pickEpub', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'epub 电子书', extensions: ['epub'] }] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  ipcMain.handle('import:epubList', (e, file) => {
+    const list = sources.epubChapters(fs.readFileSync(file));
+    return list.map((c) => ({ index: c.index, title: c.title, words: c.words, preview: c.text.slice(0, 160) }));
+  });
+  ipcMain.handle('import:epubChapter', async (e, { file, index, book = '' } = {}) => {
+    const c = sources.epubChapters(fs.readFileSync(file))[index];
+    if (!c) throw new Error('没有这一章');
+    return importTextDoc(c.text, book ? `${book} · ${c.title}` : c.title, { sourceType: 'epub' });
   });
 
   // ---------------- 翻译 ----------------
