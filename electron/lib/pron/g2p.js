@@ -56,17 +56,28 @@ function inflect(w) {
     return r ? [...r[0], ...add(r[0])] : null;
   };
   const last = (ph) => ph[ph.length - 1].replace(/\d/, '');
-  const sEnding = (ph) => (['S', 'Z', 'SH', 'ZH', 'CH', 'JH'].includes(last(ph)) ? ['IH0', 'Z'] : ['P', 'T', 'K', 'F', 'TH'].includes(last(ph)) ? ['S'] : ['Z']);
+  const sEnding = (ph) =>
+    ['S', 'Z', 'SH', 'ZH', 'CH', 'JH'].includes(last(ph))
+      ? ['IH0', 'Z']
+      : ['P', 'T', 'K', 'F', 'TH'].includes(last(ph))
+        ? ['S']
+        : ['Z'];
   if (/'s$/.test(w)) return tryStem(w.slice(0, -2), sEnding);
   if (/s'$/.test(w)) return lookup(w.slice(0, -1)) && lookup(w.slice(0, -1))[0];
   if (/ies$/.test(w)) return tryStem(w.slice(0, -3) + 'y', () => ['Z']);
   if (/es$/.test(w)) return tryStem(w.slice(0, -2), sEnding) || tryStem(w.slice(0, -1), sEnding);
   if (/s$/.test(w)) return tryStem(w.slice(0, -1), sEnding);
   if (/ed$/.test(w)) {
-    const ed = (ph) => (['T', 'D'].includes(last(ph)) ? ['IH0', 'D'] : ['P', 'K', 'F', 'S', 'SH', 'CH', 'TH'].includes(last(ph)) ? ['T'] : ['D']);
+    const ed = (ph) =>
+      ['T', 'D'].includes(last(ph))
+        ? ['IH0', 'D']
+        : ['P', 'K', 'F', 'S', 'SH', 'CH', 'TH'].includes(last(ph))
+          ? ['T']
+          : ['D'];
     return tryStem(w.slice(0, -2), ed) || tryStem(w.slice(0, -1), ed);
   }
-  if (/ing$/.test(w)) return tryStem(w.slice(0, -3), () => ['IH0', 'NG']) || tryStem(w.slice(0, -3) + 'e', () => ['IH0', 'NG']);
+  if (/ing$/.test(w))
+    return tryStem(w.slice(0, -3), () => ['IH0', 'NG']) || tryStem(w.slice(0, -3) + 'e', () => ['IH0', 'NG']);
   if (/ly$/.test(w)) return tryStem(w.slice(0, -2), () => ['L', 'IY0']);
   return null;
 }
@@ -92,8 +103,45 @@ function allPhonesOf(word) {
 
 // ARPAbet → IPA（美式）。元音按重音区分 AH（ʌ / ə）和 ER（ɝ / ɚ）
 const IPA = {
-  AA: 'ɑ', AE: 'æ', AH: 'ʌ', AO: 'ɔ', AW: 'aʊ', AY: 'aɪ', EH: 'ɛ', ER: 'ɝ', EY: 'eɪ', IH: 'ɪ', IY: 'i', OW: 'oʊ', OY: 'ɔɪ', UH: 'ʊ', UW: 'u',
-  B: 'b', CH: 'tʃ', D: 'd', DH: 'ð', F: 'f', G: 'ɡ', HH: 'h', JH: 'dʒ', K: 'k', L: 'l', M: 'm', N: 'n', NG: 'ŋ', P: 'p', R: 'r', S: 's', SH: 'ʃ', T: 't', TH: 'θ', V: 'v', W: 'w', Y: 'j', Z: 'z', ZH: 'ʒ',
+  AA: 'ɑ',
+  AE: 'æ',
+  AH: 'ʌ',
+  AO: 'ɔ',
+  AW: 'aʊ',
+  AY: 'aɪ',
+  EH: 'ɛ',
+  ER: 'ɝ',
+  EY: 'eɪ',
+  IH: 'ɪ',
+  IY: 'i',
+  OW: 'oʊ',
+  OY: 'ɔɪ',
+  UH: 'ʊ',
+  UW: 'u',
+  B: 'b',
+  CH: 'tʃ',
+  D: 'd',
+  DH: 'ð',
+  F: 'f',
+  G: 'ɡ',
+  HH: 'h',
+  JH: 'dʒ',
+  K: 'k',
+  L: 'l',
+  M: 'm',
+  N: 'n',
+  NG: 'ŋ',
+  P: 'p',
+  R: 'r',
+  S: 's',
+  SH: 'ʃ',
+  T: 't',
+  TH: 'θ',
+  V: 'v',
+  W: 'w',
+  Y: 'j',
+  Z: 'z',
+  ZH: 'ʒ',
 };
 
 function ipaOf(phone) {
@@ -172,4 +220,14 @@ const PHONE_TIPS = {
   W: '双唇收圆再快速张开，不要咬唇',
 };
 
-module.exports = { phonesOf, allPhonesOf, toIpa, sentencePhones, norm, ipaOf, PHONE_TIPS, load, _reset: () => (dict = null) };
+module.exports = {
+  phonesOf,
+  allPhonesOf,
+  toIpa,
+  sentencePhones,
+  norm,
+  ipaOf,
+  PHONE_TIPS,
+  load,
+  _reset: () => (dict = null),
+};

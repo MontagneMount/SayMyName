@@ -291,6 +291,14 @@ button { cursor: pointer; }
 .word-chip.wrong { background: var(--red-soft); color: var(--red); text-decoration: line-through; }
 .word-chip.miss { background: var(--amber-soft); color: var(--amber); }
 .word-chip.extra { background: #eceff1; color: var(--ink-3); }
+/* 音标（规划 2.1.1）：放在词下面，删除线只划词本身 */
+.word-chip { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.35; }
+.word-chip.wrong { text-decoration: none; }
+.word-chip.wrong .word-text { text-decoration: line-through; }
+.word-ipa { font-size: 10.5px; opacity: 0.8; font-family: "Segoe UI", "Lucida Sans Unicode", "Arial Unicode MS", sans-serif; }
+.phone-issue { color: var(--red); }
+.phone-tips { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); }
+.phone-tips li { margin: 2px 0; }
 
 .sugg-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
 .sugg-item { display: flex; gap: 7px; font-size: 12px; line-height: 1.6; color: var(--ink-2);

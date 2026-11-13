@@ -98,12 +98,27 @@ function buildUnits(words, vocab, { blank = 0 } = {}) {
       const next = ph[i + 1];
       if (isVowel(p) && next === 'R' && R_COMBOS[base(p)]) {
         const tokens = [...targetsOf(p), ...R_COMBOS[base(p)], ...TARGETS.R];
-        units.push({ ids: idsOf(tokens), members: [{ w: wi, i, phone: p }, { w: wi, i: i + 1, phone: 'R' }], optional: false, wildcard: false, label: `${base(p)}+R` });
+        units.push({
+          ids: idsOf(tokens),
+          members: [
+            { w: wi, i, phone: p },
+            { w: wi, i: i + 1, phone: 'R' },
+          ],
+          optional: false,
+          wildcard: false,
+          label: `${base(p)}+R`,
+        });
         i++;
         continue;
       }
       const ids = idsOf(targetsOf(p));
-      units.push({ ids, members: [{ w: wi, i, phone: p }], optional: optionalPhone(p) || !ids.length, wildcard: false, label: p });
+      units.push({
+        ids,
+        members: [{ w: wi, i, phone: p }],
+        optional: optionalPhone(p) || !ids.length,
+        wildcard: false,
+        label: p,
+      });
     }
   });
   return units;
@@ -123,7 +138,8 @@ function logSoftmax(logits, T, V) {
   return out;
 }
 
-const logAddExp = (a, b) => (a === -Infinity ? b : b === -Infinity ? a : Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b))));
+const logAddExp = (a, b) =>
+  a === -Infinity ? b : b === -Infinity ? a : Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b)));
 
 /** 一帧上某个记号集合的 log 概率 */
 function setLogProb(lp, t, V, ids) {
@@ -146,7 +162,10 @@ function align(lp, T, V, units, { blank = 0, wildcardPenalty = 2 } = {}) {
   const NEG = -Infinity;
   const emit = new Float32Array(T * U);
   for (let t = 0; t < T; t++)
-    for (let u = 0; u < U; u++) emit[t * U + u] = units[u].ids.length ? setLogProb(lp, t, V, units[u].ids) - (units[u].wildcard ? wildcardPenalty : 0) : NEG;
+    for (let u = 0; u < U; u++)
+      emit[t * U + u] = units[u].ids.length
+        ? setLogProb(lp, t, V, units[u].ids) - (units[u].wildcard ? wildcardPenalty : 0)
+        : NEG;
   const blankLp = (t) => lp[t * V + blank];
   const em = (t, s) => (s % 2 === 0 ? blankLp(t) : emit[t * U + (s - 1) / 2]);
 
@@ -227,7 +246,12 @@ function scorePronunciation(logits, T, V, words, vocab, opts = {}) {
   const units = buildUnits(words, vocab, { blank });
   const segs = align(lp, T, V, units, { blank });
   const idToTok = Object.fromEntries(Object.entries(vocab).map(([k, v]) => [v, k]));
-  const out = words.map((w) => ({ word: w.word, phones: (w.phones || []).map((p) => ({ phone: p, score: null, heard: null, start: null, end: null })), score: null, known: !!(w.phones && w.phones.length) }));
+  const out = words.map((w) => ({
+    word: w.word,
+    phones: (w.phones || []).map((p) => ({ phone: p, score: null, heard: null, start: null, end: null })),
+    score: null,
+    known: !!(w.phones && w.phones.length),
+  }));
   if (!segs) return { ok: false, words: out, score: null };
 
   units.forEach((unit, u) => {

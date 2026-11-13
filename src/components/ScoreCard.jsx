@@ -3,7 +3,7 @@ import { scoreColor } from '../lib/utils.js';
 
 export default function ScoreCard({ result }) {
   if (!result) return null;
-  const { score, grade, stars, breakdown, stats, suggestions, issues, heard, words } = result;
+  const { score, grade, stars, breakdown, stats, suggestions, issues, heard, words, phoneTips } = result;
   const color = scoreColor(score);
 
   return (
@@ -49,15 +49,18 @@ export default function ScoreCard({ result }) {
       {words && words.length > 0 && (
         <div className="words-diff">
           {words.map((w, i) => {
-            if (w.type === 'ok') return <span key={i} className="word-chip ok">{w.ref}</span>;
+            const ipa = w.ipa ? <span className="word-ipa">/{w.ipa}/</span> : null;
+            if (w.type === 'ok') return <span key={i} className="word-chip ok">{w.ref}{ipa}</span>;
             if (w.type === 'sub') {
+              const tip = `应读 ${w.ref}${w.ipa ? ` /${w.ipa}/` : ''}，识别为 ${w.hyp}${w.hypIpa ? ` /${w.hypIpa}/` : ''}`;
               return (
-                <span key={i} className="word-chip wrong" title={`应读 ${w.ref}，识别为 ${w.hyp}`}>
-                  {w.ref}
+                <span key={i} className="word-chip wrong" title={tip}>
+                  <span className="word-text">{w.ref}</span>
+                  {ipa}
                 </span>
               );
             }
-            if (w.type === 'del') return <span key={i} className="word-chip miss">{w.ref}</span>;
+            if (w.type === 'del') return <span key={i} className="word-chip miss">{w.ref}{ipa}</span>;
             return <span key={i} className="word-chip extra">{w.hyp}</span>;
           })}
         </div>
@@ -67,9 +70,21 @@ export default function ScoreCard({ result }) {
         <div className="heard-line">
           <b>读偏的词：</b>
           {issues.substitutions.map((s, i) => (
-            <span key={i}>{s.expected}（听成 {s.heard}）{i < issues.substitutions.length - 1 ? '，' : ''}</span>
+            <span key={i}>
+              {s.expected}（听成 {s.heard}
+              {s.phones ? <span className="phone-issue">，{s.phones}</span> : null}）
+              {i < issues.substitutions.length - 1 ? '，' : ''}
+            </span>
           ))}
         </div>
+      )}
+
+      {phoneTips && phoneTips.length > 0 && (
+        <ul className="phone-tips">
+          {phoneTips.map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+        </ul>
       )}
 
       <div className="heard-line">

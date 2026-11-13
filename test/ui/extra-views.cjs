@@ -410,4 +410,45 @@ module.exports = [
     expect: `window.__voiceRec === 'recording' && document.querySelectorAll('.chat-msg.me').length === 1 && /iced latte/.test(document.querySelector('.chat-msg.me').textContent) && document.querySelectorAll('.chat-msg.ai').length === 2 && /开口/.test(document.querySelector('.chat-latency').textContent)`,
     after: `(async () => { document.querySelector('.chat-voice-toggle').click(); ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
+  {
+    // 2.1.1：跟读评分卡里的音标和「哪个音读错了」。主进程把识别结果换成「把某个词读偏一个音」
+    name: 'score-ipa',
+    go: async () => {
+      const g2p = require('../../electron/lib/pron/g2p.js');
+      const SWAPS = [[/^th/, 's'], [/^v/, 'w'], [/^r/, 'l'], [/^l/, 'n'], [/^n/, 'l'], [/^w/, 'v'], [/^s/, 'th'], [/^b/, 'p'], [/^p/, 'b'], [/^d/, 't'], [/^t/, 'd'], [/^f/, 'p']];
+      global.__smokeScoreHeard = (target) => {
+        const words = target.split(/\s+/);
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i].toLowerCase().replace(/[^a-z']/g, '');
+          if (w.length < 3 || !g2p.phonesOf(w)) continue;
+          for (const [re, to] of SWAPS) {
+            const c = w.replace(re, to);
+            if (c !== w && g2p.phonesOf(c)) {
+              words[i] = c;
+              return words.join(' ');
+            }
+          }
+        }
+        return words.slice(1).join(' ');
+      };
+      return `(async () => {
+        document.querySelectorAll('.tab')[0].click();
+        await new Promise((r) => setTimeout(r, 400));
+        const pre = document.querySelector('.ctrl-line .toggle');
+        window.__preWasOn = !!(pre && pre.classList.contains('on'));
+        if (window.__preWasOn) pre.click();
+        await new Promise((r) => setTimeout(r, 200));
+        document.querySelector('.shadow-btn').click();
+        for (let i = 0; i < 40 && !document.querySelector('.rec-head'); i++) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 1500));
+        ${clickText('.rec-actions .btn', '停止并评分')};
+        for (let i = 0; i < 150 && !document.querySelector('.score-card'); i++) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.score-card').scrollIntoView({ block: 'center' });
+      })()`;
+    },
+    wait: 400,
+    check: ['.word-chip.ok', '.word-chip.ok .word-ipa', '.word-chip.wrong', '.phone-issue', '.phone-tips li'],
+    expect: `document.querySelectorAll('.word-ipa').length >= 3 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了/.test(document.querySelector('.phone-issue')?.textContent || '')`,
+    after: `(async () => { if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
+  },
 ];

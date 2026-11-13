@@ -25,6 +25,12 @@ const out = [...map.entries()]
   .sort((a, b) => (a[0] < b[0] ? -1 : 1))
   .map(([w, l]) => `${w}\t${l.join('|')}`)
   .join('\n');
-const dest = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'resources', 'dict', 'cmudict.tsv.gz');
+const dest = path.join(
+  path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')),
+  '..',
+  'resources',
+  'dict',
+  'cmudict.tsv.gz',
+);
 fs.writeFileSync(dest, zlib.gzipSync(Buffer.from(out + '\n'), { level: 9 }));
 console.log(`${map.size} 个词 → ${dest} (${Math.round(fs.statSync(dest).size / 1024)} KB)`);
