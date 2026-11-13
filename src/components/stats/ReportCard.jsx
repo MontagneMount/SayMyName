@@ -1,0 +1,132 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useStore } from '../../store.js';
+import BADGES from '../../../content/badges.json';
+import { buildReport } from '../../lib/report.js';
+
+const api = window.api;
+
+function Change({ v, unit = '' }) {
+  if (v == null || v === 0) return <span className="report-change flat">与上期持平</span>;
+  return (
+    <span className={`report-change ${v > 0 ? 'up' : 'down'}`}>
+      {v > 0 ? '↑' : '↓'} {Math.abs(v)}
+      {unit}
+    </span>
+  );
+}
+
+/** 2.4.5 周报 / 月报：上一个完整周期的学习情况，可导出 PNG 长图 */
+export default function ReportCard() {
+  const notify = useStore((s) => s.notify);
+  const [kind, setKind] = useState('week');
+  const [r, setR] = useState(null);
+  const ref = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      api.statsDays ? api.statsDays() : {},
+      api.badgesGet().catch(() => ({})),
+      api.mywordsList({ limit: 10 }).catch(() => []),
+    ])
+      .then(
+        ([days, unlocked, hard]) =>
+          alive && setR(buildReport({ kind, days, unlocked, badgeDefs: BADGES.badges || [], hardWords: hard })),
+      )
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [kind]);
+
+  async function exportPng() {
+    const el = ref.current;
+    if (!el) return;
+    const b = el.getBoundingClientRect();
+    try {
+      const f = await api.reportPng({
+        rect: { x: Math.round(b.left), y: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) },
+        name: `${kind === 'week' ? '周报' : '月报'}-${r.from}`,
+      });
+      if (f) notify('已导出图片：' + f, 'success');
+    } catch (e) {
+      notify(e.message || '导出失败', 'error');
+    }
+  }
+
+  if (!r) return null;
+  const t = r.totals;
+  return (
+    <section className="setting-card report-card" ref={ref}>
+      <div className="report-head">
+        <h3>
+          {kind === 'week' ? '上周' : '上月'}学习报告 <span className="report-range">{r.label}</span>
+        </h3>
+        <div className="seg-tabs">
+          <button className={`seg-tab report-week ${kind === 'week' ? 'active' : ''}`} onClick={() => setKind('week')}>
+            周报
+          </button>
+          <button
+            className={`seg-tab report-month ${kind === 'month' ? 'active' : ''}`}
+            onClick={() => setKind('month')}
+          >
+            月报
+          </button>
+        </div>
+        <button className="btn sm report-png" onClick={exportPng} title="把这张报告存成 PNG 图片（适合分享）">
+          导出图片
+        </button>
+      </div>
+      {r.empty ? (
+        <div className="report-empty">这个周期没有学习记录。</div>
+      ) : (
+        <>
+          <div className="report-grid">
+            <div className="report-cell">
+              <div className="report-label">学习时长</div>
+              <div className="report-value">{t.minutes} 分钟</div>
+              <Change v={r.change.minutes} unit=" 分钟" />
+            </div>
+            <div className="report-cell">
+              <div className="report-label">跟读</div>
+              <div className="report-value">{t.attempts} 句</div>
+              <Change v={r.change.attempts} unit=" 句" />
+            </div>
+            <div className="report-cell">
+              <div className="report-label">平均分</div>
+              <div className="report-value">{t.avgScore ?? '—'}</div>
+              <Change v={r.change.avgScore} unit=" 分" />
+            </div>
+            <div className="report-cell">
+              <div className="report-label">学习天数</div>
+              <div className="report-value">{t.activeDays} 天</div>
+              <Change v={r.change.activeDays} unit=" 天" />
+            </div>
+            <div className="report-cell">
+              <div className="report-label">背词 / 新词</div>
+              <div className="report-value">
+                {t.reviews} / {t.newWords}
+              </div>
+            </div>
+            <div className="report-cell">
+              <div className="report-label">听写正确率</div>
+              <div className="report-value">{t.dictationRate == null ? '—' : t.dictationRate + '%'}</div>
+            </div>
+          </div>
+          {r.badges.length > 0 && (
+            <div className="report-line report-badges">
+              新解锁徽章：
+              {r.badges.map((b) => (
+                <span key={b.id} className="report-badge">
+                  {b.icon} {b.name}
+                </span>
+              ))}
+            </div>
+          )}
+          {r.hardWords.length > 0 && (
+            <div className="report-line report-hard">当前难词前 10：{r.hardWords.join('、')}</div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

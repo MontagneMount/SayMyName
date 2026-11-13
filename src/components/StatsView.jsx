@@ -5,6 +5,7 @@ import Heatmap from './stats/Heatmap.jsx';
 import { useStore } from '../store.js';
 import { computeStreak, dayKey, ruleFromSettings } from '../lib/streak.js';
 import BadgeWall from './stats/BadgeWall.jsx';
+import ReportCard from './stats/ReportCard.jsx';
 
 const RANGES = [7, 30, 90];
 const SRS_PARTS = [
@@ -148,6 +149,8 @@ export default function StatsView() {
             ；每月 {settings.streakFreezePerMonth ?? 1} 张补签卡，漏一天自动补上。可以在「设置」里改。
           </p>
         </section>
+
+        <ReportCard />
 
         <BadgeWall />
 

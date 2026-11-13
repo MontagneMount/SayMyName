@@ -1663,3 +1663,19 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .badge-item.off .badge-name { color: var(--ink-2); }
 .badge-bar { width: 70%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .badge-bar i { display: block; height: 100%; background: var(--accent); }
+
+/* 2.4.5 周报 / 月报 */
+.report-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.report-head h3 { flex: 1; margin: 0; }
+.report-range { font-size: 12px; font-weight: normal; color: var(--ink-2); margin-left: 6px; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+.report-cell { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; }
+.report-label { font-size: 12px; color: var(--ink-2); }
+.report-value { font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.report-change { font-size: 12px; }
+.report-change.up { color: var(--green); }
+.report-change.down { color: var(--red); }
+.report-change.flat { color: var(--ink-3); }
+.report-line { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.report-badge { margin-left: 8px; color: var(--ink); }
+.report-empty { margin-top: 10px; font-size: 13px; color: var(--ink-3); }

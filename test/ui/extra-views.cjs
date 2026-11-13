@@ -862,4 +862,26 @@ module.exports = [
     expect: `document.querySelectorAll('.badge-item').length >= 20 && [...document.querySelectorAll('.badge-item.on .badge-name')].some((x) => x.textContent === '开口第一句')`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // 2.4.5 周报 / 月报：学习统计页的报告卡片，切到月报再切回周报，并把卡片导出成 PNG（直接给路径，不弹保存框）
+  {
+    name: 'report',
+    go: `(async () => {
+      ${clickText('.tab', '学习统计')};
+      for (let i = 0; i < 40 && !document.querySelector('.report-card'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.report-month').click();
+      await new Promise((r) => setTimeout(r, 300));
+      window.__rpMonth = document.querySelector('.report-card h3').textContent;
+      document.querySelector('.report-week').click();
+      await new Promise((r) => setTimeout(r, 300));
+      document.querySelector('.report-card').scrollIntoView({ block: 'start' });
+      await new Promise((r) => setTimeout(r, 200));
+      const b = document.querySelector('.report-card').getBoundingClientRect();
+      const info = await window.api.info();
+      window.__rpFile = await window.api.reportPng({ rect: { x: Math.round(b.left), y: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) }, out: info.dataDir + '/exports/ui-report.png' });
+    })()`,
+    wait: 300,
+    check: ['.report-card', '.report-head', '.report-range', '.report-week.active', '.report-png'],
+    expect: `window.__rpMonth.startsWith('上月') && document.querySelector('.report-card h3').textContent.startsWith('上周') && /ui-report\\.png$/.test(window.__rpFile || '') && !!(document.querySelector('.report-grid') || document.querySelector('.report-empty'))`,
+    after: `(async () => { delete window.__rpMonth; delete window.__rpFile; ${clickText('.tab', '学习跟读')}; })()`,
+  },
 ];
