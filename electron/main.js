@@ -15,6 +15,7 @@ const { transcribe } = require('./lib/asr');
 const { rankWords, wordFamily, mnemonic } = require('./lib/vocab');
 const dict = require('./lib/dict');
 const { createVocab } = require('./lib/vocabstore');
+const { removeDocFiles } = require('./lib/cleanup');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -378,7 +379,12 @@ function registerIpc() {
   ipcMain.handle('doc:update', (e, { id, patch }) => store.updateDoc(id, patch));
   ipcMain.handle('doc:reorder', (e, ids) => store.reorderDocs(ids));
   ipcMain.handle('doc:remove', (e, id) => {
+    const doc = store.getDoc(id);
     store.removeDoc(id);
+    // 记录先删掉、立即返回；磁盘文件在后台清理，不阻塞界面
+    if (doc) {
+      removeDocFiles(dirs, doc, store.getDocs()).catch(() => {});
+    }
     return true;
   });
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT' };
 
@@ -31,6 +32,7 @@ export default function Sidebar() {
   const [overId, setOverId] = useState(null);
   const [renameId, setRenameId] = useState(null);
   const [renameText, setRenameText] = useState('');
+  const [confirmDel, setConfirmDel] = useState(null);
 
   useEffect(() => {
     if (!pasteOpen) return;
@@ -183,11 +185,22 @@ export default function Sidebar() {
             <div className="lib-menu" style={{ left: ctx.x, top: ctx.y }}>
               <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>改名</button>
               <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? '取消置顶' : '置顶'}</button>
-              <button className="danger" onClick={() => { setCtx(null); if (confirm(`确定删除「${d.title}」吗？`)) removeDoc(d.id); }}>删除</button>
+              <button className="danger" onClick={() => { setCtx(null); setConfirmDel({ id: d.id, title: d.title }); }}>删除</button>
             </div>
           </>
         );
       })()}
+
+      {confirmDel && (
+        <ConfirmDialog
+          title="删除素材"
+          message={`确定删除「${confirmDel.title}」吗？这篇素材的音频和跟读录音也会一起从磁盘删除，无法恢复。`}
+          confirmText="删除"
+          danger
+          onCancel={() => setConfirmDel(null)}
+          onConfirm={() => { const id = confirmDel.id; setConfirmDel(null); removeDoc(id); }}
+        />
+      )}
 
       {renameId && (
         <div className="modal-mask" onClick={() => setRenameId(null)}>
