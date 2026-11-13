@@ -737,7 +737,8 @@ function registerIpc() {
     let example = d.example || '';
     let exampleZh = (d.exampleZh || '');
     if (!example) {
-      const t = await tatoebaP;
+      // 本地词典没有例句：Tatoeba 最多等 3 秒，别让背单词卡在“查词中”（以前有道接口会带例句）
+      const t = await Promise.race([tatoebaP, new Promise((r) => setTimeout(() => r(null), 3000))]);
       if (t) { example = t.en; exampleZh = t.zh; }
     }
     return {

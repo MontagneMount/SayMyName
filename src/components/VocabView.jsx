@@ -243,13 +243,11 @@ export default function VocabView() {
     setQuizLoading(true);
     (async () => {
       try {
-        const [d, pool] = await Promise.all([
-          api.vocabDetail({ word: cur.word }).catch(() => null),
-          api.quizDistractors(cur.word, 3).catch(() => null),
-        ]);
+        // 出题只用本地数据（生词本 + ECDICT），不等联网查词
+        const pool = await api.quizDistractors(cur.word, 3).catch(() => null);
         if (!alive) return;
-        const zh = (d && d.zh) || cur.zh || '';
-        const sentence = cur.sentence || (d && d.example) || '';
+        const zh = cur.zh || (pool && pool.zh) || '';
+        const sentence = cur.sentence || '';
         const kind = pickType(quizType, { hasSentence: !!sentence, hasZh: !!zh });
         const q = kind === 'spell' || !pool ? null : buildQuestion({ word: cur.word, zh, sentence, forms: pool.forms }, kind, pool.distractors);
         setQuestion(q);
