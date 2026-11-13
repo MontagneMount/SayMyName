@@ -210,6 +210,7 @@ export const useStore = create((set, get) => ({
 
   // 2.6.5 新手引导：开始时切到学习页并保证有一篇素材被选中；结束（走完或跳过）记下 onboardingDone
   tourOn: false,
+  reportPopup: null, // 2.4.5 { kind, id }：自动弹出的周报 / 月报
   startTour: () => {
     const st = get();
     const doc = st.doc || st.docs[0];

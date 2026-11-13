@@ -893,11 +893,12 @@ module.exports = [
       const b = document.querySelector('.report-card').getBoundingClientRect();
       const info = await window.api.info();
       window.__rpFile = await window.api.reportPng({ rect: { x: Math.round(b.left), y: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) }, out: info.dataDir + '/exports/ui-report.png' });
+      window.__rpPdf = await window.api.reportPng({ rect: { x: Math.round(b.left), y: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) }, out: info.dataDir + '/exports/ui-report.pdf', format: 'pdf' });
     })()`,
     wait: 300,
     check: ['.report-card', '.report-head', '.report-range', '.report-week.active', '.report-png'],
-    expect: `window.__rpMonth.startsWith('上月') && document.querySelector('.report-card h3').textContent.startsWith('上周') && /ui-report\\.png$/.test(window.__rpFile || '') && !!(document.querySelector('.report-grid') || document.querySelector('.report-empty'))`,
-    after: `(async () => { delete window.__rpMonth; delete window.__rpFile; ${clickText('.tab', '学习跟读')}; })()`,
+    expect: `window.__rpMonth.startsWith('上月') && document.querySelector('.report-card h3').textContent.startsWith('上周') && /ui-report\\.png$/.test(window.__rpFile || '') && /ui-report\\.pdf$/.test(window.__rpPdf || '') && !!(document.querySelector('.report-grid') || document.querySelector('.report-empty'))`,
+    after: `(async () => { delete window.__rpMonth; delete window.__rpFile; delete window.__rpPdf; ${clickText('.tab', '学习跟读')}; })()`,
   },
   // 2.6.1 迷你窗：打开迷你窗，用迷你窗的「下一句 / 上一句」命令（经主进程转发）控制主窗口切句，再关掉
   {
@@ -1300,6 +1301,32 @@ module.exports = [
       await S.getState().patchSettings({ uiLang: 'zh-CN' });
       delete window.__enTabs;
       await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
+  // 2.4.5 自动弹出：模拟「周一打开」（直接设 reportPopup）；有学习记录就弹出报告弹窗（截图），没有就静默记为已弹；关掉后记下这个周期
+  {
+    name: 'report-popup',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      window.__rpPrev = S.getState().settings.reportLastShown || '';
+      S.setState({ reportPopup: { kind: 'week', id: 'week:ui-test' } });
+      for (let i = 0; i < 30 && !(document.querySelector('.report-modal .report-grid') || document.querySelector('.report-modal .report-empty') || !S.getState().reportPopup); i++) await sleep(100);
+      await sleep(300);
+      window.__rpShown = !!document.querySelector('.report-modal .report-grid');
+    })()`,
+    wait: 300,
+    check: [],
+    expect: `window.__rpShown ? getComputedStyle(document.querySelector('.report-mask')).visibility === 'visible' && !!document.querySelector('.report-close') : window.__msStore.getState().settings.reportLastShown === 'week:ui-test'`,
+    after: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      const c = document.querySelector('.report-close'); if (c) c.click();
+      await sleep(300);
+      if (S.getState().reportPopup) throw new Error('报告弹窗没有关掉');
+      if (S.getState().settings.reportLastShown !== 'week:ui-test') throw new Error('没有记下已弹出的周期');
+      await S.getState().patchSettings({ reportLastShown: window.__rpPrev });
+      delete window.__rpPrev; delete window.__rpShown;
     })()`,
   },
 ];

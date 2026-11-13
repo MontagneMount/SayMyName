@@ -48,3 +48,19 @@ test('buildReport：本周期汇总、和上一周期比较、本期新徽章、
   assert.equal(r.empty, false);
   assert.equal(buildReport({ days: {}, now: new Date(2026, 10, 14) }).empty, true);
 });
+
+test('2.4.5 自动弹出：周一弹周报、1 号弹月报（同天优先月报）、同一周期只弹一次、可关闭', async () => {
+  const { dueReport } = await import('../../src/lib/report.js');
+  // 2026-11-16 周一
+  assert.deepEqual(dueReport(new Date(2026, 10, 16, 9)), { kind: 'week', id: 'week:2026-11-09' });
+  assert.equal(dueReport(new Date(2026, 10, 16, 0, 0)).id, 'week:2026-11-09'); // 周一 00:00 本地时间就算
+  assert.equal(dueReport(new Date(2026, 10, 15, 23, 59)), null); // 周日
+  assert.equal(dueReport(new Date(2026, 10, 16), 'week:2026-11-09'), null);
+  assert.equal(dueReport(new Date(2026, 10, 16), '', false), null);
+  // 2026-12-01 周二：月报
+  assert.deepEqual(dueReport(new Date(2026, 11, 1)), { kind: 'month', id: 'month:2026-11-01' });
+  // 2027-02-01 是周一：月报优先
+  assert.equal(dueReport(new Date(2027, 1, 1)).kind, 'month');
+  // 跨年：2027-01-01 弹 2026 年 12 月
+  assert.equal(dueReport(new Date(2027, 0, 1)).id, 'month:2026-12-01');
+});

@@ -88,3 +88,15 @@ export function buildReport({
     empty: a.activeDays === 0,
   };
 }
+
+/**
+ * 2.4.5 自动弹出：每月 1 号弹上月月报（优先），每周一弹上周周报；同一个周期只弹一次。
+ * @returns {{ kind: 'week'|'month', id: string } | null}  id 形如 week:2026-11-02 / month:2026-10-01
+ */
+export function dueReport(now = new Date(), lastShown = '', enabled = true) {
+  if (!enabled) return null;
+  const pick = now.getDate() === 1 ? 'month' : now.getDay() === 1 ? 'week' : null;
+  if (!pick) return null;
+  const id = `${pick}:${periodRange(pick, now, 0).from}`;
+  return id === lastShown ? null : { kind: pick, id };
+}

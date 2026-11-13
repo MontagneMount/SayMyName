@@ -253,6 +253,12 @@ export default function SettingsView() {
             </div>
           </Field>
 
+          <Field label="周报月报" help="每周一打开时弹出上周的周报，每月 1 号弹出上个月的月报（同一周期只弹一次，没有学习记录就不弹）。随时可以在「学习统计」里看。">
+            <label className="goal-input">
+              <input type="checkbox" className="report-auto" checked={settings.reportAuto !== false} onChange={(e) => save({ reportAuto: e.target.checked })} /> 自动弹出
+            </label>
+          </Field>
+
           <Field label="每日目标" help="顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项">
             <div className="goal-inputs">
               {[

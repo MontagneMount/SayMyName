@@ -16,9 +16,9 @@ function Change({ v, unit = '' }) {
 }
 
 /** 2.4.5 周报 / 月报：上一个完整周期的学习情况，可导出 PNG 长图 */
-export default function ReportCard() {
+export default function ReportCard({ initialKind = 'week', onLoaded } = {}) {
   const notify = useStore((s) => s.notify);
-  const [kind, setKind] = useState('week');
+  const [kind, setKind] = useState(initialKind);
   const [r, setR] = useState(null);
   const ref = useRef(null);
   useEffect(() => {
@@ -28,17 +28,19 @@ export default function ReportCard() {
       api.badgesGet().catch(() => ({})),
       api.mywordsList({ limit: 10 }).catch(() => []),
     ])
-      .then(
-        ([days, unlocked, hard]) =>
-          alive && setR(buildReport({ kind, days, unlocked, badgeDefs: BADGES.badges || [], hardWords: hard })),
-      )
+      .then(([days, unlocked, hard]) => {
+        if (!alive) return;
+        const rep = buildReport({ kind, days, unlocked, badgeDefs: BADGES.badges || [], hardWords: hard });
+        setR(rep);
+        if (onLoaded) onLoaded(rep);
+      })
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, [kind]);
 
-  async function exportPng() {
+  async function exportPng(format = 'png') {
     const el = ref.current;
     if (!el) return;
     const b = el.getBoundingClientRect();
@@ -46,8 +48,9 @@ export default function ReportCard() {
       const f = await api.reportPng({
         rect: { x: Math.round(b.left), y: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) },
         name: `${kind === 'week' ? '周报' : '月报'}-${r.from}`,
+        format,
       });
-      if (f) notify('已导出图片：' + f, 'success');
+      if (f) notify((format === 'pdf' ? '已导出 PDF：' : '已导出图片：') + f, 'success');
     } catch (e) {
       notify(e.message || '导出失败', 'error');
     }
@@ -72,8 +75,15 @@ export default function ReportCard() {
             月报
           </button>
         </div>
-        <button className="btn sm report-png" onClick={exportPng} title="把这张报告存成 PNG 图片（适合分享）">
+        <button
+          className="btn sm report-png"
+          onClick={() => exportPng('png')}
+          title="把这张报告存成 PNG 图片（适合分享）"
+        >
           导出图片
+        </button>
+        <button className="btn sm report-pdf" onClick={() => exportPng('pdf')} title="把这张报告存成 PDF">
+          导出 PDF
         </button>
       </div>
       {r.empty ? (
