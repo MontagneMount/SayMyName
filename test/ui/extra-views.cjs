@@ -774,6 +774,10 @@ module.exports = [
     after: `(async () => {
       for (const x of (await window.api.mistakesList({})).items) await window.api.mistakesRemove({ id: x.id });
       ${clickText('.spell-source .seg-tab', '本篇')};
+      // 生词页各分页的状态是常驻的，切回「背单词」，免得影响后面主题的截图
+      ${clickText('.tab', '生词背诵')};
+      await new Promise((r) => setTimeout(r, 300));
+      ${clickText('.seg-tab', '背单词')};
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
