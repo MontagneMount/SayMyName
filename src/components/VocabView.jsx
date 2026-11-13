@@ -509,38 +509,6 @@ export default function VocabView() {
     }
   }
 
-  function toggleSelect(word) {
-    setSelected((s) => (s.includes(word) ? s.filter((x) => x !== word) : [...s, word]));
-  }
-
-  function pageWords() {
-    return libList.slice((page - 1) * pageSize, page * pageSize).map((x) => x.word);
-  }
-
-  function toggleAllOnPage() {
-    // 表头全选 = 当前筛选下的全部词（不只是这一页），避免分页时误以为全删了
-    const words = libList.map((x) => x.word);
-    const all = words.every((w) => selected.includes(w));
-    setSelected((s) => (all ? s.filter((w) => !words.includes(w)) : [...new Set([...s, ...words])]));
-  }
-
-  // 列宽拖拽（像 Excel 一样拉表头右边缘）
-  function startResize(i, e) {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = cols[i];
-    const move = (ev) => {
-      const w = Math.max(70, Math.min(640, startW + ev.clientX - startX));
-      setCols((c) => { const n = [...c]; n[i] = Math.round(w); return n; });
-    };
-    const up = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
-  }
-
   // ---------------------------------------------------------------- 渲染
   const accuracy = (stats.correct + stats.wrong + stats.unknown)
     ? Math.round((stats.correct / (stats.correct + stats.wrong + stats.unknown)) * 100)

@@ -78,11 +78,12 @@ export default function SettingsView() {
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
-  if (!settings) return null;
-
   useEffect(() => {
     api.asrModels().then((r) => setAsrModels((r && r.models) || [])).catch(() => setAsrModels([]));
   }, []);
+
+  // 注意：所有 Hook 必须写在这句之前（之前 asrModels 的 useEffect 写在了 return 之后，违反 Hook 规则）
+  if (!settings) return null;
 
   const save = (patch) => patchSettings(patch).catch((e) => notify(e.message, 'error'));
 
