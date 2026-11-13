@@ -49,10 +49,46 @@ async function warm(opts = {}) {
   }
 }
 
+const PHONEME_MODEL = 'onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX';
+
+/**
+ * 音素识别（规划 2.1.1 第二步，实验功能）：返回逐帧 logits（Float32Array，T×V）和模型词表。
+ * 第一次用会下载约 318 MB 的 int8 模型。
+ */
+async function phonemeLogits(audioPath, opts = {}) {
+  const base = path.join(os.tmpdir(), `ph-${Date.now()}-${Math.round(Math.random() * 1e6)}`);
+  const f32 = base + '.f32';
+  const out = base + '.logits';
+  await toFloat32(audioPath, f32);
+  try {
+    const r = await getWorker().run(
+      {
+        type: 'phonemes',
+        f32,
+        out,
+        model: opts.model || PHONEME_MODEL,
+        remoteHost: opts.remoteHost || 'https://hf-mirror.com',
+        cacheDir: opts.cacheDir || '',
+        threads: opts.threads || 0,
+      },
+      { onMessage: opts.onProgress, signal: opts.signal },
+    );
+    const buf = fs.readFileSync(out);
+    const logits = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + r.T * r.V * 4));
+    return { ...r, logits };
+  } finally {
+    for (const f of [f32, out]) {
+      try {
+        fs.unlinkSync(f);
+      } catch (_) {}
+    }
+  }
+}
+
 function stopWorker() {
   if (worker) worker.stop();
 }
 
 const workerStats = () => (worker ? worker.stats() : { running: false, starts: 0, jobs: 0, queued: 0 });
 
-module.exports = { transcribe, warm, stopWorker, workerStats };
+module.exports = { transcribe, warm, stopWorker, workerStats, phonemeLogits, PHONEME_MODEL };

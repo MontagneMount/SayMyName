@@ -2,6 +2,8 @@
  * 常驻 ASR worker（基础件 F1）：模型只加载一次，按行收发 JSON。
  * stdin  一行一个任务：{ id, type: 'transcribe', f32, model, remoteHost, cacheDir, localDir, language }
  *                      （可选 threads：推理线程数；timestamps: false 表示短录音不要时间轴）
+ *                      { id, type: 'phonemes', f32, out, model, remoteHost, cacheDir, localDir }：音素识别模型（规划 2.1.1），
+ *                        逐帧 logits 以 float32 写到 out 文件，返回 { T, V, vocab, ms }
  *                      { id, type: 'load', ...同上不含 f32 }（预热）| { id, type: 'ping' } | { type: 'cancel', target } | { type: 'exit' }
  * stdout 一行一条消息：{ id, type: 'start'|'stage'|'progress'|'result'|'error', ... }；启动后先输出 { type: 'ready' }
  * 任务串行执行；取消由主进程负责（排队中的直接丢弃，执行中的结束进程重启）。
@@ -91,6 +93,59 @@ async function transcribe(job) {
   return { text: String(out.text || '').trim(), chunks, duration, ms: Date.now() - t0 };
 }
 
+// 音素识别（规划 2.1.1 第二步）：wav2vec2 CTC 模型，输出 espeak 风格 IPA 记号的逐帧 logits
+const ctcs = new Map();
+async function getCtc(job) {
+  const model = job.model || 'onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX';
+  const threads = Number(job.threads) > 0 ? Math.round(job.threads) : DEFAULT_THREADS;
+  const key = `${model}|${job.remoteHost || ''}|${threads}`;
+  if (!ctcs.has(key)) {
+    if (!tf) tf = await import('@huggingface/transformers');
+    const { AutoProcessor, AutoModelForCTC, AutoTokenizer, env } = tf;
+    if (job.cacheDir) env.cacheDir = job.cacheDir;
+    if (job.remoteHost) env.remoteHost = job.remoteHost;
+    env.allowLocalModels = false;
+    env.allowRemoteModels = true;
+    send({ id: job.id, type: 'stage', stage: 'load-model', model });
+    const progress_callback = (ev) => {
+      if (ev && ev.status === 'progress' && typeof ev.progress === 'number')
+        send({ id: job.id, type: 'progress', stage: 'download', file: ev.file, progress: ev.progress });
+    };
+    const p = Promise.all([
+      AutoProcessor.from_pretrained(model, { progress_callback }),
+      AutoModelForCTC.from_pretrained(model, {
+        dtype: 'q8',
+        device: 'cpu',
+        session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 },
+        progress_callback,
+      }),
+      AutoTokenizer.from_pretrained(model, { progress_callback }),
+    ]).then(([processor, net, tok]) => {
+      const vocab = {};
+      const map = tok.model && tok.model.tokens_to_ids;
+      if (map && typeof map.forEach === 'function') map.forEach((id, t) => (vocab[t] = id));
+      return { processor, net, vocab };
+    });
+    ctcs.set(key, p);
+    p.catch(() => ctcs.delete(key));
+  }
+  return { ...(await ctcs.get(key)), model };
+}
+
+async function phonemes(job) {
+  const { processor, net, vocab, model } = await getCtc(job);
+  const buf = fs.readFileSync(job.f32);
+  const f32 = new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.byteLength / 4));
+  send({ id: job.id, type: 'stage', stage: 'phonemes' });
+  const t0 = Date.now();
+  const inputs = await processor(f32);
+  const { logits } = await net(inputs);
+  const [, T, V] = logits.dims;
+  const data = logits.data instanceof Float32Array ? logits.data : Float32Array.from(logits.data);
+  fs.writeFileSync(job.out, Buffer.from(data.buffer, data.byteOffset, T * V * 4));
+  return { T, V, vocab, model, duration: f32.length / 16000, ms: Date.now() - t0 };
+}
+
 const queue = [];
 let busy = false;
 async function pump() {
@@ -101,6 +156,7 @@ async function pump() {
     send({ id: job.id, type: 'start' });
     try {
       if (job.type === 'transcribe') send({ id: job.id, type: 'result', value: await transcribe(job) });
+      else if (job.type === 'phonemes') send({ id: job.id, type: 'result', value: await phonemes(job) });
       else if (job.type === 'load') {
         const r = await getPipeline(job);
         send({ id: job.id, type: 'result', value: { loaded: r.model, cached: r.cached } });
