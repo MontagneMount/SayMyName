@@ -970,7 +970,7 @@ function registerIpc() {
       paused: !!ro.paused,
       kind: 'net',
       title: urlStr,
-      meta: { type: 'url' , restore: { type: 'url', args: { urlStr, taskId: null, opts } }, restored: !!ro.restored },
+      meta: { type: 'url', restore: { type: 'url', args: { urlStr, taskId: null, opts } }, restored: !!ro.restored },
       run: async (ctx) => {
         const doc = await importUrl(urlStr, {
           settings: { ...settingsWithCache(), ytdlpBin: bundledYtdlp() },
@@ -1011,7 +1011,7 @@ function registerIpc() {
       paused: !!ro.paused,
       kind: 'net',
       title: url,
-      meta: { type: 'web' , restore: { type: 'web', args: { url } }, restored: !!ro.restored },
+      meta: { type: 'web', restore: { type: 'web', args: { url } }, restored: !!ro.restored },
       run: async (ctx) => {
         await ctx.checkpoint();
         ctx.progress(20, '下载网页');
@@ -1035,7 +1035,7 @@ function registerIpc() {
       paused: !!ro.paused,
       kind: 'asr',
       title: title || audio,
-      meta: { type: 'rss' , restore: { type: 'rss', args: { audio, title } }, restored: !!ro.restored },
+      meta: { type: 'rss', restore: { type: 'rss', args: { audio, title } }, restored: !!ro.restored },
       run: async (ctx) => {
         ctx.progress(5, '下载音频');
         const r = await net.fetch(audio);
@@ -1091,7 +1091,7 @@ function registerIpc() {
       paused: !!ro.paused,
       kind: 'translate',
       title: `翻译 · ${doc0.title}`,
-      meta: { type: 'translate', docId: doc0.id , restore: { type: 'translate', args: req }, restored: !!ro.restored },
+      meta: { type: 'translate', docId: doc0.id, restore: { type: 'translate', args: req }, restored: !!ro.restored },
       run: (ctx) => translateDocJob(req, ctx),
     });
     return job;
@@ -1153,7 +1153,7 @@ function registerIpc() {
       paused: !!ro.paused,
       kind: 'tts',
       title: `配音 · ${doc0.title}`,
-      meta: { type: 'tts', docId: doc0.id , restore: { type: 'tts', args: req }, restored: !!ro.restored },
+      meta: { type: 'tts', docId: doc0.id, restore: { type: 'tts', args: req }, restored: !!ro.restored },
       run: (ctx) => ttsDocJob(req, ctx),
     });
     return job;
