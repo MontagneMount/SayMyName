@@ -131,7 +131,7 @@ function levelText(input) {
       const base = baseOf(t);
       const lv = wordLevel(base);
       if (lv == null) return;
-      const k = base.toLowerCase();
+      const k = ecdict.lemma(base.toLowerCase()) || base.toLowerCase(); // yawn / yawns / yawned 算同一个词
       seen.set(k, (seen.get(k) || 0) + 1);
       if (seen.get(k) > MAX_REPEAT) return;
       counts[lv]++;
