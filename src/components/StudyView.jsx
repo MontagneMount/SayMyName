@@ -258,6 +258,32 @@ export default function StudyView() {
     } catch (_) {}
   }
 
+  // 2.6.1：迷你窗 / 全局快捷键发来的命令在这里执行；当前句变化时广播给迷你窗
+  useEffect(
+    () =>
+      window.api.onRemote((d) => {
+        const st = useStore.getState();
+        const cur = st.doc;
+        if (!d || !cur) return;
+        const i = st.currentIdx;
+        if (d.cmd === 'play') playSeg(i, { rate: st.settings.rate });
+        else if (d.cmd === 'next' && i < cur.segments.length - 1) st.setCurrentIdx(i + 1);
+        else if (d.cmd === 'prev' && i > 0) st.setCurrentIdx(i - 1);
+        else if (d.cmd === 'record') {
+          const btn = document.querySelector('.rec-live .btn.primary') || document.querySelector('.shadow-btn');
+          if (btn && !btn.disabled) btn.click();
+        }
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!doc) return;
+    const seg = doc.segments[currentIdx] || {};
+    window.api
+      .miniState({ title: doc.title, idx: currentIdx, total: doc.segments.length, en: seg.text || '', zh: seg.zh || '', theme: document.documentElement.getAttribute('data-theme') || 'light' })
+      .catch(() => {});
+  }, [doc && doc.id, currentIdx, doc && doc.segments[currentIdx] && doc.segments[currentIdx].zh]);
+
   // 键盘：空格播放当前句，上下切换
   useEffect(() => {
     function onKey(e) {
@@ -342,6 +368,9 @@ export default function StudyView() {
                 复述
               </button>
             )}
+            <button className="btn sm mini-open" title="缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）" onClick={() => window.api.miniToggle(true)}>
+              迷你窗
+            </button>
             {doc.segments.length > 1 && (
               <button
                 className="btn sm clip-open"

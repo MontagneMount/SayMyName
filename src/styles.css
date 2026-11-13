@@ -1692,3 +1692,26 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .storage-size { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .storage-clean { display: grid; gap: 6px; justify-items: start; }
 .storage-none { font-size: 12px; color: var(--ink-3); }
+
+/* 2.6.1 迷你窗 + 全局快捷键 */
+body.mini-body { overflow: hidden; background: var(--panel); }
+.mini { height: 100vh; display: flex; flex-direction: column; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-sizing: border-box; }
+.mini-drag { -webkit-app-region: drag; display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 11px; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.mini-drag input, .mini-drag button { -webkit-app-region: no-drag; }
+.mini-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-opacity { width: 64px; }
+.mini-x { background: none; border: 0; color: var(--ink-2); cursor: pointer; font-size: 14px; padding: 0 4px; }
+.mini-x:hover { color: var(--accent); }
+.mini-body-row { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 0; }
+.mini-text { flex: 1; min-width: 0; }
+.mini-en { font-size: 14px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mini-zh { font-size: 12px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-btns { display: flex; gap: 6px; }
+.mini-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.mini-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.mini-btn.on { background: var(--red); color: #fff; border-color: var(--red); }
+.ghk { display: grid; gap: 6px; }
+.ghk-list { display: grid; gap: 4px; }
+.ghk-row { display: grid; grid-template-columns: 140px 170px auto; align-items: center; gap: 8px; font-size: 13px; }
+.ghk-row.bad .ghk-input { border-color: var(--red); }
+.ghk-bad { color: var(--red); font-size: 12px; }

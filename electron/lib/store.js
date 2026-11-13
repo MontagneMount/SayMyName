@@ -60,6 +60,8 @@ const DEFAULT_SETTINGS = {
   dailyGoals: { attempts: 20, minutes: 15, reviews: 0, dictation: 0 }, // 2.4.3 每日目标，0 = 不设这一项
   examName: '',              // 2.4.3 考试倒计时：名称（如 雅思）
   examDate: '',
+  globalHotkeysEnabled: false, // 2.6.1 全局快捷键（默认关，开了之后在后台也能用）
+  miniOpacity: 0.95,         // 2.6.1 迷你窗不透明度
   reminderEnabled: false,    // 2.4.6 桌面提醒（默认关）
   reminderTimes: ['20:30'],  // 2.4.6 每天提醒时间，可多个              // 2.4.3 考试日期 YYYY-MM-DD，空 = 不显示倒计时   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句

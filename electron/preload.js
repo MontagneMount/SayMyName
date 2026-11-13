@@ -45,6 +45,22 @@ contextBridge.exposeInMainWorld('api', {
   backupCreate: (opts) => invoke('backup:create', opts),
   backupRestore: (opts) => invoke('backup:restore', opts),
   storageUsage: () => invoke('storage:usage'),
+  miniToggle: (force) => invoke('mini:toggle', force),
+  miniCommand: (cmd) => invoke('mini:command', cmd),
+  miniState: (st) => invoke('mini:state', st),
+  miniGet: () => invoke('mini:get'),
+  miniOpacity: (v) => invoke('mini:opacity', v),
+  hotkeysApply: () => invoke('hotkeys:apply'),
+  onRemote: (cb) => {
+    const handler = (e, d) => cb(d);
+    ipcRenderer.on('remote', handler);
+    return () => ipcRenderer.removeListener('remote', handler);
+  },
+  onMiniState: (cb) => {
+    const handler = (e, d) => cb(d);
+    ipcRenderer.on('mini-state', handler);
+    return () => ipcRenderer.removeListener('mini-state', handler);
+  },
   storageCleanup: (opts) => invoke('storage:cleanup', opts),
 
   getDocs: () => invoke('store:docs'),
