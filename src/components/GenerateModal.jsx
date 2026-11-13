@@ -84,7 +84,7 @@ export default function GenerateModal({ onClose }) {
           <label>
             <span>{tr('体裁')}</span>
             <select className="mini-select gen-genre" value={p.genre} onChange={(e) => setP({ ...p, genre: e.target.value })}>
-              {GENRES.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+              {GENRES.map((g) => <option key={g.key} value={g.key}>{tr(g.label)}</option>)}
             </select>
           </label>
         </div>

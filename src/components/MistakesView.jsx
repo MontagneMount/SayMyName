@@ -206,7 +206,7 @@ export default function MistakesView({ voice, rate = 1 }) {
         <select className="mini-select mk-since" value={since} onChange={(e) => setSince(Number(e.target.value))}>
           {SINCE.map((o) => (
             <option key={o.v} value={o.v}>
-              {o.label}
+              {tr(o.label)}
             </option>
           ))}
         </select>

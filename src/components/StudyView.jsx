@@ -373,7 +373,7 @@ export default function StudyView() {
                   className={`mode-btn ${displayMode === m.key ? 'on' : ''}`}
                   onClick={() => setDisplayMode(m.key)}
                 >
-                  {m.label}
+                  {tr(m.label)}
                 </button>
               ))}
             </div>
@@ -407,7 +407,7 @@ export default function StudyView() {
               </button>
             )}
             <select className="mini-select" value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
-              {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
             <button className="btn sm" disabled={busy} onClick={doExport}>
               <IconDownload size={12} /> {tr('导出')}
@@ -458,7 +458,7 @@ export default function StudyView() {
                     title={m.help}
                     onClick={() => startAb(ab.idx, ab.rec, m.key)}
                   >
-                    {m.label}
+                    {tr(m.label)}
                   </button>
                 ))}
               </div>

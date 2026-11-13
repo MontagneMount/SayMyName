@@ -686,7 +686,7 @@ export default function VocabView() {
             </select>
             <span className="ctrl-label">{tr('背的顺序')}</span>
             <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? tr('按词表学新词时按词频从常用到少用') : ''}>
-              {ORDERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              {ORDERS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
             <span className="ctrl-label">{tr('题型')}</span>
             <select
@@ -695,7 +695,7 @@ export default function VocabView() {
               onChange={(e) => useStore.getState().patchSettings({ quizType: e.target.value }).catch(() => {})}
               title={tr('认词 + 拼写是原来的玩法；选择题用数字键 1–4 作答')}
             >
-              {QUIZ_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+              {QUIZ_TYPES.map((t) => <option key={t.key} value={t.key}>{tr(t.label)}</option>)}
             </select>
             <span className="ctrl-label">{tr('背几个')}</span>
             <input
@@ -957,7 +957,7 @@ export default function VocabView() {
               <option value="phrase">{tr('全短语')}</option>
             </select>
             <select className="mini-select" value={libSort} onChange={(e) => { setLibSort(e.target.value); setPage(1); }}>
-              {LIB_SORTS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+              {LIB_SORTS.map((x) => <option key={x.key} value={x.key}>{tr(x.label)}</option>)}
             </select>
             <div className="seg-tabs">
               <button className={`seg-tab ${mask === 'word' ? 'active' : ''}`} onClick={() => setMask('word')}>{tr('遮挡单词')}</button>

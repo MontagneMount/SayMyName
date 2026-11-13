@@ -190,12 +190,12 @@ export default function SettingsView() {
             <div className="goal-inputs">
               <select className="mini-select theme-select" value={settings.theme || 'light'} onChange={(e) => useStore.getState().setTheme(e.target.value)}>
                 {THEMES.map((t) => (
-                  <option key={t.key} value={t.key}>{t.label}</option>
+                  <option key={t.key} value={t.key}>{tr(t.label)}</option>
                 ))}
               </select>
               <select className="mini-select accent-select" value={settings.accent || 'teal'} onChange={(e) => useStore.getState().setAppearance({ accent: e.target.value })}>
                 {ACCENTS.map((t) => (
-                  <option key={t.key} value={t.key}>{t.label}</option>
+                  <option key={t.key} value={t.key}>{tr(t.label)}</option>
                 ))}
               </select>
               <label className="goal-input">
@@ -208,7 +208,7 @@ export default function SettingsView() {
             <div className="goal-inputs">
               <select className="mini-select ui-lang" aria-label="Language" value={settings.uiLang || 'zh-CN'} onChange={(e) => save({ uiLang: e.target.value })}>
                 {LANGS.map((l) => (
-                  <option key={l.key} value={l.key}>{l.label}</option>
+                  <option key={l.key} value={l.key}>{tr(l.label)}</option>
                 ))}
               </select>
             </div>
@@ -821,7 +821,7 @@ function StoragePanel({ notify }) {
             .sort((a, b) => b.bytes - a.bytes)
             .map((a) => (
               <div key={a.key} className="storage-area">
-                <span className="storage-label">{a.label}</span>
+                <span className="storage-label">{tr(a.label)}</span>
                 <span className="storage-bar">
                   <i style={{ width: `${Math.max(2, Math.round((a.bytes / Math.max(1, u.total)) * 100))}%` }} />
                 </span>
@@ -834,7 +834,7 @@ function StoragePanel({ notify }) {
             {groups.map((g) => (
               <label key={g.kind} className="goal-input storage-group">
                 <input type="checkbox" data-kind={g.kind} checked={!!pick[g.kind]} onChange={(e) => setPick({ ...pick, [g.kind]: e.target.checked })} />
-                {g.label}：{g.count} 项，{mb(g.bytes)}
+                {tr(g.label)}：{g.count} 项，{mb(g.bytes)}
               </label>
             ))}
             <button

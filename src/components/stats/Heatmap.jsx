@@ -31,7 +31,7 @@ export default function Heatmap({ days = {}, today, rule, frozen = [] }) {
     for (let r = 0; r < 7; r++) {
       const d = addDays(start, w * 7 + r);
       if (d > today) continue;
-      if (r === 0 && d.slice(8) <= '07') months.push({ w, label: `${Number(d.slice(5, 7))}月` });
+      if (r === 0 && d.slice(8) <= '07') months.push({ w, label: tr('{m}月', { m: Number(d.slice(5, 7)) }) });
       const v = days[d];
       const lv = levelOf(v, rule);
       cells.push({ d, w, r, lv, frozen: frozenSet.has(d), v });
@@ -43,13 +43,13 @@ export default function Heatmap({ days = {}, today, rule, frozen = [] }) {
       <svg className="heatmap" width={left + step * WEEKS} height={H} role="img" aria-label={tr('近一年打卡热力图')}>
         {months.map((m) => (
           <text key={m.w} className="hm-label" x={left + m.w * step} y={10}>
-            {m.label}
+            {tr(m.label)}
           </text>
         ))}
         {WD.map((l, r) =>
           l ? (
             <text key={r} className="hm-label" x={0} y={top + r * step + cell - 1}>
-              {l}
+              {tr(l)}
             </text>
           ) : null,
         )}
@@ -83,12 +83,12 @@ export default function Heatmap({ days = {}, today, rule, frozen = [] }) {
 
 function tip(c) {
   const d = parseDay(c.d);
-  const head = `${d.getMonth() + 1}月${d.getDate()}日`;
-  if (c.frozen) return `${head}：用了补签卡`;
-  if (!c.v) return `${head}：没有学习记录`;
+  const head = tr('{m}月{d}日', { m: d.getMonth() + 1, d: d.getDate() });
+  if (c.frozen) return tr('{h}：用了补签卡', { h: head });
+  if (!c.v) return tr('{h}：没有学习记录', { h: head });
   const parts = [];
-  if (c.v.minutes) parts.push(`学习 ${c.v.minutes} 分钟`);
-  if (c.v.attempts) parts.push(`跟读 ${c.v.attempts} 次`);
-  if (c.v.reviews) parts.push(`复习 ${c.v.reviews} 个词`);
-  return `${head}：${parts.join('，') || '没有学习记录'}（${LEVEL_TEXT[c.lv]}）`;
+  if (c.v.minutes) parts.push(tr('学习 {n} 分钟', { n: c.v.minutes }));
+  if (c.v.attempts) parts.push(tr('跟读 {n} 次', { n: c.v.attempts }));
+  if (c.v.reviews) parts.push(tr('复习 {n} 个词', { n: c.v.reviews }));
+  return `${head}: ${parts.join(tr('，')) || tr('没有学习记录')} (${tr(LEVEL_TEXT[c.lv])})`;
 }
