@@ -219,7 +219,11 @@ export default function StatsView() {
 
         <div className="stats-foot">
           累计：学习 {fmtMin(totals.minutes)} · 跟读 {totals.attempts} 次 · 复习单词 {totals.reviews} 次 · 听写{' '}
-          {totals.dictation} 题 · 导入素材 {totals.imports} 篇 · 有学习记录的天数 {activeDays}
+          {totals.dictation} 题 · 导入素材 {totals.imports} 篇{totals.retells ? ` · 复述 ${totals.retells} 次` : ''}
+          {totals.drills
+            ? ` · 发音对比练习 ${totals.drills} 题（正确 ${Math.round((totals.drillsOk / totals.drills) * 100)}%）`
+            : ''}{' '}
+          · 有学习记录的天数 {activeDays}
         </div>
       </div>
     </div>

@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('api', {
   chatListen: (req) => invoke('chat:listen', req),
   examNew: () => invoke('exam:new'),
   examScore: (req) => invoke('exam:score', req),
+  retellRun: (req) => invoke('retell:run', req),
   chatWarm: () => invoke('chat:warm'),
   onChatAudio: (cb) => {
     const handler = (e, d) => cb(d);
