@@ -7,6 +7,7 @@
  */
 const { RENDERER_TYPES } = require('../lib/activity');
 const srs = require('../lib/srs');
+const goals = require('../lib/goals');
 
 function register(ipcMain, ctx) {
   const act = () => ctx.getActivity();
@@ -17,6 +18,15 @@ function register(ipcMain, ctx) {
     return { ...s, vocab: srs.stats(vocab, { newPerDay: settings.srsNewPerDay || 20 }) };
   });
   ipcMain.handle('stats:days', () => act().allDays());
+  // 2.4.3 今日目标进度 + 考试倒计时
+  ipcMain.handle('goals:progress', () => {
+    const settings = (ctx.getSettings && ctx.getSettings()) || {};
+    return {
+      ...goals.goalProgress(act().summary({ days: 7 }).today, settings.dailyGoals),
+      examName: settings.examName || '',
+      examDays: goals.examCountdown(settings.examDate),
+    };
+  });
   ipcMain.handle('activity:heartbeat', () => act().heartbeat());
   ipcMain.handle('activity:log', (e, ev = {}) => {
     if (!ev || !RENDERER_TYPES.has(ev.type)) return false;

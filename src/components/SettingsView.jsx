@@ -182,6 +182,43 @@ export default function SettingsView() {
             />
           </Field>
 
+          <Field label="每日目标" help="顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项">
+            <div className="goal-inputs">
+              {[
+                ['attempts', '跟读', '句'],
+                ['reviews', '背词', '个'],
+                ['minutes', '学习', '分钟'],
+                ['dictation', '听写', '题'],
+              ].map(([k, label, unit]) => (
+                <label key={k} className="goal-input">
+                  {label}
+                  <input
+                    type="number" min={0} max={1000} style={{ width: 70 }}
+                    data-goal={k}
+                    value={(settings.dailyGoals && settings.dailyGoals[k]) ?? 0}
+                    onChange={(e) => save({ dailyGoals: { ...(settings.dailyGoals || {}), [k]: Math.max(0, Math.min(1000, parseInt(e.target.value, 10) || 0)) } })}
+                  />
+                  {unit}
+                </label>
+              ))}
+            </div>
+          </Field>
+
+          <Field label="考试倒计时" help="填了日期后顶栏显示“距××还有几天”；清空日期就不显示">
+            <div className="goal-inputs">
+              <input
+                className="exam-name" placeholder="考试名称，如 雅思" style={{ width: 140 }}
+                value={settings.examName || ''}
+                onChange={(e) => save({ examName: e.target.value.slice(0, 20) })}
+              />
+              <input
+                className="exam-date" type="date" style={{ width: 150 }}
+                value={settings.examDate || ''}
+                onChange={(e) => save({ examDate: e.target.value })}
+              />
+            </div>
+          </Field>
+
           <Field label="打卡：每天学习几分钟" help="学习统计里的打卡标准，三项任意一项达标就算当天打卡；填 0 表示不看这一项。默认 10 分钟">
             <input
               type="number" min={0} max={600} style={{ width: 100 }}

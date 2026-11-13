@@ -101,6 +101,18 @@ function createActivity(dir, { now = () => new Date() } = {}) {
   let lastBeat = 0;
   let dirty = false;
   let timer = null;
+  const listeners = new Set();
+  /** 2.4.3：汇总有变化时通知（目标进度推送用），出错不影响记录 */
+  function emit() {
+    if (!listeners.size) return;
+    const v = { ...emptyDay(), ...(state.days[localDay(now())] || {}) };
+    const today = withDerived(localDay(now()), v);
+    for (const fn of listeners) {
+      try {
+        fn(today);
+      } catch (_) {}
+    }
+  }
 
   function flush() {
     if (timer) {
@@ -120,7 +132,10 @@ function createActivity(dir, { now = () => new Date() } = {}) {
   function log(type, data = {}) {
     const ev = { ...data, type, t: (data.t ? new Date(data.t) : now()).toISOString() };
     fs.appendFileSync(path.join(dir, `${localMonth(ev.t)}.jsonl`), JSON.stringify(ev) + '\n', 'utf8');
-    if (applyEvent(state.days, ev)) saveSoon();
+    if (applyEvent(state.days, ev)) {
+      saveSoon();
+      emit();
+    }
     return ev;
   }
 
@@ -136,6 +151,7 @@ function createActivity(dir, { now = () => new Date() } = {}) {
       const d = (state.days[day] = { ...emptyDay(), ...(state.days[day] || {}) });
       d.seconds += seconds;
       saveSoon();
+      emit();
       return seconds;
     }
     return 0;
@@ -200,7 +216,11 @@ function createActivity(dir, { now = () => new Date() } = {}) {
   const touch = () => {
     dirty = true;
   };
-  return { log, heartbeat, rebuild, summary, allDays, flush, touch, state: () => state, dir };
+  const onUpdate = (fn) => {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  };
+  return { log, heartbeat, rebuild, summary, allDays, flush, touch, onUpdate, state: () => state, dir };
 }
 
 function withDerived(day, v) {

@@ -1,0 +1,71 @@
+import React, { useEffect, useState } from 'react';
+import { useStore } from '../store.js';
+
+const api = window.api;
+const R = 9;
+const C = 2 * Math.PI * R;
+
+/** 2.4.3 顶栏今日目标进度环 + 考试倒计时；点一下进学习统计 */
+export default function GoalRing() {
+  const settings = useStore((s) => s.settings);
+  const notify = useStore((s) => s.notify);
+  const [p, setP] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .goalsProgress()
+      .then((r) => alive && setP(r))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [settings && JSON.stringify(settings.dailyGoals), settings && settings.examDate, settings && settings.examName]);
+
+  useEffect(
+    () =>
+      api.onProgress((d) => {
+        if (!d || d.type !== 'goal-progress') return;
+        setP((old) => ({ ...(old || {}), ...d }));
+        if (d.reachedNow) notify('今日目标全部达成，继续保持！', 'success');
+      }),
+    [],
+  );
+
+  if (!p) return null;
+  const hasGoals = p.items && p.items.length > 0;
+  const pct = Math.round((p.ratio || 0) * 100);
+  const tip = hasGoals
+    ? '今日目标\n' + p.items.map((x) => `${x.label} ${x.value}/${x.target} ${x.unit}${x.done ? ' ✓' : ''}`).join('\n')
+    : '还没设每日目标（设置 → 一、学习与跟读）';
+  return (
+    <>
+      {p.examDays != null && (
+        <span className="exam-countdown" title={`考试日期 ${settings.examDate}`}>
+          距{p.examName || '考试'} <b>{p.examDays}</b> 天
+        </span>
+      )}
+      {hasGoals && (
+        <button
+          className={`goal-ring ${p.done ? 'done' : ''}`}
+          title={tip}
+          onClick={() => useStore.getState().setView('stats')}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <circle className="goal-ring-bg" cx="12" cy="12" r={R} />
+            <circle
+              className="goal-ring-fg"
+              cx="12"
+              cy="12"
+              r={R}
+              strokeDasharray={C}
+              strokeDashoffset={C * (1 - (p.ratio || 0))}
+              transform="rotate(-90 12 12)"
+            />
+          </svg>
+          <span className="goal-ring-pct">{pct}%</span>
+        </button>
+      )}
+    </>
+  );
+}

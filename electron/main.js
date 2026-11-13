@@ -27,6 +27,7 @@ const { createMyWords } = require('./lib/mywords');
 const anki = require('./lib/anki');
 const { analyzePauses } = require('./lib/pace');
 const { createActivity, backfill } = require('./lib/activity');
+const { goalProgress, markReached } = require('./lib/goals');
 const packs = require('./lib/packs');
 
 // ---------------------------------------------------------------- 基础
@@ -389,6 +390,15 @@ app.whenReady().then(() => {
   } catch (err) {
     console.error('[activity] 回填失败：', err && err.message);
   }
+  // 2.4.3：活动汇总一有变化就推送今日目标进度；当天第一次全部达成时带 reachedNow，界面弹一次提示
+  activity.onUpdate((today) => {
+    const p = goalProgress(today, store.getSettings().dailyGoals);
+    const st = activity.state();
+    st.meta = st.meta || {};
+    const reachedNow = markReached(st.meta, p);
+    if (reachedNow) activity.touch();
+    progress('goals', { type: 'goal-progress', ...p, reachedNow });
+  });
   // 1.2.4：我的难词；第一次启动时把跟读历史里读错的词回填进来
   mywords = createMyWords(path.join(dirs.base, 'mywords.json'));
   try {

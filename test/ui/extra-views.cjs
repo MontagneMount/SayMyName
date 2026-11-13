@@ -8,6 +8,9 @@ const clickText = (sel, text) =>
 const setText = (sel, text) =>
   `(() => { const el = document.querySelector('${sel}'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); })()`;
 
+const setInput = (sel, value) =>
+  `(() => { const el = document.querySelector('${sel}'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, ${value}); el.dispatchEvent(new Event('input', { bubbles: true })); })()`;
+
 // 2.2.4 用：主进程里起一个假的 OpenAI 兼容服务，按 SSE 一段段吐出讲解（不联网、不花钱）
 const EXPLAIN_MD = [
   '### 句子结构',
@@ -778,6 +781,34 @@ module.exports = [
       ${clickText('.tab', '生词背诵')};
       await new Promise((r) => setTimeout(r, 300));
       ${clickText('.seg-tab', '背单词')};
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
+  // 2.4.3 学习计划：设置里填每日目标和考试日期，顶栏出现进度环和“距雅思 30 天”
+  {
+    name: 'goals',
+    go: `(async () => {
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('[data-goal="attempts"]'); i++) await new Promise((r) => setTimeout(r, 100));
+      const pause = () => new Promise((r) => setTimeout(r, 250));
+      ${setInput('[data-goal="attempts"]', "'5'")}; await pause();
+      ${setInput('[data-goal="reviews"]', "'10'")}; await pause();
+      const d = new Date(); d.setDate(d.getDate() + 30);
+      const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      ${setInput('.exam-name', "'雅思'")}; await pause();
+      ${setInput('.exam-date', 'iso')}; await pause();
+      for (let i = 0; i < 30 && !document.querySelector('.exam-countdown'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('[data-goal="attempts"]').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 400,
+    check: ['.goal-ring', '.goal-ring-fg', '.goal-ring-pct', '.exam-countdown', '.goal-inputs', '.goal-input', '.exam-date'],
+    expect: `document.querySelector('.exam-countdown').textContent.replace(/\\s+/g, '') === '距雅思30天' && /^\\d+%$/.test(document.querySelector('.goal-ring-pct').textContent) && document.querySelector('.goal-ring').title.includes('背词 ')`,
+    after: `(async () => {
+      const pause = () => new Promise((r) => setTimeout(r, 250));
+      ${setInput('[data-goal="attempts"]', "'20'")}; await pause();
+      ${setInput('[data-goal="reviews"]', "'0'")}; await pause();
+      ${setInput('.exam-name', "''")}; await pause();
+      ${setInput('.exam-date', "''")}; await pause();
       ${clickText('.tab', '学习跟读')};
     })()`,
   },

@@ -136,6 +136,7 @@ contextBridge.exposeInMainWorld('api', {
   srsRegrade: (payload) => invoke('srs:regrade', payload),
   srsStats: () => invoke('srs:stats'),
   statsSummary: (days) => invoke('stats:summary', { days }),
+  goalsProgress: () => invoke('goals:progress'),
   statsDays: () => invoke('stats:days'),
   activityHeartbeat: () => invoke('activity:heartbeat'),
   activityLog: (ev) => invoke('activity:log', ev),

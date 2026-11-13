@@ -12,6 +12,7 @@ import StatsView from './components/StatsView.jsx';
 import LibraryView from './components/LibraryView.jsx';
 import AiView from './components/AiView.jsx';
 import PronunciationView from './components/PronunciationView.jsx';
+import GoalRing from './components/GoalRing.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
 import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
 
@@ -124,6 +125,7 @@ export default function App() {
 
         <div className="top-right">
           {busy && <span className="busy-dot" />}
+          <GoalRing />
           <button
             className="iconb"
             title={dark ? '切换到白天模式' : '切换到夜晚模式'}
