@@ -28,7 +28,7 @@
     "test:ui:theme": "powershell -NoProfile -ExecutionPolicy Bypass -File test/ui/run-theme-shots.ps1",
     "test:ui:theme:dev": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File test/ui/run-theme-shots.ps1 -Dev",
     "build:packs": "node scripts/build-packs.mjs",
-    "check:packs": "node scripts/build-packs.mjs --check"
+    "check:packs": "node scripts/build-packs.mjs --check --strict"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

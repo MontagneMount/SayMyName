@@ -17,8 +17,18 @@ const required = [
   { file: path.join('resources', 'bin', `yt-dlp${exe}`), why: '视频链接导入' },
   { file: path.join('resources', 'dict', 'ecdict-lite.json.gz'), why: '离线词典和考试词表（npm run build:dict 生成）' },
   {
-    file: path.join('resources', 'packs', 'cefr-demo.mspack'),
-    why: '素材库示范包（npm run build:packs 生成）',
+    file: path.join('resources', 'packs', 'cefr-a2.mspack'),
+    why: '素材库 A2 分级包（npm run build:packs 生成）',
+    min: 4 * 1024,
+  },
+  {
+    file: path.join('resources', 'packs', 'cefr-b1.mspack'),
+    why: '素材库 B1 分级包（npm run build:packs 生成）',
+    min: 4 * 1024,
+  },
+  {
+    file: path.join('resources', 'packs', 'cefr-b2.mspack'),
+    why: '素材库 B2 分级包（npm run build:packs 生成）',
     min: 4 * 1024,
   },
 ];

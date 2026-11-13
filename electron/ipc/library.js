@@ -41,6 +41,7 @@ function summarize(file, importedKeys) {
       title: doc.title || d.title,
       level: doc.level || d.level || lv.level,
       topic: doc.topic || '',
+      genre: doc.genre || '',
       words: texts.reduce((n, t) => n + wordCount(t), 0),
       sentences: texts.length,
       preview: texts[0] || '',

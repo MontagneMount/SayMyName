@@ -10,15 +10,60 @@ const ecdict = require('./ecdict');
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 /** score 低于 CUTS[i] 就是 LEVELS[i] */
-const CUTS = [1.5, 2.8, 4.2, 6, 8.5];
+const CUTS = [1.1, 3, 4.4, 6.2, 8.5];
 /** be / do / have 的变形词典里常常没有词频，直接当最基础的词 */
 const IRREGULAR = Object.fromEntries(
   'am is are was were been being does did done has had having'.split(' ').map((w) => [w, 1]),
 );
+const SPEAKER = /^[A-Z][a-z]+(?: [A-Z][a-z]+)?:\s+/;
+const MAX_REPEAT = 3;
+
+/** 人名地名：在句中出现过大写、全文从没小写出现过的词（Lily、Sam） */
+function findNames(sentences) {
+  const upper = new Set();
+  const lower = new Set();
+  for (const s of sentences) {
+    (s.match(/[A-Za-z]+/g) || []).forEach((t, i) => {
+      if (/^[A-Z][a-z]+$/.test(t)) {
+        if (i > 0) upper.add(t);
+      } else lower.add(t.toLowerCase());
+    });
+  }
+  return new Set([...upper].filter((t) => !lower.has(t.toLowerCase())));
+}
 const STOP_NAMES = /^[A-Z][a-z]+$/; // 句中大写词多半是人名地名，不计入
 
+// 去掉重音符号：café → cafe、naïve → naive，避免被切成两个词
+function plain(s) {
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+// 缩写还原：don't→do、can't→can、won't→will、o'clock→clock、Tom's→Tom
+const NOT_FORMS = { ca: 'can', wo: 'will', sha: 'shall', ai: 'be' };
+function baseOf(token) {
+  const m = /^([A-Za-z]+)n't$/i.exec(token);
+  if (m) return NOT_FORMS[m[1].toLowerCase()] || m[1];
+  if (/^o'clock$/i.test(token)) return 'clock';
+  return token.replace(/'[a-z]+$/i, '');
+}
+
+// 英式拼写按美式词条也查一遍，取较低的等级：colourful → colorful、centre → center
 function wordLevel(word) {
   const w = String(word || '').toLowerCase();
+  const us = w
+    .replace(/our/, 'or')
+    .replace(/is(e|ed|es|ing)$/, 'iz$1')
+    .replace(/tre$/, 'ter');
+  const a = rawLevel(w);
+  if (us === w) return a;
+  const b = rawLevel(us);
+  if (a == null) return b;
+  return b == null ? a : Math.min(a, b);
+}
+
+function rawLevel(w) {
   if (IRREGULAR[w]) return 0;
   let base = ecdict.lemma(w) || w; // 变形词（joined）按原形算
   if (!Number.isFinite(ecdict.freqRank(base))) {
@@ -31,6 +76,16 @@ function wordLevel(word) {
     ].find((x) => x !== w && Number.isFinite(ecdict.freqRank(x)));
     if (stem) base = stem;
   }
+  const lv = entryLevel(base, w);
+  // 词元可能是误判（number → numb），本词自己有词频时两者取低
+  if (base !== w && Number.isFinite(ecdict.freqRank(w)) && ecdict.get(w)) {
+    const own = entryLevel(w, w);
+    if (own != null) return lv == null ? own : Math.min(lv, own);
+  }
+  return lv;
+}
+
+function entryLevel(base, w) {
   const e = ecdict.get(base) || ecdict.get(w);
   if (!e) return null;
   const frq = ecdict.freqRank(base);
@@ -71,22 +126,27 @@ function syllables(word) {
  */
 function levelText(input) {
   const sentences = (Array.isArray(input) ? input : String(input || '').split(/(?<=[.!?])\s+/))
-    .map((s) => s.trim())
+    .map((s) => plain(s).trim().replace(SPEAKER, '')) // 对话里的“Tom:”说话人标签不算
     .filter(Boolean);
+  const names = findNames(sentences);
+  const seen = new Map(); // 同一个词最多算 MAX_REPEAT 次，免得一个反复出现的词左右整篇的难度
   const counts = [0, 0, 0, 0, 0, 0];
   const hard = new Map();
   let words = 0;
   let syl = 0;
   let counted = 0;
   for (const s of sentences) {
-    const toks = s.match(/[A-Za-z]+(?:'[a-z]+)?/g) || [];
+    const toks = s.match(/(?<![0-9])[A-Za-z]+(?:'[a-z]+)?/g) || []; // 1990s 的 s 不算词
     toks.forEach((t, i) => {
       words++;
       syl += syllables(t);
-      if (i > 0 && STOP_NAMES.test(t) && !ecdict.get(t.toLowerCase())) return;
-      const base = t.replace(/'[a-z]+$/, '');
+      if (names.has(t) || (i > 0 && STOP_NAMES.test(t) && !ecdict.get(t.toLowerCase()))) return;
+      const base = baseOf(t);
       const lv = wordLevel(base);
       if (lv == null) return;
+      const k = ecdict.lemma(base.toLowerCase()) || base.toLowerCase(); // yawn / yawns / yawned 算同一个词
+      seen.set(k, (seen.get(k) || 0) + 1);
+      if (seen.get(k) > MAX_REPEAT) return;
       counts[lv]++;
       counted++;
       if (lv >= 3) hard.set(base.toLowerCase(), lv);
@@ -130,4 +190,9 @@ function levelText(input) {
   };
 }
 
-module.exports = { levelText, wordLevel, LEVELS };
+module.exports = {
+  baseOf,
+  levelText,
+  wordLevel,
+  LEVELS,
+};
