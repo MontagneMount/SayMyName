@@ -44,6 +44,7 @@ const DEFAULT_SETTINGS = {
   phoneticStyle: 'dj',       // 音标体系：dj = DJ 英式，kk = KK 美式
   dictLocalFirst: true,
   srsNewPerDay: 20,          // 2.3.1 每天最多学多少个新词
+  quizType: 'spell',         // 2.3.2 背词题型：spell | en2zh | zh2en | listen | cloze | mix
   srsRetention: 0.9,         // 2.3.1 FSRS 目标记忆保持率（0.7–0.97，越高复习越频繁）      // 查词先查内置离线词典 ECDICT（1.2.1），查不到再联网
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句
   pinnedDocs: [],            // 置顶素材 id，越靠前越新置顶

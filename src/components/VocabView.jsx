@@ -6,6 +6,8 @@ import {
 } from './Icons.jsx';
 import { wordDiff } from '../lib/utils.js';
 import * as player from '../lib/player.js';
+import { QUIZ_TYPES, buildQuestion, pickType } from '../lib/quiz.js';
+import ChoiceCard from './quiz/ChoiceCard.jsx';
 
 const api = window.api;
 
@@ -77,6 +79,8 @@ export default function VocabView() {
   const [bank, setBank] = useState({});
   const [order, setOrder] = useState('due');
   const [srsInfo, setSrsInfo] = useState(null); // 2.3.1 今日待复习 / 剩余新词
+  const [question, setQuestion] = useState(null); // 2.3.2 当前选择题（null = 走原来的认词 + 拼写）
+  const [quizLoading, setQuizLoading] = useState(false);
   const [goal, setGoal] = useState(10);
   const [session, setSession] = useState([]);
   const [pos, setPos] = useState(0);
@@ -230,6 +234,35 @@ export default function VocabView() {
     return () => clearTimeout(t);
   }, [qkey, pos, settings && settings.autoSpeakVocab]);
 
+  // 2.3.2：每换一个词按题型出题；出不了题（没有例句、干扰项不够）就退回认词 + 拼写
+  const quizType = (settings && settings.quizType) || 'spell';
+  useEffect(() => {
+    setQuestion(null);
+    if (!cur || quizType === 'spell') return;
+    let alive = true;
+    setQuizLoading(true);
+    (async () => {
+      try {
+        // 出题只用本地数据（生词本 + ECDICT），不等联网查词
+        const pool = await api.quizDistractors(cur.word, 3).catch(() => null);
+        if (!alive) return;
+        const zh = cur.zh || (pool && pool.zh) || '';
+        const sentence = cur.sentence || '';
+        const kind = pickType(quizType, { hasSentence: !!sentence, hasZh: !!zh });
+        const q = kind === 'spell' || !pool ? null : buildQuestion({ word: cur.word, zh, sentence, forms: pool.forms }, kind, pool.distractors);
+        setQuestion(q);
+      } finally {
+        if (alive) setQuizLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [qkey, pos, quizType]);
+
+  function onQuizPick(correct) {
+    // 选择题：答对记 Good，答错记 Again
+    openAnswer(correct ? 'correct' : 'unknown', { quiz: true });
+  }
+
   async function buildSession() {
     const size = Math.max(1, Math.min(9999, parseInt(goal, 10) || 10));
     let list;
@@ -274,9 +307,9 @@ export default function VocabView() {
     });
   }
 
-  async function openAnswer(reason) {
+  async function openAnswer(reason, meta = {}) {
     setPhase('reveal');
-    setResult(reason === 'correct' ? { ok: true } : { ok: false, reason });
+    setResult(reason === 'correct' ? { ok: true, ...meta } : { ok: false, reason, ...meta });
     // FSRS 评级：不认识 → again，认识但拼错 → hard，拼对 → good（之后还可以改判为 easy）
     const rating = reason === 'unknown' ? 'again' : reason === 'wrong' ? 'hard' : 'good';
     const d = await ensureDetail(cur.word);
@@ -351,6 +384,7 @@ export default function VocabView() {
     function onKey(e) {
       if (useStore.getState().view !== 'vocab') return;
       if (!cur || finished) return;
+      if (phase === 'ask' && (question || quizLoading)) return; // 选择题自己处理 1–4 键
       if (phase === 'ask') {
         if (matchKey(e, keys.replay)) { e.preventDefault(); playWord(cur.word); }
         else if (matchKey(e, keys.hint)) { e.preventDefault(); setAskShowDef((v) => !v); }
@@ -378,7 +412,7 @@ export default function VocabView() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cur, phase, finished, result, keys.replay, keys.meaning, keys.hint, keys.next, keys.tooEasy, keys.rewrite, keys.known, keys.unknown, wrongLimit, rate, detail]);
+  }, [cur, phase, finished, result, question, quizLoading, keys.replay, keys.meaning, keys.hint, keys.next, keys.tooEasy, keys.rewrite, keys.known, keys.unknown, wrongLimit, rate, detail]);
 
   useEffect(() => {
     if (!api.onVocabEnrichProgress) return undefined;
@@ -619,8 +653,17 @@ export default function VocabView() {
               ))}
             </select>
             <span className="ctrl-label">背的顺序</span>
-            <select className="mini-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? '按词表学新词时按词频从常用到少用' : ''}>
+            <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? '按词表学新词时按词频从常用到少用' : ''}>
               {ORDERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+            <span className="ctrl-label">题型</span>
+            <select
+              className="mini-select quiz-type-select"
+              value={quizType}
+              onChange={(e) => useStore.getState().patchSettings({ quizType: e.target.value }).catch(() => {})}
+              title="认词 + 拼写是原来的玩法；选择题用数字键 1–4 作答"
+            >
+              {QUIZ_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
             </select>
             <span className="ctrl-label">背几个</span>
             <input
@@ -712,6 +755,13 @@ export default function VocabView() {
                 {cur.wrong ? <span className="tag-bank">不认识 {cur.wrong} 次</span> : null}
               </div>
 
+              {phase === 'ask' && quizType !== 'spell' && (question || quizLoading) ? (
+                question ? (
+                  <ChoiceCard question={question} onPick={onQuizPick} onPlay={() => playWord(cur.word)} />
+                ) : (
+                  <div className="quiz-card"><div className="quiz-title">出题中…</div></div>
+                )
+              ) : (
               <div className={`vocab-ask ${phase === 'ask' ? 'ask' : ''}`}>
                 <div className="vocab-ask-row">
                   <button className="spell-btn vocab-play" onClick={() => playWord(cur.word)} title="点一下听发音">
@@ -746,6 +796,7 @@ export default function VocabView() {
                   </>
                 ) : null}
               </div>
+              )}
 
               {phase === 'spell' ? (
                 <>
@@ -781,7 +832,9 @@ export default function VocabView() {
                   )}
                   <div className={`result-banner ${result && result.ok ? 'right' : 'wrong'}`}>
                     {result && result.ok ? <IconCheck size={16} /> : <IconClose size={16} />}
-                    {result && result.ok
+                    {result && result.quiz
+                      ? (result.ok ? '选对了，记住它' : '选错了，看看正确答案')
+                      : result && result.ok
                       ? '拼写正确，记住它'
                       : (result && result.reason === 'unknown' ? '不认识没关系，看看怎么记' : '这个词还没拼对，看看怎么记')}
                   </div>

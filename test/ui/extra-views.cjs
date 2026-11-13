@@ -24,4 +24,21 @@ module.exports = [
     expect: `!!document.querySelector('.srs-today') && !!document.querySelector('.tag-srs') && !!document.querySelector('.result-banner')`,
     after: `${clickText('.vocab-bar .btn', '取消')}`,
   },
+  // 2.3.2 选择题：四种题型各截一张图，断言有 4 个选项；按 1 作答后进入揭晓页
+  ...['en2zh', 'zh2en', 'listen', 'cloze'].map((kind) => ({
+    name: `vocab-quiz-${kind}`,
+    go: `(async () => { document.querySelectorAll('.tab')[2].click(); await new Promise((r) => setTimeout(r, 300)); ${setSelect('.quiz-type-select', '__KIND__')}; ${setSelect('.order-select', 'shuffle')}; await new Promise((r) => setTimeout(r, 400)); ${clickText('.vocab-bar .btn.primary', '开始')}; for (let i = 0; i < 60 && !document.querySelector('.quiz-option'); i++) await new Promise((r) => setTimeout(r, 100)); })()`.replace(
+      '__KIND__',
+      kind,
+    ),
+    wait: 700,
+    check: [
+      '.quiz-title',
+      '.quiz-option',
+      '.quiz-option kbd',
+      kind === 'zh2en' ? '.quiz-zh' : kind === 'cloze' ? '.quiz-cloze' : '.quiz-title',
+    ],
+    expect: `document.querySelectorAll('.quiz-option').length === 4 && document.querySelector('.quiz-card').dataset.kind === '${kind}'`,
+    after: `(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true })); await new Promise((r) => setTimeout(r, 1300)); const ok = !!document.querySelector('.result-banner'); ${clickText('.vocab-bar .btn', '取消')}; ${setSelect('.quiz-type-select', 'spell')}; ${setSelect('.order-select', 'due')}; if (!ok) throw new Error('选完没有进入揭晓页'); })()`,
+  })),
 ];
