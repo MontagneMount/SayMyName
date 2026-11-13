@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(0.2 待定)：新名字、副标题、作者、反馈邮箱、Logo 还没定，下面暂时沿用原版的值。定下来后只改这个文件 + package.json 的 build.productName / build.appId / nsis.shortcutName + resources/icon.* 和 src/assets/logo.png。",
+  "_todo": "TODO(0.2 待定)：新名字、副标题、作者、反馈邮箱、Logo 还没定，下面暂时沿用原版的值。定下来后只改这个文件（含素材包扩展名 packExt） + package.json 的 build.productName / build.appId / nsis.shortcutName + resources/icon.* 和 src/assets/logo.png。",
   "pending": true,
   "name": "M-shadow Studio",
   "nameZh": "",
@@ -15,5 +15,6 @@
     "repo": "https://github.com/01revolution/M-shadow_studio",
     "license": "MIT",
     "copyright": "Copyright (c) 2026 01revolution"
-  }
+  },
+  "packExt": "mspack"
 }
