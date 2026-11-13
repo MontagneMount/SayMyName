@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import SentenceRow from './SentenceRow.jsx';
 import PlayerPanel from './PlayerPanel.jsx';
+import HistoryPanel from './HistoryPanel.jsx';
 import { playSeg } from '../lib/playActions.js';
 import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
@@ -43,6 +44,7 @@ export default function StudyView() {
   const [inlineEdit, setInlineEdit] = useState(null);
   const [splitModal, setSplitModal] = useState(null);
   const [mergeModal, setMergeModal] = useState(null);
+  const [historyIdx, setHistoryIdx] = useState(null); // 2.1.5 打开哪一句的跟读历史
 
   useEffect(() => {
     setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null);
@@ -316,6 +318,7 @@ export default function StudyView() {
               onPlay={(k) => { setCurrentIdx(k); playSeg(k); }}
               onShadow={(k) => requestShadow(k)}
               onReplay={(rec) => player.play({ src: window.api.mediaUrl(rec.wavPath) })}
+              onHistory={(k) => setHistoryIdx(k)}
               onWord={(w, x, y, _seg, opt) => openWordPop(w, x, y, !!(opt && opt.phrase))}
               editing={inlineEdit && inlineEdit.idx === i}
               editText={inlineEdit ? inlineEdit.text : ''}
@@ -432,6 +435,9 @@ export default function StudyView() {
           </div>
         </div>
       )}
+      {historyIdx != null && segs[historyIdx] ? (
+        <HistoryPanel docId={doc.id} seg={segs[historyIdx]} onClose={() => setHistoryIdx(null)} />
+      ) : null}
     </div>
   );
 }

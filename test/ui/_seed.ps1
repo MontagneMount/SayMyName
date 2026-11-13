@@ -4,13 +4,22 @@ function New-SeedDataDir {
   New-Item -ItemType Directory -Force "$data\media\d_e2etest1", "$data\recordings\d_e2etest1" | Out-Null
   Set-Content "$data\media\d_e2etest1\audio.wav" 'x'
   Set-Content "$data\recordings\d_e2etest1\s1-1.wav" 'x'
+  # 老格式（2.1.5 之前）的跟读记录：启动时应被迁移到 recordings\d_e2etest1\index.json
+  $recs = @()
+  $scores = @(62, 71, 88)
+  for ($i = 0; $i -lt 3; $i++) {
+    $wav = "$data\recordings\d_e2etest1\s1-old$i.wav"
+    Set-Content $wav 'x'
+    $recs += @{ id = "rold$i"; at = ('2026-11-' + (8 + $i).ToString('00') + 'T02:00:00Z'); wavPath = $wav; duration = 1.2; score = $scores[$i]
+      result = @{ score = $scores[$i]; breakdown = @{ accuracy = $scores[$i]; fluency = 70; volume = 80 } } }
+  }
   $store = @{
     settings      = @{ autoTranslate = $false; autoTts = $false }
     lastDocId     = 'd_e2etest1'
     spellingStats = @{}
     docs          = @(
       @{ id = 'd_e2etest1'; title = 'E2E delete test'; sourceType = 'text'; createdAt = '2026-11-13T00:00:00Z'; playbackPath = $null; duration = 0; hasTiming = $false
-        segments = @(@{ id = 's1'; text = 'Hello world.'; zh = '你好，世界。'; start = 0; end = 1.5 }, @{ id = 's2'; text = 'This is a test.'; zh = '这是一个测试。'; start = 1.5; end = 3 })
+        segments = @(@{ id = 's1'; text = 'Hello world.'; zh = '你好，世界。'; start = 0; end = 1.5; lastScore = 88; bestScore = 88; recordings = $recs }, @{ id = 's2'; text = 'This is a test.'; zh = '这是一个测试。'; start = 1.5; end = 3 })
       },
       @{ id = 'd_e2etest2'; title = 'Second sample'; sourceType = 'text'; createdAt = '2026-11-12T00:00:00Z'; playbackPath = $null; duration = 0; hasTiming = $false
         segments = @(@{ id = 's1'; text = 'Practice makes perfect.'; start = 0; end = 1.5 })

@@ -5,6 +5,7 @@ import { Recorder } from '../lib/recorder.js';
 import * as player from '../lib/player.js';
 import ScoreCard from './ScoreCard.jsx';
 import { IconPlay, IconMic, IconRepeat, IconStop, IconPause } from './Icons.jsx';
+import LineChart from './charts/LineChart.jsx';
 
 const api = window.api;
 
@@ -42,6 +43,7 @@ export default function PlayerPanel() {
   const refreshDoc = useStore((s) => s.refreshDoc);
 
   const [mode, setMode] = useState('idle'); // idle | playing | recording | scoring
+  const [curve, setCurve] = useState([]); // 2.1.5 素材进步曲线（按天的平均最好分）
   const [level, setLevel] = useState(0);
   const [secs, setSecs] = useState(0);
   const [result, setResult] = useState(null);
@@ -111,6 +113,11 @@ export default function PlayerPanel() {
     ? Math.round(scoredSegs.reduce((a, s) => a + s.bestScore, 0) / scoredSegs.length)
     : 0;
   const allDone = total > 0 && scoredSegs.length === total;
+
+  useEffect(() => {
+    if (!doc || !window.api.historyProgress) { setCurve([]); return; }
+    window.api.historyProgress(doc.id).then((c) => setCurve(c || [])).catch(() => setCurve([]));
+  }, [doc && doc.id, result]);
 
   if (!doc || !seg) {
     return (
@@ -435,6 +442,12 @@ export default function PlayerPanel() {
           <div className="avg-score">平均得分：<b>{avg}</b></div>
           <div className="avg-comment">{avgComment(avg, allDone)}</div>
           <div className="avg-meta">{scoredSegs.length} / {total} 句参与评分</div>
+          {curve.length ? (
+            <div className="progress-curve" title="按天统计：当天每句的最好分再求平均">
+              <div className="pc-title">进步曲线</div>
+              <LineChart height={86} data={curve.map((c) => ({ label: c.day.slice(5), value: c.avg }))} unit=" 分" ariaLabel="这篇素材的进步曲线" />
+            </div>
+          ) : null}
         </div>
 
         {result ? (

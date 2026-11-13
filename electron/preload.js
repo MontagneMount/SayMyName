@@ -44,6 +44,9 @@ contextBridge.exposeInMainWorld('api', {
   ttsDoc: (id, onlyMissing = true, silent = false) => invoke('tts:doc', { id, onlyMissing, silent }),
 
   score: (payload) => invoke('score:run', payload),
+  historyGet: (docId, segId) => invoke('history:get', { docId, segId }),
+  historyProgress: (docId) => invoke('history:progress', { docId }),
+  historyPrune: (docId, keep) => invoke('history:prune', { docId, keep }),
 
   exportMp3: (payload) => invoke('export:mp3', payload),
   exportSub: (payload) => invoke('export:sub', payload),
