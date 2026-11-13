@@ -46,6 +46,31 @@ export default function App() {
   // 2.4.1：有操作或正在播放时每 30 秒心跳一次，主进程据此累计学习时长
   useEffect(() => startHeartbeat(), []);
 
+  // 1.1.6：双击素材包打开、把文件拖进窗口都直接导入
+  const importPaths = useStore((s) => s.importPaths);
+  useEffect(() => {
+    if (!ready || !window.api) return undefined;
+    if (window.api.packPending) window.api.packPending().then((f) => f && f.length && importPaths(f)).catch(() => {});
+    const off = window.api.onOpenFiles ? window.api.onOpenFiles((f) => importPaths(f)) : () => {};
+    const over = (e) => {
+      if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+    };
+    const drop = (e) => {
+      const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
+      if (!files.length || e.defaultPrevented) return;
+      e.preventDefault();
+      const paths = files.map((f) => window.api.pathForFile(f)).filter(Boolean);
+      if (paths.length) importPaths(paths);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      off();
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  }, [ready, importPaths]);
+
   useEffect(() => {
     if (window.api && window.api.platform === 'win32') {
       window.api.setTitleBar({

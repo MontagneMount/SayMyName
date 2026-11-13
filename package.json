@@ -124,6 +124,15 @@
       "en-US",
       "zh-CN",
       "zh-TW"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "mspack",
+        "name": "素材包",
+        "description": "英语跟读素材包",
+        "icon": "resources/icon.ico",
+        "role": "Viewer"
+      }
     ]
   },
   "allowScripts": {
