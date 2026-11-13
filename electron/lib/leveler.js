@@ -10,11 +10,27 @@ const ecdict = require('./ecdict');
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 /** score 低于 CUTS[i] 就是 LEVELS[i] */
-const CUTS = [1.5, 2.8, 4.2, 6, 8.5];
+const CUTS = [1.1, 3, 4.4, 6.2, 8.5];
 /** be / do / have 的变形词典里常常没有词频，直接当最基础的词 */
 const IRREGULAR = Object.fromEntries(
   'am is are was were been being does did done has had having'.split(' ').map((w) => [w, 1]),
 );
+const SPEAKER = /^[A-Z][a-z]+(?: [A-Z][a-z]+)?:\s+/;
+const MAX_REPEAT = 3;
+
+/** 人名地名：在句中出现过大写、全文从没小写出现过的词（Lily、Sam） */
+function findNames(sentences) {
+  const upper = new Set();
+  const lower = new Set();
+  for (const s of sentences) {
+    (s.match(/[A-Za-z]+/g) || []).forEach((t, i) => {
+      if (/^[A-Z][a-z]+$/.test(t)) {
+        if (i > 0) upper.add(t);
+      } else lower.add(t.toLowerCase());
+    });
+  }
+  return new Set([...upper].filter((t) => !lower.has(t.toLowerCase())));
+}
 const STOP_NAMES = /^[A-Z][a-z]+$/; // 句中大写词多半是人名地名，不计入
 
 function wordLevel(word) {
@@ -71,8 +87,10 @@ function syllables(word) {
  */
 function levelText(input) {
   const sentences = (Array.isArray(input) ? input : String(input || '').split(/(?<=[.!?])\s+/))
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(SPEAKER, '')) // 对话里的“Tom:”说话人标签不算
     .filter(Boolean);
+  const names = findNames(sentences);
+  const seen = new Map(); // 同一个词最多算 MAX_REPEAT 次，免得一个反复出现的词左右整篇的难度
   const counts = [0, 0, 0, 0, 0, 0];
   const hard = new Map();
   let words = 0;
@@ -83,10 +101,13 @@ function levelText(input) {
     toks.forEach((t, i) => {
       words++;
       syl += syllables(t);
-      if (i > 0 && STOP_NAMES.test(t) && !ecdict.get(t.toLowerCase())) return;
+      if (names.has(t) || (i > 0 && STOP_NAMES.test(t) && !ecdict.get(t.toLowerCase()))) return;
       const base = t.replace(/'[a-z]+$/, '');
       const lv = wordLevel(base);
       if (lv == null) return;
+      const k = base.toLowerCase();
+      seen.set(k, (seen.get(k) || 0) + 1);
+      if (seen.get(k) > MAX_REPEAT) return;
       counts[lv]++;
       counted++;
       if (lv >= 3) hard.set(base.toLowerCase(), lv);
