@@ -114,6 +114,7 @@ function createHistory(recRoot) {
       const byDay = new Map();
       for (const [sid, list] of Object.entries(load(docId).segs)) {
         for (const r of list) {
+          if (Number.isNaN(Date.parse(r.at))) continue; // 时间损坏的记录不进曲线
           const day = localDay(r.at);
           if (!byDay.has(day)) byDay.set(day, { best: new Map(), attempts: 0 });
           const d = byDay.get(day);

@@ -84,6 +84,7 @@ test('进步曲线：按本地日期，每天每句取最好分再求平均', (t
   h.add('d1', 's1', fakeRec(dir, 's1', 2, 90, '2026-11-10T03:00:00Z'));
   h.add('d1', 's2', fakeRec(dir, 's2', 3, 70, '2026-11-10T04:00:00Z'));
   h.add('d1', 's1', fakeRec(dir, 's1', 4, 95, '2026-11-12T04:00:00Z'));
+  h.add('d1', 's2', fakeRec(dir, 's2', 5, 10, 'not-a-date'));
   const p = h.progress('d1');
   assert.equal(p.length, 2);
   assert.deepEqual(p[0], { day: p[0].day, avg: 80, sentences: 2, attempts: 3 });

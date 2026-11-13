@@ -10,7 +10,7 @@ function New-SeedDataDir {
   for ($i = 0; $i -lt 3; $i++) {
     $wav = "$data\recordings\d_e2etest1\s1-old$i.wav"
     Set-Content $wav 'x'
-    $recs += @{ id = "rold$i"; at = ('2026-11-0' + (8 + $i) + 'T02:00:00Z'); wavPath = $wav; duration = 1.2; score = $scores[$i]
+    $recs += @{ id = "rold$i"; at = ('2026-11-' + (8 + $i).ToString('00') + 'T02:00:00Z'); wavPath = $wav; duration = 1.2; score = $scores[$i]
       result = @{ score = $scores[$i]; breakdown = @{ accuracy = $scores[$i]; fluency = 70; volume = 80 } } }
   }
   $store = @{
