@@ -8,20 +8,29 @@ echo   M-shadow Studio - 安装依赖（只需跑一次）
 echo ============================================
 echo 当前目录：%CD%
 echo.
-echo [1/3] 检查 Node.js ...
+echo [1/4] 检查 Node.js ...
 where node >nul 2>nul
 if errorlevel 1 goto NONODE
 for /f "tokens=*" %%i in ('node -v') do echo       已检测到 Node.js %%i
 echo.
-echo [2/3] 开始安装依赖（首次约 3-8 分钟，屏幕上会有滚动日志）
+echo [2/4] 开始安装依赖（首次约 3-8 分钟，屏幕上会有滚动日志）
 echo       如果这一屏长时间不动，说明正在下载 Electron 运行时，耐心等一下。
 echo.
 set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
 set ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { npm install --registry=https://registry.npmmirror.com 2>&1 | Tee-Object -FilePath install.log }"
+set FFMPEG_BINARIES_URL=https://cdn.npmmirror.com/binaries/ffmpeg-static
+rem 需要运行安装脚本的依赖已经写在 package.json 的 allowScripts 里（npm 11 起默认拦截），不用再手动审批
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& { npm install --registry=https://registry.npmmirror.com 2>&1 | Tee-Object -FilePath install.log; exit $LASTEXITCODE }"
 if errorlevel 1 goto FAIL
 echo.
-echo [3/3] 安装完成。
+echo [3/4] 准备 ffmpeg.exe / yt-dlp.exe 到 resources\bin（已存在会跳过）
+call npm run prepare:bin
+if errorlevel 1 (
+  echo       [提示] 外部程序没有准备齐，不影响开发启动；打包前需要补上，
+  echo              可以稍后再运行 npm run prepare:bin，或手动把文件放进 resources\bin。
+)
+echo.
+echo [4/4] 安装完成。
 echo 现在双击「2-启动程序.bat」就能用了。
 echo.
 pause

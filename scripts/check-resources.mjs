@@ -1,0 +1,48 @@
+/**
+ * 打包前检查：resources/bin 里的 ffmpeg / yt-dlp 必须在，缺了直接报错退出（非零退出码）。
+ * resources/models 是可选的，没有模型只提示，不阻止打包。
+ * 用法：npm run check:res（dist:win / pack:dir 前会自动跑）
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = process.env.CHECK_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const platform = process.env.TARGET_PLATFORM || 'win32';
+const exe = platform === 'win32' ? '.exe' : '';
+const MIN = 1024 * 1024;
+
+const required = [
+  { file: path.join('resources', 'bin', `ffmpeg${exe}`), why: '音频处理（导入、评分、导出都要用）' },
+  { file: path.join('resources', 'bin', `yt-dlp${exe}`), why: '视频链接导入' },
+];
+
+let missing = 0;
+for (const r of required) {
+  const p = path.join(ROOT, r.file);
+  let size = 0;
+  try { size = fs.statSync(p).size; } catch (_) {}
+  if (size < MIN) {
+    missing++;
+    console.error(`  缺少 ${r.file}（${r.why}）`);
+  } else {
+    console.log(`  OK   ${r.file}（${(size / MIN).toFixed(1)} MB）`);
+  }
+}
+
+const modelsDir = path.join(ROOT, 'resources', 'models');
+const hasModel = (() => {
+  try {
+    const x = path.join(modelsDir, 'Xenova');
+    return fs.readdirSync(x).some((n) => fs.existsSync(path.join(x, n, 'config.json')));
+  } catch (_) { return false; }
+})();
+console.log(hasModel
+  ? '  OK   resources/models 里有内置模型（跟读评分可离线）'
+  : '  提示 resources/models 里没有内置模型：首次跟读评分时会联网下载（npm run prepare:models 可以内置）');
+
+if (missing) {
+  console.error('\n打包前资源不齐。运行 npm run prepare:bin 自动下载，或手动把文件放进 resources\\bin\\。');
+  process.exit(1);
+}
+console.log('\n打包资源检查通过。');

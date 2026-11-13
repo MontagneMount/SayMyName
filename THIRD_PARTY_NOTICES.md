@@ -1,0 +1,27 @@
+# 第三方组件声明
+
+本软件随安装包分发以下独立可执行程序。它们作为单独的进程被调用，不与本软件的代码链接。
+
+## FFmpeg
+
+- 文件：`resources/bin/ffmpeg.exe`（打包后位于 `resources\bin\ffmpeg.exe`）
+- 来源：ffmpeg-static `b6.1.1` 发布的 Windows 构建，即 gyan.dev 的 FFmpeg 6.1.1 essentials build
+- 许可：GNU General Public License v3（GPL-3.0）
+- 源码：<https://github.com/FFmpeg/FFmpeg/commit/e38092ef93>，构建说明：<https://www.gyan.dev/ffmpeg/builds/>
+- 许可证全文：`node_modules/ffmpeg-static/ffmpeg.LICENSE`（发布安装包时需要一并附上）
+
+## yt-dlp
+
+- 文件：`resources/bin/yt-dlp.exe`
+- 来源：<https://github.com/yt-dlp/yt-dlp/releases>（`scripts/fetch-binaries.mjs` 下载时按官方 SHA2-256SUMS 校验）
+- 许可：The Unlicense（公有领域）
+
+## Whisper 模型（可选内置）
+
+- 文件：`resources/models/Xenova/whisper-small.en/`
+- 来源：<https://huggingface.co/Xenova/whisper-small.en>（OpenAI Whisper 的 ONNX 转换版）
+- 许可：Apache-2.0（OpenAI Whisper 原始权重为 MIT）
+
+## npm 依赖
+
+其余依赖的许可证见各自的 `node_modules/<包名>/LICENSE`。

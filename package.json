@@ -9,9 +9,14 @@
     "dev": "concurrently -k \"vite --port 5173\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_URL=http://127.0.0.1:5173 electron .\"",
     "build": "vite build",
     "start": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win --x64",
+    "test": "node test/smoke.mjs",
+    "dist:win": "npm run build && node scripts/check-resources.mjs && electron-builder --win --x64",
     "dist:mac": "npm run build && electron-builder --mac",
-    "test": "node test/smoke.mjs"
+    "pack:dir": "npm run build && node scripts/check-resources.mjs && electron-builder --win --x64 --dir",
+    "pack:zip": "npm run build && node scripts/check-resources.mjs && electron-builder --win zip --x64",
+    "prepare:bin": "node scripts/fetch-binaries.mjs",
+    "prepare:models": "node scripts/fetch-models.mjs",
+    "check:res": "node scripts/check-resources.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
@@ -98,5 +103,16 @@
       "zh-CN",
       "zh-TW"
     ]
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.25.12": true,
+    "ffmpeg-static@5.3.0": true,
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true,
+    "msedge-tts": false
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
