@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from './store.js';
 import logoUrl from './assets/logo.png';
+import BRAND from './brand.js';
 import Sidebar from './components/Sidebar.jsx';
 import StudyView from './components/StudyView.jsx';
 import SpellingView from './components/SpellingView.jsx';
@@ -49,8 +50,8 @@ export default function App() {
   if (!ready) {
     return (
       <div className="splash">
-        <div className="splash-logo">M</div>
-        <div className="splash-text">M-shadow Studio</div>
+        <div className="splash-logo">{BRAND.mark}</div>
+        <div className="splash-text">{BRAND.name}</div>
         <div className="splash-sub">正在加载你的素材库…</div>
       </div>
     );
@@ -62,10 +63,10 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark"><img src={logoUrl} alt="M" /></div>
+          <div className="brand-mark"><img src={logoUrl} alt={BRAND.mark} /></div>
           <div>
-            <div className="brand-name">M-shadow Studio</div>
-            <div className="brand-sub">厚积叠影，方见新生</div>
+            <div className="brand-name">{BRAND.name}</div>
+            <div className="brand-sub">{BRAND.tagline}</div>
           </div>
         </div>
 

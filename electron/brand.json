@@ -1,0 +1,19 @@
+{
+  "_todo": "TODO(0.2 待定)：新名字、副标题、作者、反馈邮箱、Logo 还没定，下面暂时沿用原版的值。定下来后只改这个文件 + package.json 的 build.productName / build.appId / nsis.shortcutName + resources/icon.* 和 src/assets/logo.png。",
+  "pending": true,
+  "name": "M-shadow Studio",
+  "nameZh": "",
+  "mark": "M",
+  "tagline": "厚积叠影，方见新生",
+  "taglineLong": "厚积叠影，方见新生 · 影子跟读 / 听写拼写 / 生词背诵",
+  "author": "SeanZhou2933",
+  "mail": "zxq2933@qq.com",
+  "homepage": "",
+  "upstream": {
+    "name": "M-shadow Studio",
+    "author": "SeanZhou2933",
+    "repo": "https://github.com/01revolution/M-shadow_studio",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 01revolution"
+  }
+}

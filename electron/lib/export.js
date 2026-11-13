@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { concatToMp3 } = require('./ffmpeg');
+const BRAND = require('../brand');
 
 function pad(n, w = 2) { return String(n).padStart(w, '0'); }
 
@@ -26,7 +27,7 @@ function buildSrt(segments) {
 }
 
 function buildLrc(segments, title = '') {
-  const head = `[ti:${title}]\n[by:M-shadow Studio]\n`;
+  const head = `[ti:${title}]\n[by:${BRAND.name}]\n`;
   return head + segments.map((s) => `${lrcTime(s.start)}${s.text}`).join('\n') + '\n';
 }
 

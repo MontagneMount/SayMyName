@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol } = require('
 const path = require('path');
 const fs = require('fs');
 
+const BRAND = require('./brand');
 const { ensureDirs, DIRS } = require('./lib/paths');
 const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx } = require('./lib/import');
@@ -116,7 +117,7 @@ function createWindow() {
     minWidth: 1080,
     minHeight: 680,
     backgroundColor: '#f7f8fa',
-    title: 'M-shadow Studio',
+    title: BRAND.name,
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
     // 去掉系统标题栏里的 Electron 图标和标题，只保留右侧三个系统按钮
     titleBarStyle: 'hidden',

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { IconClose } from './Icons.jsx';
+import BRAND from '../brand.js';
 
-export const APP_AUTHOR = 'SeanZhou2933';
-export const APP_MAIL = 'zxq2933@qq.com';
+export const APP_AUTHOR = BRAND.author;
+export const APP_MAIL = BRAND.mail;
 
 export default function AboutModal({ onClose }) {
   const [info, setInfo] = useState(null);
@@ -11,14 +12,16 @@ export default function AboutModal({ onClose }) {
     window.api.info().then(setInfo).catch(() => {});
   }, []);
 
+  const up = BRAND.upstream || {};
+
   return (
     <div className="modal-mask" onClick={onClose}>
       <div className="modal about-modal" onClick={(e) => e.stopPropagation()}>
         <div className="about-head">
-          <div className="about-mark">M</div>
+          <div className="about-mark">{BRAND.mark}</div>
           <div>
-            <div className="about-name">M-shadow Studio</div>
-            <div className="about-tag">厚积叠影，方见新生 · 影子跟读 / 听写拼写 / 生词背诵</div>
+            <div className="about-name">{BRAND.name}</div>
+            <div className="about-tag">{BRAND.taglineLong || BRAND.tagline}</div>
           </div>
           <button className="icon-btn about-close" onClick={onClose}><IconClose size={15} /></button>
         </div>
@@ -28,6 +31,12 @@ export default function AboutModal({ onClose }) {
           <div className="about-row"><span>Author</span><b>{APP_AUTHOR}</b></div>
           <div className="about-row"><span>反馈Mail</span><b>{APP_MAIL}</b></div>
           {info && <div className="about-row"><span>数据目录</span><b className="about-path">{info.dataDir}</b></div>}
+        </div>
+
+        <div className="about-meta about-credits">
+          <div className="about-row"><span>致谢</span><b>基于 {up.name}（作者 {up.author}）二次开发</b></div>
+          <div className="about-row"><span>原项目</span><b className="about-path">{up.repo}</b></div>
+          <div className="about-row"><span>许可</span><b>{up.license} · {up.copyright}</b></div>
         </div>
 
         <div className="modal-foot">

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
+import BRAND from '../brand.js';
 import * as player from '../lib/player.js';
 
 const api = window.api;
@@ -462,7 +463,7 @@ export default function SettingsView() {
 
           <Field label="版本">
             <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-              M-shadow Studio {info ? info.version : ''} · {info ? info.platform : ''}
+              {BRAND.name} {info ? info.version : ''} · {info ? info.platform : ''}
             </div>
           </Field>
         </div>
