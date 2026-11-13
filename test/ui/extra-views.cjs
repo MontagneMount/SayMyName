@@ -5,6 +5,42 @@ const setSelect = (sel, value) =>
 const clickText = (sel, text) =>
   `[...document.querySelectorAll('${sel}')].find((b) => b.textContent.includes('${text}')).click()`;
 
+// 2.2.4 用：主进程里起一个假的 OpenAI 兼容服务，按 SSE 一段段吐出讲解（不联网、不花钱）
+const EXPLAIN_MD = [
+  '### 句子结构',
+  '主干是 **主语 + 谓语 + 宾语**，后面接时间状语。',
+  '### 重点词汇和短语',
+  '- **sentence** n. 句子',
+  '- `look forward to` 期待',
+  '### 语法点',
+  '- 一般现在时表示习惯',
+  '### 仿写例句',
+  '1. I read every morning. —— 我每天早上读书。',
+  '2. She walks to work. —— 她走路上班。',
+].join('\n');
+let fakeAi = null;
+function startFakeAi() {
+  if (fakeAi) return fakeAi;
+  const http = require('http');
+  fakeAi = new Promise((resolve) => {
+    const srv = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', async () => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        for (const piece of EXPLAIN_MD.match(/[\s\S]{1,12}/g)) {
+          res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: piece } }] }) + '\n\n');
+          await new Promise((r) => setTimeout(r, 15));
+        }
+        res.end('data: [DONE]\n\n');
+      });
+    });
+    srv.listen(0, '127.0.0.1', () => resolve(srv.address().port));
+    srv.unref();
+  });
+  return fakeAi;
+}
+
 module.exports = [
   // 1.2.1 考试词表：选四级 → 显示进度条 → 开始，第一个词来自词表
   {
@@ -114,5 +150,52 @@ module.exports = [
     check: ['.ai-models h3', '.ai-row-name', '.ai-row-sub', '.ai-key.ok', '.ai-key.missing', '.ai-sub-title', '.ai-usage', '.ai-del'],
     expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
+  },
+  // 2.2.4 AI 讲解：接上假服务，学习页句子菜单 → AI 讲解 → 抽屉流式出内容；关掉再开一次走缓存
+  {
+    name: 'ai-explain',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        const r = await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: false });
+        await window.api.llmRoutes({ explain: r.saved });
+        document.querySelectorAll('.tab')[0].click();
+        for (let i = 0; i < 40 && !document.querySelector('.seg-more'); i++) await new Promise((r) => setTimeout(r, 100));
+        const open = async () => {
+          document.querySelector('.seg-more').click();
+          await new Promise((r) => setTimeout(r, 150));
+          document.querySelector('.seg-menu-ai').click();
+          for (let i = 0; i < 60 && document.querySelector('.explain-drawer')?.dataset.state !== 'done'; i++) await new Promise((r) => setTimeout(r, 100));
+          return document.querySelector('.explain-drawer')?.dataset.state;
+        };
+        window.__ex = { first: await open() };
+        window.__ex.firstMeta = document.querySelector('.explain-meta').textContent;
+        document.querySelector('.explain-head .iconb').click();
+        await new Promise((r) => setTimeout(r, 200));
+        window.__ex.second = await open();
+        window.__ex.secondMeta = document.querySelector('.explain-meta').textContent;
+      })()`;
+    },
+    wait: 400,
+    check: ['.explain-title', '.explain-sentence', '.explain-zh', '.md h4', '.md li', '.md strong', '.md p', '.explain-meta', '.explain-foot .btn'],
+    expect: `window.__ex.first === 'done' && /刚刚生成/.test(window.__ex.firstMeta) && /来自缓存/.test(window.__ex.secondMeta) && document.querySelectorAll('.explain-md h4').length === 4 && document.querySelectorAll('.explain-md li').length === 5`,
+    after: `(async () => { document.querySelector('.explain-head .iconb').click(); const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
+  },
+  // 2.2.4 没配模型时：抽屉提示去设置
+  {
+    name: 'ai-explain-empty',
+    go: `(async () => {
+      document.querySelectorAll('.tab')[0].click();
+      for (let i = 0; i < 40 && !document.querySelector('.seg-more'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.seg-more').click();
+      await new Promise((r) => setTimeout(r, 150));
+      document.querySelector('.seg-menu-ai').click();
+    })()`,
+    wait: 600,
+    check: ['.explain-empty-title', '.explain-empty-hint', '.explain-empty .btn.primary'],
+    expect: `document.querySelector('.explain-drawer').dataset.state === 'nollm'`,
+    after: `document.querySelector('.explain-head .iconb').click()`,
   },
 ];
