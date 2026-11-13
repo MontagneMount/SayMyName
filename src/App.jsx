@@ -10,6 +10,8 @@ import VocabView from './components/VocabView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AboutModal from './components/AboutModal.jsx';
 import Tour from './components/Tour.jsx';
+import ReportModal from './components/stats/ReportModal.jsx';
+import { dueReport } from './lib/report.js';
 import StatsView from './components/StatsView.jsx';
 import LibraryView from './components/LibraryView.jsx';
 import AiView from './components/AiView.jsx';
@@ -55,6 +57,20 @@ export default function App() {
     return undefined;
   }, [ready, onboardingDone]);
   const finishTour = () => useStore.getState().finishTour();
+
+  // 2.4.5 每周一 / 每月 1 号自动弹出上一周期的报告（同一周期只弹一次；没有学习记录就不弹；引导进行中先不弹）
+  const autoReport = useStore((s) => s.reportPopup);
+  const setAutoReport = (v) => useStore.setState({ reportPopup: v });
+  useEffect(() => {
+    if (!ready || tourOn || (window.api && window.api.smoke)) return;
+    const st = useStore.getState().settings || {};
+    const due = dueReport(new Date(), st.reportLastShown || '', st.reportAuto !== false);
+    if (due) setAutoReport(due);
+  }, [ready, tourOn]);
+  const closeReport = () => {
+    if (autoReport) useStore.getState().patchSettings({ reportLastShown: autoReport.id }).catch(() => {});
+    setAutoReport(null);
+  };
   const reading = useStore((s) => {
     const st = s.settings || {};
     return `${st.readingSize || 3}|${st.readingLeading || 'normal'}|${st.readingFont || 'sans'}|${st.uiZoom || 100}`;
@@ -214,6 +230,7 @@ export default function App() {
           {view === 'pron' && <PronunciationView />}
           {view === 'settings' && <SettingsView />}
           {tourOn && <Tour onDone={finishTour} />}
+          {autoReport && <ReportModal kind={autoReport.kind} onClose={closeReport} />}
         </main>
       </div>
 

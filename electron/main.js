@@ -795,7 +795,8 @@ function registerIpc() {
   ipcMain.handle('storage:cleanup', (e, { kinds = [] } = {}) => storage.runCleanup(dirs.base, store.getDocs(), (kinds || []).filter((k) => ['media', 'recordings', 'tts', 'tmp'].includes(k))));
 
   // 2.4.5：把学习报告卡片截成 PNG（rect 是页面里的区域，单位 CSS 像素）
-  ipcMain.handle('report:png', async (e, { rect, name = '学习报告', out = '' } = {}) => {
+  ipcMain.handle('report:png', async (e, { rect, name = '学习报告', out = '', format = 'png' } = {}) => {
+    const pdf = format === 'pdf';
     if (!win || win.isDestroyed()) return null;
     const r = rect || {};
     const ok = ['x', 'y', 'width', 'height'].every((k) => Number.isFinite(r[k]) && r[k] >= 0) && r.width > 10 && r.height > 10;
@@ -803,13 +804,33 @@ function registerIpc() {
     let file = out;
     if (!file) {
       const safe = String(name).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
-      const d = await dialog.showSaveDialog(win, { title: '导出学习报告图片', defaultPath: path.join(dirs['export'] || dirs.base, `${safe}.png`), filters: [{ name: 'PNG 图片', extensions: ['png'] }] });
+      const d = await dialog.showSaveDialog(win, {
+        title: pdf ? '导出学习报告 PDF' : '导出学习报告图片',
+        defaultPath: path.join(dirs['export'] || dirs.base, `${safe}.${pdf ? 'pdf' : 'png'}`),
+        filters: [pdf ? { name: 'PDF', extensions: ['pdf'] } : { name: 'PNG 图片', extensions: ['png'] }],
+      });
       if (d.canceled || !d.filePath) return null;
       file = d.filePath;
     }
-    const img = await win.webContents.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) });
+    // 2.6.3 界面缩放后，页面坐标要乘缩放系数才是窗口坐标
+    const z = win.webContents.getZoomFactor() || 1;
+    const img = await win.webContents.capturePage({ x: Math.round(r.x * z), y: Math.round(r.y * z), width: Math.round(r.width * z), height: Math.round(r.height * z) });
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, img.toPNG());
+    if (!pdf) {
+      fs.writeFileSync(file, img.toPNG());
+      return file;
+    }
+    // 2.4.5 PDF：隐藏窗口里放这张截图，按图片尺寸出一页 PDF（中文字体和截图完全一致）
+    const { width, height } = img.getSize();
+    const w = new BrowserWindow({ show: false, width, height, webPreferences: { offscreen: true } });
+    try {
+      const html = `<html><body style="margin:0"><img style="display:block;width:${width}px" src="data:image/png;base64,${img.toPNG().toString('base64')}"></body></html>`;
+      await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+      const buf = await w.webContents.printToPDF({ printBackground: true, margins: { marginType: 'none' }, pageSize: { width: width / 96, height: height / 96 } });
+      fs.writeFileSync(file, buf);
+    } finally {
+      w.destroy();
+    }
     return file;
   });
 
