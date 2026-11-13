@@ -18,6 +18,7 @@ const { createVocab } = require('./lib/vocabstore');
 const { removeDocFiles } = require('./lib/cleanup');
 const { registerModules } = require('./ipc');
 const { parseWordList } = require('./lib/wordimport');
+const { createHistory, migrateStore, reconcileSegments, lastRecOf } = require('./lib/history');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -113,6 +114,7 @@ let store = null;
 let dirs = null;
 let vocab = null;
 let modules = {};
+let history = null;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -308,6 +310,15 @@ app.whenReady().then(() => {
   dirs = ensureDirs();
   store = createStore(dirs.store);
   vocab = createVocab(path.join(dirs.base, 'vocab.json'));
+  // 2.1.5 / F4：录音明细从 store.json 挪到 recordings/<docId>/index.json（迁移前自动备份 store.json）
+  history = createHistory(dirs.rec);
+  try {
+    const m = migrateStore(store.rawState(), history, { storePath: dirs.store, version: app.getVersion() });
+    if (m.migrated || store.rawState().schemaVersion === 2) store.flush();
+    if (m.migrated) console.log(`[history] 已迁移 ${m.migrated} 条跟读记录（${m.docs} 篇素材），备份：${m.backup}`);
+  } catch (err) {
+    console.error('[history] 迁移失败，保留原数据：', err && err.message);
+  }
   protocol.handle('media', handleMedia);
   registerIpc();
   createWindow();
@@ -395,11 +406,29 @@ function registerIpc() {
 
   ipcMain.handle('store:docs', () => store.getDocs());
   ipcMain.handle('store:doc', (e, id) => store.getDoc(id));
-  ipcMain.handle('doc:update', (e, { id, patch }) => store.updateDoc(id, patch));
+  ipcMain.handle('doc:update', (e, { id, patch }) => {
+    // 2.1.5：拆句 / 合句 / 删句时同步清理跟读历史
+    if (patch && Array.isArray(patch.segments)) {
+      const old = store.getDoc(id);
+      reconcileSegments(id, old ? old.segments : [], patch.segments, history);
+    }
+    return store.updateDoc(id, patch);
+  });
+
+  // 2.1.5 跟读历史
+  ipcMain.handle('history:get', (e, { docId, segId }) => history.get(docId, segId));
+  ipcMain.handle('history:progress', (e, { docId }) => history.progress(docId));
+  ipcMain.handle('history:prune', (e, { docId, keep }) => {
+    const ids = docId ? [docId] : store.getDocs().map((d) => d.id);
+    let removed = 0;
+    for (const id of ids) removed += history.prune(id, keep || store.getSettings().historyKeep || 10);
+    return { removed };
+  });
   ipcMain.handle('doc:reorder', (e, ids) => store.reorderDocs(ids));
   ipcMain.handle('doc:remove', (e, id) => {
     const doc = store.getDoc(id);
     store.removeDoc(id);
+    history._drop(id);
     // 记录先删掉、立即返回；磁盘文件在后台清理，不阻塞界面
     if (doc) {
       removeDocFiles(dirs, doc, store.getDocs()).catch(() => {});
@@ -603,12 +632,23 @@ function registerIpc() {
       result,
     };
 
+    // 转换成 wav 成功后原始 webm 就没用了，删掉省空间（规划 2.1.5）
+    try {
+      if (rawPath !== wavPath && fs.existsSync(wavPath)) {
+        fs.unlinkSync(rawPath);
+        rec.rawPath = null;
+      }
+    } catch (_) {}
+
     if (doc && seg) {
-      seg.recordings = seg.recordings || [];
-      seg.recordings.push(rec);
+      const saved = history.add(docId, segId, rec);
+      seg.attempts = (seg.attempts || 0) + 1;
+      seg.lastRec = lastRecOf(saved);
       seg.lastScore = result.score;
       seg.bestScore = Math.max(seg.bestScore || 0, result.score);
+      delete seg.recordings;
       store.updateDoc(docId, { segments: doc.segments });
+      history.prune(docId, store.getSettings().historyKeep || 10, segId);
     }
 
     progress('score', { phase: 'done', percent: 100, message: '评分完成' });
@@ -639,7 +679,10 @@ function registerIpc() {
       files = segs.map((x) => x.ttsFile).filter(Boolean);
     }
     if (kind === 'record' || kind === 'both') {
-      const recs = segs.flatMap((x) => (x.recordings || []).slice(-1).map((r) => r.wavPath));
+      // 每句取最近一次跟读（2.1.5 之后存在 seg.lastRec，老数据兜底读 recordings）
+      const recs = segs
+        .map((x) => (x.lastRec && x.lastRec.wavPath) || ((x.recordings || []).slice(-1)[0] || {}).wavPath)
+        .filter((p) => p && fs.existsSync(p));
       files = kind === 'both' ? [...files, ...recs] : recs;
     }
 

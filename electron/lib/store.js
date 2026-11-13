@@ -43,6 +43,7 @@ const DEFAULT_SETTINGS = {
   wordLevel: 3,              // 单词拼写取词策略 0–9（0 基础 / 9 英语专业）
   phoneticStyle: 'dj',       // 音标体系：dj = DJ 英式，kk = KK 美式
   dictLocalFirst: true,
+  historyKeep: 10,           // 2.1.5 每句保留最近几条跟读录音，更旧的自动清理
   srsNewPerDay: 20,          // 2.3.1 每天最多学多少个新词
   quizType: 'spell',         // 2.3.2 背词题型：spell | en2zh | zh2en | listen | cloze | mix
   srsRetention: 0.9,         // 2.3.1 FSRS 目标记忆保持率（0.7–0.97，越高复习越频繁）      // 查词先查内置离线词典 ECDICT（1.2.1），查不到再联网
@@ -140,6 +141,9 @@ function createStore(storePath) {
     },
     getLastDocId: () => state.lastDocId,
     setLastDocId(id) { state.lastDocId = id; save(); },
+    /** 迁移用：拿到完整状态（原地修改后调用 flush 写盘） */
+    rawState: () => state,
+    flush: () => save(),
     getSpellingStats: () => state.spellingStats || {},
     setSpellingStats(s) { state.spellingStats = s; save(); },
   };
