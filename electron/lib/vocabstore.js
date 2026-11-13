@@ -45,6 +45,15 @@ function createVocab(file) {
       if (n) save();
       return n;
     },
+    /** 直接覆盖部分字段（FSRS 状态等），不存在的词会新建 */
+    update(word, patch = {}) {
+      const k = String(word || '').toLowerCase().trim();
+      if (!k) return null;
+      const old = state.words[k] || { word: k, wrong: 0, peek: 0, seen: 0, correct: 0, createdAt: new Date().toISOString() };
+      state.words[k] = { ...old, ...patch, word: k, updatedAt: new Date().toISOString() };
+      save();
+      return state.words[k];
+    },
     remove(word) {
       const k = String(word || '').toLowerCase();
       delete state.words[k];

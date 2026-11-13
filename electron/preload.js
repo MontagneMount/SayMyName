@@ -76,6 +76,10 @@ contextBridge.exposeInMainWorld('api', {
   wordlistProgress: (tag) => invoke('wordlist:progress', { tag }),
   wordlistFresh: (tag, limit) => invoke('wordlist:fresh', { tag, limit }),
   dictStatus: () => invoke('dict:status'),
+  srsDue: (payload) => invoke('srs:due', payload),
+  srsReview: (payload) => invoke('srs:review', payload),
+  srsRegrade: (payload) => invoke('srs:regrade', payload),
+  srsStats: () => invoke('srs:stats'),
 
   getSpellingStats: () => invoke('spelling:get'),
   setSpellingStats: (s) => invoke('spelling:set', s),
