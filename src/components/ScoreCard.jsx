@@ -1,7 +1,8 @@
 import React from 'react';
 import { scoreColor } from '../lib/utils.js';
+import PitchChart from './PitchChart.jsx';
 
-export default function ScoreCard({ result }) {
+export default function ScoreCard({ result, index = null }) {
   if (!result) return null;
   const {
     score,
@@ -177,6 +178,10 @@ export default function ScoreCard({ result }) {
           </div>
         </div>
       )}
+
+      {index != null && result.recording && result.recording.wavPath ? (
+        <PitchChart index={index} mineUrl={window.api.mediaUrl(result.recording.wavPath)} />
+      ) : null}
 
       {phonemes && phonemes.ok && (
         <div className="phoneme-block">

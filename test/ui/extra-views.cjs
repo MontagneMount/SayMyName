@@ -493,7 +493,22 @@ module.exports = [
     check: ['.word-chip.ok', '.word-chip.ok .word-ipa', '.word-chip.wrong', '.phone-issue', '.phone-tips li', '.pace-block', '.pace-title', '.pace-wpm', '.pace-note'],
     expect: `document.querySelectorAll('.pace-word').length >= 2 && /词\\/分/.test(document.querySelector('.pace-wpm').textContent) && document.querySelectorAll('.word-ipa').length >= 2 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了|漏了|多了/.test(document.querySelector('.phone-issue')?.textContent || '') && !!document.querySelector('.word-chip.ok .word-ipa')`,
     after: `(async () => { if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
+  },  // 2.1.2 音高对比图：在评分卡里点开，原声和录音各自估音高、对齐后画两条曲线（假麦克风只有蜂鸣声，这里用配音当「我的」）
+  {
+    name: 'score-pitch',
+    go: `(async () => {
+      const r = await window.api.ttsOne({ text: 'Hello world.' });
+      window.__pitchMineOverride = window.api.mediaUrl(r.file);
+      document.querySelector('.pitch-toggle').click();
+      for (let i = 0; i < 100 && !document.querySelector('.pitch-canvas') && !document.querySelector('.pitch-error'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.pitch-block').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.pitch-toggle', '.pitch-legend', '.pitch-key.ref', '.pitch-key.mine', '.pitch-msg', '.pitch-note'],
+    expect: `!!document.querySelector('.pitch-canvas') && document.querySelector('.pitch-canvas').width > 0 && document.querySelector('.pitch-msg').textContent.includes('接近')`,
+    after: `(async () => { delete window.__pitchMineOverride; document.querySelector('.pitch-toggle').click(); })()`,
   },
+
   {
     // 2.2.2：雅思模考，答完 Part 1 进到 Part 2 陈述
     name: 'ai-exam',
