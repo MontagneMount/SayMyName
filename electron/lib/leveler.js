@@ -33,6 +33,15 @@ function findNames(sentences) {
 }
 const STOP_NAMES = /^[A-Z][a-z]+$/; // 句中大写词多半是人名地名，不计入
 
+// 缩写还原：don't→do、can't→can、won't→will、o'clock→clock、Tom's→Tom
+const NOT_FORMS = { ca: 'can', wo: 'will', sha: 'shall', ai: 'be' };
+function baseOf(token) {
+  const m = /^([A-Za-z]+)n't$/i.exec(token);
+  if (m) return NOT_FORMS[m[1].toLowerCase()] || m[1];
+  if (/^o'clock$/i.test(token)) return 'clock';
+  return token.replace(/'[a-z]+$/i, '');
+}
+
 function wordLevel(word) {
   const w = String(word || '').toLowerCase();
   if (IRREGULAR[w]) return 0;
@@ -102,7 +111,7 @@ function levelText(input) {
       words++;
       syl += syllables(t);
       if (names.has(t) || (i > 0 && STOP_NAMES.test(t) && !ecdict.get(t.toLowerCase()))) return;
-      const base = t.replace(/'[a-z]+$/, '');
+      const base = baseOf(t);
       const lv = wordLevel(base);
       if (lv == null) return;
       const k = base.toLowerCase();
@@ -151,4 +160,9 @@ function levelText(input) {
   };
 }
 
-module.exports = { levelText, wordLevel, LEVELS };
+module.exports = {
+  baseOf,
+  levelText,
+  wordLevel,
+  LEVELS,
+};

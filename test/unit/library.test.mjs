@@ -5,7 +5,7 @@ import path from 'node:path';
 import { require, tmpDir, ROOT } from './_helpers.mjs';
 import { parseArticle, checkArticle } from '../../scripts/build-packs.mjs';
 
-const { levelText, wordLevel } = require('../../electron/lib/leveler.js');
+const { baseOf, levelText, wordLevel } = require('../../electron/lib/leveler.js');
 const libraryIpc = require('../../electron/ipc/library.js');
 
 const A2 =
@@ -81,4 +81,18 @@ test('library IPC：列出内置包、按篇导入、不重复导入', async (t)
   assert.equal((await h['library:import']({}, { packId: 'cefr-a2', docIds: [first] })).length, 0, '已导入的跳过');
   assert.ok((await h['library:list']()).find((p) => p.id === 'cefr-a2').docs[0].imported);
   await assert.rejects(() => h['library:import']({}, { packId: '../../etc', docIds: [first] }), /找不到/);
+});
+
+test('leveler：缩写和所有格还原成原词，不再被当成难词', () => {
+  assert.deepEqual(["don't", "can't", "won't", "isn't", "o'clock", "Jack's", "I'm"].map(baseOf), [
+    'do',
+    'can',
+    'will',
+    'is',
+    'clock',
+    'Jack',
+    'I',
+  ]);
+  const r = levelText(["I don't know. It's six o'clock, and we can't wait."]);
+  assert.deepEqual(r.hardWords, []);
 });
