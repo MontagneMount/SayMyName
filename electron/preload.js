@@ -44,6 +44,8 @@ contextBridge.exposeInMainWorld('api', {
   backupList: () => invoke('backup:list'),
   backupCreate: (opts) => invoke('backup:create', opts),
   backupRestore: (opts) => invoke('backup:restore', opts),
+  storageUsage: () => invoke('storage:usage'),
+  storageCleanup: (opts) => invoke('storage:cleanup', opts),
 
   getDocs: () => invoke('store:docs'),
   getDoc: (id) => invoke('store:doc', id),

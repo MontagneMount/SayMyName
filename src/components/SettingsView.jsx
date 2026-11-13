@@ -583,6 +583,8 @@ export default function SettingsView() {
 
           <BackupPanel notify={notify} />
 
+          <StoragePanel notify={notify} />
+
           <Field label="版本">
             <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
               {BRAND.name} {info ? info.version : ''} · {info ? info.platform : ''}
@@ -627,6 +629,7 @@ function BackupPanel({ notify }) {
   const [list, setList] = React.useState([]);
   const [busy, setBusy] = React.useState(false);
   const [confirm, setConfirm] = React.useState(null); // { file?, name }
+  const [mode, setMode] = React.useState('merge'); // merge 合并 | overwrite 覆盖
   const reload = () => window.api.backupList().then(setList).catch(() => {});
   React.useEffect(() => {
     reload();
@@ -647,8 +650,8 @@ function BackupPanel({ notify }) {
     setConfirm(null);
     setBusy(true);
     try {
-      const r = await window.api.backupRestore({ file });
-      if (r) notify(`已恢复 ${r.restored} 个文件，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。`, 'success');
+      const r = await window.api.backupRestore({ file, mode });
+      if (r) notify(`${mode === 'merge' ? `已合并 ${r.merged.length} 个数据文件、补上 ${r.added} 个文件` : `已恢复 ${r.restored} 个文件`}，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。`, 'success');
     } catch (e) {
       notify(e.message || '恢复失败', 'error');
     }
@@ -673,6 +676,15 @@ function BackupPanel({ notify }) {
             从备份恢复…
           </button>
         </div>
+        <div className="goal-inputs restore-mode">
+          恢复方式：
+          <label className="goal-input">
+            <input type="radio" name="restore-mode" className="restore-merge" checked={mode === 'merge'} onChange={() => setMode('merge')} /> 合并（保留当前数据，补上备份里多的）
+          </label>
+          <label className="goal-input">
+            <input type="radio" name="restore-mode" className="restore-overwrite" checked={mode === 'overwrite'} onChange={() => setMode('overwrite')} /> 覆盖
+          </label>
+        </div>
         {list.length > 0 && (
           <div className="backup-list">
             <div className="backup-list-title">最近的备份</div>
@@ -691,13 +703,84 @@ function BackupPanel({ notify }) {
       {confirm && (
         <ConfirmDialog
           title="从备份恢复"
-          message={`用「${confirm.name}」覆盖当前的学习数据吗？恢复前会先把当前数据自动备份一份，恢复后程序会重启。`}
+          message={
+            mode === 'merge'
+              ? `把「${confirm.name}」合并进当前数据吗？生词本按词合并（较新的释义、复习次数多的记忆状态），素材按 id 合并，设置保持当前。合并前会先自动备份当前数据，完成后程序会重启。`
+              : `用「${confirm.name}」覆盖当前的学习数据吗？恢复前会先把当前数据自动备份一份，恢复后程序会重启。`
+          }
           confirmText="恢复"
           danger
           onCancel={() => setConfirm(null)}
           onConfirm={() => doRestore(confirm.file || '')}
         />
       )}
+    </Field>
+  );
+}
+
+/** 2.7.1 磁盘占用和清理 */
+function StoragePanel({ notify }) {
+  const [u, setU] = React.useState(null);
+  const [pick, setPick] = React.useState({ media: true, recordings: true, tmp: true, tts: false });
+  const [busy, setBusy] = React.useState(false);
+  const load = () => window.api.storageUsage().then(setU).catch(() => {});
+  React.useEffect(() => {
+    load();
+  }, []);
+  const mb = (b) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(2)} GB` : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`);
+  if (!u) return null;
+  const groups = u.cleanup.groups || [];
+  const chosen = groups.filter((g) => pick[g.kind]);
+  return (
+    <Field label="磁盘占用" help="各目录占用的空间；可以清理已删除素材留下的媒体和录音、没有素材在用的配音缓存和临时文件，素材和学习记录不会动。">
+      <div className="storage-panel">
+        <div className="storage-total">
+          共 <b>{mb(u.total)}</b>
+        </div>
+        <div className="storage-areas">
+          {u.areas
+            .filter((a) => a.bytes > 0)
+            .sort((a, b) => b.bytes - a.bytes)
+            .map((a) => (
+              <div key={a.key} className="storage-area">
+                <span className="storage-label">{a.label}</span>
+                <span className="storage-bar">
+                  <i style={{ width: `${Math.max(2, Math.round((a.bytes / Math.max(1, u.total)) * 100))}%` }} />
+                </span>
+                <span className="storage-size">{mb(a.bytes)}</span>
+              </div>
+            ))}
+        </div>
+        {groups.length ? (
+          <div className="storage-clean">
+            {groups.map((g) => (
+              <label key={g.kind} className="goal-input storage-group">
+                <input type="checkbox" data-kind={g.kind} checked={!!pick[g.kind]} onChange={(e) => setPick({ ...pick, [g.kind]: e.target.checked })} />
+                {g.label}：{g.count} 项，{mb(g.bytes)}
+              </label>
+            ))}
+            <button
+              className="btn sm storage-run"
+              disabled={busy || !chosen.length}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const r = await window.api.storageCleanup({ kinds: chosen.map((g) => g.kind) });
+                  notify(`已清理 ${r.count} 项，释放 ${mb(r.bytes)}`, 'success');
+                  load();
+                } catch (e) {
+                  notify(e.message || '清理失败', 'error');
+                }
+                setBusy(false);
+              }}
+            >
+              清理选中的（{mb(chosen.reduce((s, g) => s + g.bytes, 0))}）
+            </button>
+          </div>
+        ) : (
+          <div className="storage-none">没有可以清理的孤立文件。</div>
+        )}
+      </div>
     </Field>
   );
 }
