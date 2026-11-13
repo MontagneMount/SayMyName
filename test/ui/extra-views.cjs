@@ -719,5 +719,25 @@ module.exports = [
       ${clickText('.seg-tab', '背单词')};
       ${clickText('.tab', '学习跟读')};
     })()`,
+  },  // 1.2.4 我的难词：拼错的实词收进来（虚词不收），已在生词本的标出来
+  {
+    name: 'mywords',
+    go: `(async () => {
+      await window.api.mistakesAdd({ kind: 'word', target: 'journey', answer: 'jurney', source: { view: 'spelling' } });
+      await window.api.mistakesAdd({ kind: 'word', target: 'journey', answer: 'journy', source: { view: 'spelling' } });
+      await window.api.mistakesAdd({ kind: 'word', target: 'the', answer: 'teh', source: { view: 'spelling' } });
+      ${clickText('.tab', '生词背诵')};
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('.mywords-tab').click();
+      for (let i = 0; i < 30 && !document.querySelector('.mw-item'); i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.mw-bar', '.mw-source', '.mw-hint', '.mw-item', '.mw-rank', '.mw-word', '.mw-src', '.mw-del'],
+    expect: `(() => { const it = [...document.querySelectorAll('.mw-item')].find((x) => x.querySelector('.mw-word').textContent.startsWith('journey')); return !!it && it.textContent.includes('拼错 2 次') && !!it.querySelector('.mw-in-bank') && ![...document.querySelectorAll('.mw-word')].some((x) => x.textContent.startsWith('the')); })()`,
+    after: `(async () => {
+      for (const x of (await window.api.mistakesList({})).items) await window.api.mistakesRemove({ id: x.id });
+      ${clickText('.seg-tab', '背单词')};
+      ${clickText('.tab', '学习跟读')};
+    })()`,
   },
 ];

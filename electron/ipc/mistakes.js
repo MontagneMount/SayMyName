@@ -20,6 +20,14 @@ function register(ipcMain, ctx) {
 
   ipcMain.handle('mistakes:add', (e, p = {}) => {
     const r = get().add(p);
+    // 1.2.4：拼错的单词也算进「我的难词」
+    if (r.item.kind === 'word' && ctx.getMyWords && ctx.getMyWords()) {
+      try {
+        ctx
+          .getMyWords()
+          .record(r.item.target, { source: 'spelling', docId: r.item.source.docId, segId: r.item.source.segId });
+      } catch (_) {}
+    }
     log('mistake.add', { kind: r.item.kind, view: r.item.source.view, isNew: r.isNew });
     return r;
   });

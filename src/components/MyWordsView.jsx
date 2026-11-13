@@ -1,0 +1,154 @@
+import React, { useEffect, useState } from 'react';
+import { useStore } from '../store.js';
+import { IconVolume } from './Icons.jsx';
+import * as player from '../lib/player.js';
+
+const api = window.api;
+
+const SOURCE_LABEL = { shadow: '跟读读错', lookup: '查过', spelling: '拼错' };
+
+/** 1.2.4 我的难词：跟读读错、查过、拼错的实词，按热度（次数 × 最近程度）排序 */
+export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
+  const notify = useStore((s) => s.notify);
+  const [source, setSource] = useState('');
+  const [list, setList] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+
+  async function reload() {
+    try {
+      setList((await api.mywordsList({ source })) || []);
+    } catch (e) {
+      notify(e.message || '读取难词失败', 'error');
+    }
+    setLoaded(true);
+  }
+
+  useEffect(() => {
+    reload();
+  }, [source]);
+
+  async function play(word) {
+    try {
+      const r = await api.ttsOne({ text: word, voice, rate });
+      player.play({ src: api.mediaUrl(r.file) });
+    } catch (e) {
+      notify('配音失败：' + (e.message || ''), 'error');
+    }
+  }
+
+  async function addToBank(words) {
+    const fresh = words.filter((w) => !bank[w]);
+    if (!fresh.length) {
+      notify('这些词已经都在生词本里了', 'info');
+      return;
+    }
+    try {
+      for (const w of fresh) {
+        const x = list.find((y) => y.word === w);
+        const c = x && x.contexts.find((y) => y.text);
+        await api.vocabAdd({ word: w, reason: 'wrong', sentence: (c && c.text) || '' });
+      }
+      api.vocabEnrich({ words: fresh }).catch(() => {});
+      notify(`已把 ${fresh.length} 个难词加入生词本，可以去「背单词」或「听写」里练`, 'info');
+      if (onAdded) onAdded();
+    } catch (e) {
+      notify('加入生词本失败：' + (e.message || ''), 'error');
+    }
+  }
+
+  function goSentence(c) {
+    const st = useStore.getState();
+    if (!c.alive) return;
+    st.selectDoc(c.docId);
+    useStore.setState({ currentIdx: c.idx });
+    st.setView('study');
+  }
+
+  async function remove(word) {
+    await api.mywordsRemove({ word }).catch(() => {});
+    reload();
+  }
+
+  const notInBank = list.filter((x) => !bank[x.word]).map((x) => x.word);
+
+  return (
+    <div className="mywords-page">
+      <div className="vocab-bar mw-bar">
+        <span className="ctrl-label">来源</span>
+        <select className="mini-select mw-source" value={source} onChange={(e) => setSource(e.target.value)}>
+          <option value="">全部</option>
+          {Object.entries(SOURCE_LABEL).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <span className="mw-hint">跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不收</span>
+        <button className="btn sm primary mw-add-all" disabled={!notInBank.length} onClick={() => addToBank(notInBank)}>
+          全部加入生词本{notInBank.length ? `（${notInBank.length}）` : ''}
+        </button>
+      </div>
+      {list.length ? (
+        <div className="mw-list">
+          {list.map((x, i) => (
+            <div key={x.word} className="mw-item">
+              <div className="mw-rank">{i + 1}</div>
+              <div className="mw-main">
+                <div className="mw-word">
+                  {x.word}
+                  <button className="icon-btn mk-say" title="听发音" onClick={() => play(x.word)}>
+                    <IconVolume size={12} />
+                  </button>
+                  {bank[x.word] && bank[x.word].zh ? <span className="mw-zh">{bank[x.word].zh}</span> : null}
+                </div>
+                <div className="mw-sources">
+                  {Object.entries(x.sources).map(([k, n]) => (
+                    <span key={k} className={`mw-src mw-src-${k}`}>
+                      {SOURCE_LABEL[k] || k} {n} 次
+                    </span>
+                  ))}
+                </div>
+                {x.contexts
+                  .filter((c) => c.text)
+                  .slice(0, 2)
+                  .map((c, j) => (
+                    <div key={j} className="mw-ctx">
+                      <span className="mw-ctx-text">{c.text}</span>
+                      {c.alive ? (
+                        <button
+                          className="mw-goto"
+                          title={`回到《${c.title}》第 ${c.idx + 1} 句`}
+                          onClick={() => goSentence(c)}
+                        >
+                          回到原句
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+              </div>
+              <div className="mw-actions">
+                {bank[x.word] ? (
+                  <span className="mw-in-bank">已在生词本</span>
+                ) : (
+                  <button className="btn sm mw-add" onClick={() => addToBank([x.word])}>
+                    加入生词本
+                  </button>
+                )}
+                <button className="btn sm mw-del" title="不再显示这个词" onClick={() => remove(x.word)}>
+                  移出
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : loaded ? (
+        <div className="empty">
+          <div className="empty-title">还没有难词</div>
+          <div className="empty-hint">
+            跟读时读错的词、双击查过的词、听写拼错的词会自动收进来，按出错次数和最近程度排序。
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
