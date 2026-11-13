@@ -664,6 +664,25 @@ function registerIpc() {
     return true;
   });
 
+  // 2.4.5：把学习报告卡片截成 PNG（rect 是页面里的区域，单位 CSS 像素）
+  ipcMain.handle('report:png', async (e, { rect, name = '学习报告', out = '' } = {}) => {
+    if (!win || win.isDestroyed()) return null;
+    const r = rect || {};
+    const ok = ['x', 'y', 'width', 'height'].every((k) => Number.isFinite(r[k]) && r[k] >= 0) && r.width > 10 && r.height > 10;
+    if (!ok) throw new Error('截图区域不对');
+    let file = out;
+    if (!file) {
+      const safe = String(name).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
+      const d = await dialog.showSaveDialog(win, { title: '导出学习报告图片', defaultPath: path.join(dirs['export'] || dirs.base, `${safe}.png`), filters: [{ name: 'PNG 图片', extensions: ['png'] }] });
+      if (d.canceled || !d.filePath) return null;
+      file = d.filePath;
+    }
+    const img = await win.webContents.capturePage({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, img.toPNG());
+    return file;
+  });
+
   // ---------------------------------------------------------------- 备份与恢复 2.7.1
   const backupsDir = () => dirs.backups || path.join(dirs.base, 'backups');
   ipcMain.handle('backup:list', () => backup.listBackups(backupsDir()));
