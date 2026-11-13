@@ -52,7 +52,7 @@ test('选择题：4 个选项里恰好 1 个正确，答案下标指向它；英
   assert.equal(q.options.length, 4);
   assert.equal(q.options.filter((o) => o.correct).length, 1);
   assert.equal(q.options[q.answer].word, 'abandon');
-  assert.equal(q.options[q.answer].label, 'vt. 放弃，抛弃，遗弃');
+  assert.equal(q.options[q.answer].label, '放弃，抛弃，遗弃', '选项里不带词性');
   const z = buildQuestion({ word: 'abandon', zh: '放弃' }, 'zh2en', [{ word: 'adopt', zh: '采用' }], rng);
   assert.equal(z.prompt, '放弃');
   assert.equal(z.options[z.answer].label, 'abandon');
@@ -73,7 +73,9 @@ test('题型选择：没有例句不出填空，mix 会在可用题型里挑', (
   assert.equal(pickType('cloze', { hasSentence: false }), 'en2zh');
   const rng = makeRng(1);
   for (let i = 0; i < 20; i++) assert.notEqual(pickType('mix', { hasSentence: false }, rng), 'cloze');
-  assert.equal(shortZh('n. 研究；学习\nv. 学'), 'n. 研究');
+  assert.equal(shortZh('n. 研究；学习\nv. 学'), '研究');
+  assert.equal(shortZh('n. 好处 v. 有益于'), '好处');
+  assert.equal(shortZh('放弃'), '放弃');
 });
 
 test('编辑距离', () => {

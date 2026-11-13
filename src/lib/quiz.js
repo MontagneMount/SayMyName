@@ -34,14 +34,19 @@ export function shuffle(arr, rng = Math.random) {
   return a;
 }
 
-/** 中文释义取第一条、去掉词性前缀后的前几个义项，选项里不要太长 */
+/** 中文释义取第一条、去掉词性后的前几个义项，选项里不要太长 */
 export function shortZh(zh) {
   const first = String(zh || '')
     .split(/[\n；;]/)
     .map((s) => s.trim())
     .filter(Boolean)[0];
   if (!first) return '';
-  const parts = first.split(/[,，]/).map((s) => s.trim());
+  // 去掉词性前缀（n. / vt. / adj.）和后面跟着的其它词性义项：词性会泄露答案（干扰项多半是另一种词性）
+  const body = first
+    .replace(/^\s*(?:[a-z]{1,6}\.\s*)+/i, '')
+    .split(/\s+[a-z]{1,6}\.\s/i)[0]
+    .trim();
+  const parts = (body || first).split(/[,，]/).map((s) => s.trim());
   return parts.slice(0, 3).join('，');
 }
 
