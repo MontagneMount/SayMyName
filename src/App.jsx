@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from './store.js';
+import { useT } from './i18n/index.js';
 import logoUrl from './assets/logo.png';
 import BRAND from './brand.js';
 import Sidebar from './components/Sidebar.jsx';
@@ -32,6 +33,7 @@ const TABS = [
 const WIDE = new Set(['settings', 'stats', 'library', 'ai', 'pron']);
 
 export default function App() {
+  const t = useT();
   const ready = useStore((s) => s.ready);
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
@@ -120,7 +122,7 @@ export default function App() {
       <div className="splash">
         <div className="splash-logo">{BRAND.mark}</div>
         <div className="splash-text">{BRAND.name}</div>
-        <div className="splash-sub">正在加载你的素材库…</div>
+        <div className="splash-sub">{t('正在加载你的素材库…')}</div>
       </div>
     );
   }
@@ -147,7 +149,7 @@ export default function App() {
               onClick={() => setView(key)}
             >
               <Icon size={15} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </button>
           ))}
         </nav>
@@ -158,14 +160,14 @@ export default function App() {
           <BadgeWatcher />
           <button
             className="iconb"
-            title={dark ? '切换到白天模式' : '切换到夜晚模式'}
+            title={dark ? t('切换到白天模式') : t('切换到夜晚模式')}
             onClick={() => setTheme(dark ? 'light' : 'dark')}
           >
             {dark ? <IconSun size={16} /> : <IconMoon size={16} />}
           </button>
           <button
             className={`iconb ${view === 'settings' ? 'on' : ''}`}
-            title="设置"
+            title={t('设置')}
             onClick={() => {
               if (view === 'settings') setView(lastView.current || 'study');
               else { lastView.current = view; setView('settings'); }
@@ -173,20 +175,20 @@ export default function App() {
           >
             <IconCog size={17} />
           </button>
-          <button className="iconb" title="帮助 / 关于" onClick={() => setAboutOpen(true)}>
+          <button className="iconb" title={t('帮助 / 关于')} onClick={() => setAboutOpen(true)}>
             <IconHelp size={16} />
           </button>
         </div>
 
         {window.api && window.api.platform === 'win32' && (
           <div className="win-controls">
-            <button className="win-btn" title="最小化" onClick={() => window.api.winMin()}>
+            <button className="win-btn" title={t('最小化')} onClick={() => window.api.winMin()}>
               <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" strokeWidth="1.3" /></svg>
             </button>
-            <button className="win-btn" title="最大化 / 还原" onClick={() => window.api.winToggleMax()}>
+            <button className="win-btn" title={t('最大化 / 还原')} onClick={() => window.api.winToggleMax()}>
               <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
             </button>
-            <button className="win-btn close" title="关闭" onClick={() => window.api.winClose()}>
+            <button className="win-btn close" title={t('关闭')} onClick={() => window.api.winClose()}>
               <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.4 2.4l7.2 7.2M9.6 2.4L2.4 9.6" stroke="currentColor" strokeWidth="1.3" /></svg>
             </button>
           </div>

@@ -1278,4 +1278,28 @@ module.exports = [
       delete window.__tourPrev; delete window.__tourFirst; delete window.__tourStep; delete window.__tourDone;
     })()`,
   },
+  // 2.6.4 英文界面：设置里切到 English，顶栏、素材栏、更多来源弹窗立即变英文（截图）；切回中文
+  {
+    name: 'i18n-en',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      ${clickText('.tab', '学习跟读')};
+      await S.getState().patchSettings({ uiLang: 'en' });
+      await sleep(400);
+      window.__enTabs = [...document.querySelectorAll('.tab span')].map((x) => x.textContent).join('|');
+      document.querySelector('.sources-open').click();
+      await sleep(300);
+    })()`,
+    wait: 300,
+    check: ['.tab', '.src-modal', '.modal-title'],
+    expect: `window.__enTabs.startsWith('Study|Dictation|Vocabulary') && document.documentElement.lang === 'en' && document.querySelector('.modal-title').textContent === 'More import sources' && /Import file/.test(document.querySelector('.import-row').textContent)`,
+    after: `(async () => {
+      const S = window.__msStore;
+      const m = document.querySelector('.modal-mask'); if (m) m.click();
+      await S.getState().patchSettings({ uiLang: 'zh-CN' });
+      delete window.__enTabs;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];

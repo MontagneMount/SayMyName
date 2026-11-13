@@ -1,6 +1,7 @@
 /** 2.5.1 更多导入来源：网页文章 / 播客 RSS / epub 电子书（带字幕的本地视频直接用「导入文件」，自动用字幕跳过识别） */
 import React, { useState } from 'react';
 import { useStore } from '../store.js';
+import { useT } from '../i18n/index.js';
 
 const TABS = [
   { key: 'web', label: '网页文章' },
@@ -9,6 +10,7 @@ const TABS = [
 ];
 
 export default function SourcesModal({ onClose }) {
+  const tr = useT();
   const importVia = useStore((s) => s.importVia);
   const [tab, setTab] = useState('web');
   const [url, setUrl] = useState('');
@@ -65,7 +67,7 @@ export default function SourcesModal({ onClose }) {
   return (
     <div className="modal-mask" onClick={onClose}>
       <div className="modal src-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">更多导入来源</div>
+        <div className="modal-title">{tr('更多导入来源')}</div>
         <div className="mode-switch src-tabs">
           {TABS.map((t) => (
             <button
@@ -77,14 +79,16 @@ export default function SourcesModal({ onClose }) {
                 setErr('');
               }}
             >
-              {t.label}
+              {tr(t.label)}
             </button>
           ))}
         </div>
         {tab === 'web' && (
           <div className="src-pane">
             <div className="modal-hint">
-              粘贴文章链接，自动提取正文（去掉导航和广告），成为文本素材。需要登录、付费或靠脚本加载的页面可能取不到。
+              {tr(
+                '粘贴文章链接，自动提取正文（去掉导航和广告），成为文本素材。需要登录、付费或靠脚本加载的页面可能取不到。',
+              )}
             </div>
             <div className="url-box">
               <input
@@ -95,7 +99,7 @@ export default function SourcesModal({ onClose }) {
                 onKeyDown={(e) => e.key === 'Enter' && importWeb()}
               />
               <button className="btn primary src-go" disabled={!url.trim()} onClick={importWeb}>
-                导入
+                {tr('导入')}
               </button>
             </div>
           </div>
@@ -103,7 +107,7 @@ export default function SourcesModal({ onClose }) {
         {tab === 'rss' && (
           <div className="src-pane">
             <div className="modal-hint">
-              输入播客的订阅地址（RSS），列出剧集后选一集导入：下载音频后自动识别断句（耗时和普通音频一样）。
+              {tr('输入播客的订阅地址（RSS），列出剧集后选一集导入：下载音频后自动识别断句（耗时和普通音频一样）。')}
             </div>
             <div className="url-box">
               <input
@@ -114,7 +118,7 @@ export default function SourcesModal({ onClose }) {
                 onKeyDown={(e) => e.key === 'Enter' && loadFeed()}
               />
               <button className="btn primary src-go" disabled={!url.trim() || busy} onClick={loadFeed}>
-                {busy ? '读取中…' : '列出剧集'}
+                {busy ? tr('读取中…') : tr('列出剧集')}
               </button>
             </div>
             {feed && (
@@ -135,7 +139,7 @@ export default function SourcesModal({ onClose }) {
                         importVia(() => window.api.rssEpisode({ audio: it.audio, title: it.title }), it.title);
                       }}
                     >
-                      导入
+                      {tr('导入')}
                     </button>
                   </div>
                 ))}
@@ -146,10 +150,10 @@ export default function SourcesModal({ onClose }) {
         {tab === 'epub' && (
           <div className="src-pane">
             <div className="modal-hint">
-              选一本 epub（建议用公有领域的书，比如 Project Gutenberg），按章节导入；每章是一篇文本素材。
+              {tr('选一本 epub（建议用公有领域的书，比如 Project Gutenberg），按章节导入；每章是一篇文本素材。')}
             </div>
             <button className="btn primary src-pick" disabled={busy} onClick={pickBook}>
-              {busy ? '读取中…' : '选择 epub 文件'}
+              {busy ? tr('读取中…') : tr('选择 epub 文件')}
             </button>
             {book && (
               <div className="src-list">
@@ -174,7 +178,7 @@ export default function SourcesModal({ onClose }) {
                         );
                       }}
                     >
-                      导入
+                      {tr('导入')}
                     </button>
                   </div>
                 ))}
@@ -185,10 +189,10 @@ export default function SourcesModal({ onClose }) {
         {err && <div className="gen-msg error src-err">{err}</div>}
         <div className="modal-foot">
           <span className="modal-tip">
-            带字幕的本地视频直接用「导入文件」：会优先用同名 .srt / .vtt 或内嵌英文字幕，跳过语音识别。
+            {tr('带字幕的本地视频直接用「导入文件」：会优先用同名 .srt / .vtt 或内嵌英文字幕，跳过语音识别。')}
           </span>
           <button className="btn" onClick={onClose}>
-            关闭
+            {tr('关闭')}
           </button>
         </div>
       </div>

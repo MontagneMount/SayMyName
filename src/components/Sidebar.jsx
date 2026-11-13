@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import GenerateModal from './GenerateModal.jsx';
 import SourcesModal from './SourcesModal.jsx';
 import { useStore } from '../store.js';
+import { useT } from '../i18n/index.js';
 import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
@@ -10,6 +11,7 @@ import QueuePanel from './QueuePanel.jsx';
 const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT', web: 'WEB', rss: 'POD', epub: 'EPUB' };
 
 export default function Sidebar() {
+  const t = useT();
   const docs = useStore((s) => s.docs);
   const activeId = useStore((s) => s.activeId);
   const selectDoc = useStore((s) => s.selectDoc);
@@ -88,23 +90,23 @@ export default function Sidebar() {
       <div className="sidebar-head">
         <div className="import-row" data-tour="import">
           <button className="btn primary" disabled={busy} onClick={pickAndImport}>
-            <IconPlus size={14} /> 导入文件
+            <IconPlus size={14} /> {t('导入文件')}
           </button>
-          <button className="btn" onClick={() => setPasteOpen(true)} title="直接粘贴一段英文">
-            <IconText size={14} /> 粘贴文本
+          <button className="btn" onClick={() => setPasteOpen(true)} title={t('直接粘贴一段英文')}>
+            <IconText size={14} /> {t('粘贴文本')}
           </button>
         </div>
         <div className="import-row more-row">
-          <button className="btn gen-open" onClick={() => setGenOpen(true)} title="按主题、等级和长度让 AI 写一篇原创短文（1.1.5）">
-            AI 生成素材
+          <button className="btn gen-open" onClick={() => setGenOpen(true)} title={t('按主题、等级和长度让 AI 写一篇原创短文（1.1.5）')}>
+            {t('AI 生成素材')}
           </button>
-          <button className="btn sources-open" onClick={() => setSrcOpen(true)} title="网页文章、播客 RSS、epub 电子书（2.5.1）">
-            更多来源
+          <button className="btn sources-open" onClick={() => setSrcOpen(true)} title={t('网页文章、播客 RSS、epub 电子书（2.5.1）')}>
+            {t('更多来源')}
           </button>
         </div>
         <div className="url-box">
           <input
-            placeholder="粘贴视频链接（B站/YouTube）"
+            placeholder={t('粘贴视频链接（B站/YouTube）')}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => {
@@ -114,7 +116,7 @@ export default function Sidebar() {
           <button
             className="btn"
             disabled={busy || !url.trim()}
-            title="从链接导入"
+            title={t('从链接导入')}
             onClick={() => { importUrl(url.trim()); setUrl(''); }}
           >
             <IconLink size={14} />
@@ -122,8 +124,8 @@ export default function Sidebar() {
         </div>
         <input
           className="import-range"
-          placeholder="只要一段（可选，音视频/链接）：05:30-08:00"
-          title="填了之后，下一次导入的音视频或链接只处理这一段，用完自动清空"
+          placeholder={t('只要一段（可选，音视频/链接）：05:30-08:00')}
+          title={t('填了之后，下一次导入的音视频或链接只处理这一段，用完自动清空')}
           value={importRange}
           onChange={(e) => useStore.setState({ importRange: e.target.value })}
         />
@@ -133,28 +135,28 @@ export default function Sidebar() {
         <IconSearch size={13} />
         <input
           value={query}
-          placeholder="搜索文章名…"
+          placeholder={t('搜索文章名…')}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {query ? <button className="lib-search-clear" onClick={() => setQuery('')} title="清空">×</button> : null}
+        {query ? <button className="lib-search-clear" onClick={() => setQuery('')} title={t('清空')}>×</button> : null}
       </div>
 
       <QueuePanel />
 
       <div className="lib-list">
-        {shownTasks.map((t) => (
-          <div key={t.id} className="lib-item importing" title="正在后台导入，可以先去做别的">
-            <div className="lib-icon">{t.kind === 'text' ? 'TXT' : t.kind === 'file' ? 'FILE' : (t.url && /bilibili|b23/i.test(t.url) ? 'B站' : 'URL')}</div>
+        {shownTasks.map((tk) => (
+          <div key={tk.id} className="lib-item importing" title={t('正在后台导入，可以先去做别的')}>
+            <div className="lib-icon">{tk.kind === 'text' ? 'TXT' : tk.kind === 'file' ? 'FILE' : (tk.url && /bilibili|b23/i.test(tk.url) ? 'B站' : 'URL')}</div>
             <div className="lib-main">
-              <div className="lib-title">{t.title}</div>
-              <div className="lib-meta">{t.phase || '导入中…'} · {Math.round(t.percent || 0)}%</div>
-              <div className="lib-progress"><i style={{ width: `${Math.max(3, Math.min(100, t.percent || 0))}%` }} /></div>
+              <div className="lib-title">{tk.title}</div>
+              <div className="lib-meta">{tk.phase || '导入中…'} · {Math.round(tk.percent || 0)}%</div>
+              <div className="lib-progress"><i style={{ width: `${Math.max(3, Math.min(100, tk.percent || 0))}%` }} /></div>
             </div>
           </div>
         ))}
         {shownDocs.length === 0 && shownTasks.length === 0 && (
           <div style={{ padding: '24px 10px', fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.7 }}>
-            {docs.length ? '没有匹配的文章。' : '还没有素材。点「导入文件」选 TXT / PDF / Word / MP3 / MP4，或点「粘贴文本」直接把文章贴进来。'}
+            {docs.length ? t('没有匹配的文章。') : t('还没有素材。点「导入文件」选 TXT / PDF / Word / MP3 / MP4，或点「粘贴文本」直接把文章贴进来。')}
           </div>
         )}
         {shownDocs.map((d) => {
@@ -165,7 +167,7 @@ export default function Sidebar() {
               key={d.id}
               className={`lib-item ${d.id === activeId ? 'active' : ''} ${dragId === d.id ? 'dragging' : ''} ${overId === d.id && dragId !== d.id ? 'drop-target' : ''}`}
               draggable={!isPinned}
-              title="右键可改名 / 置顶 / 删除"
+              title={t('右键可改名 / 置顶 / 删除')}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setCtx({ id: d.id, x: Math.min(e.clientX, window.innerWidth - 150), y: Math.min(e.clientY, window.innerHeight - 130) });
@@ -196,10 +198,10 @@ export default function Sidebar() {
               <div className="lib-icon">{TYPE_LABEL[d.sourceType] || 'FILE'}</div>
               <div className="lib-main">
                 <div className="lib-title">
-                  {isPinned ? <span className="lib-pin">置顶</span> : null}{d.title}
+                  {isPinned ? <span className="lib-pin">{t('置顶')}</span> : null}{d.title}
                 </div>
                 <div className="lib-meta">
-                  {d.segments ? `${d.segments.length} 句` : ''}
+                  {d.segments ? t('{n} 句', { n: d.segments.length }) : ''}
                   {d.duration ? ` · ${fmtTime(d.duration)}` : ''}
                 </div>
               </div>
@@ -216,13 +218,13 @@ export default function Sidebar() {
           <>
             <div className="menu-mask" onClick={() => setCtx(null)} />
             <div className="lib-menu" style={{ left: ctx.x, top: ctx.y }}>
-              <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>改名</button>
-              <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? '取消置顶' : '置顶'}</button>
-              <button onClick={() => { setCtx(null); exportPack(d.id, false); }}>导出为素材包</button>
+              <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>{t('改名')}</button>
+              <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? t('取消置顶') : t('置顶')}</button>
+              <button onClick={() => { setCtx(null); exportPack(d.id, false); }}>{t('导出为素材包')}</button>
               {d.playbackPath ? (
-                <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>导出为素材包（含原声）</button>
+                <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>{t('导出为素材包（含原声）')}</button>
               ) : null}
-              <button className="danger" onClick={() => { setCtx(null); setConfirmDel({ id: d.id, title: d.title }); }}>删除</button>
+              <button className="danger" onClick={() => { setCtx(null); setConfirmDel({ id: d.id, title: d.title }); }}>{t('删除')}</button>
             </div>
           </>
         );
@@ -230,9 +232,9 @@ export default function Sidebar() {
 
       {confirmDel && (
         <ConfirmDialog
-          title="删除素材"
+          title={t('删除素材')}
           message={`确定删除「${confirmDel.title}」吗？这篇素材的音频和跟读录音也会一起从磁盘删除，无法恢复。`}
-          confirmText="删除"
+          confirmText={t('删除')}
           danger
           onCancel={() => setConfirmDel(null)}
           onConfirm={() => { const id = confirmDel.id; setConfirmDel(null); removeDoc(id); }}
@@ -242,7 +244,7 @@ export default function Sidebar() {
       {renameId && (
         <div className="modal-mask" onClick={() => setRenameId(null)}>
           <div className="modal rename-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">修改文章名</div>
+            <div className="modal-title">{t('修改文章名')}</div>
             <input
               className="rename-input"
               autoFocus
@@ -253,12 +255,12 @@ export default function Sidebar() {
               }}
             />
             <div className="modal-foot">
-              <button className="btn" onClick={() => setRenameId(null)}>取消</button>
+              <button className="btn" onClick={() => setRenameId(null)}>{t('取消')}</button>
               <button
                 className="btn primary"
                 disabled={!renameText.trim()}
                 onClick={() => renameDoc(renameId, renameText).then(() => setRenameId(null))}
-              >保存</button>
+              >{t('保存')}</button>
             </div>
           </div>
         </div>
@@ -269,20 +271,20 @@ export default function Sidebar() {
       {pasteOpen && (
         <div className="modal-mask" onClick={() => setPasteOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">粘贴英文文本</div>
+            <div className="modal-title">{t('粘贴英文文本')}</div>
             <div className="modal-hint">
-              把文章、课文、台词直接贴进来，换行和段落会自动处理，系统会帮你切句、翻译、配音。
+              {t('把文章、课文、台词直接贴进来，换行和段落会自动处理，系统会帮你切句、翻译、配音。')}
             </div>
             <input
               className="modal-title-input"
-              placeholder="标题（可留空，默认取开头几个词）"
+              placeholder={t('标题（可留空，默认取开头几个词）')}
               value={pasteTitle}
               onChange={(e) => setPasteTitle(e.target.value)}
             />
             <textarea
               ref={pasteRef}
               className="modal-textarea"
-              placeholder="在这里粘贴英文内容…"
+              placeholder={t('在这里粘贴英文内容…')}
               value={pasteText}
               spellCheck={false}
               autoFocus
@@ -293,9 +295,9 @@ export default function Sidebar() {
             />
             <div className="modal-foot">
               <span className="modal-tip">{pasteText.trim() ? `${pasteText.trim().split(/\s+/).length} 个词` : ''} · Ctrl+Enter 快速导入</span>
-              <button className="btn" onClick={() => setPasteOpen(false)}>取消</button>
+              <button className="btn" onClick={() => setPasteOpen(false)}>{t('取消')}</button>
               <button className="btn primary" disabled={pasting || !pasteText.trim()} onClick={confirmPaste}>
-                {pasting ? '导入中…' : '导入'}
+                {pasting ? t('导入中…') : t('导入')}
               </button>
             </div>
           </div>
