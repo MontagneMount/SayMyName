@@ -11,6 +11,7 @@ const { createSecrets } = require('./lib/secrets');
 const { createLlm, migrateLegacy } = require('./lib/llm');
 const tts = require('./lib/tts');
 const { scoreReading } = require('./lib/score');
+const { annotate: annotatePron } = require('./lib/pron/annotate');
 const { exportMp3, buildSrt, buildLrc, writeText } = require('./lib/export');
 const ff = require('./lib/ffmpeg');
 const { transcribe, warm: warmAsr, stopWorker: stopAsr, workerStats: asrStats } = require('./lib/asr');
@@ -761,7 +762,10 @@ function registerIpc() {
     progress('score', { phase: 'asr', percent: 40, message: '识别你的朗读' });
     const s = settingsWithCache();
     let heard = '';
-    try {
+    // 界面自检：用测试给的「识别结果」，不加载语音模型，也不写进练习记录（免得影响其他界面的断言）
+    const smokeHeard = !!process.env.SMOKE_SCRIPT && typeof global.__smokeScoreHeard === 'function';
+    if (smokeHeard) heard = global.__smokeScoreHeard(text);
+    else try {
       const r = await transcribe(wavPath, {
         model: s.asrModel,
         remoteHost: s.modelHost,
@@ -787,6 +791,7 @@ function registerIpc() {
       audio,
       wpm: s.wpm,
     });
+    annotatePron(result); // 补音标和「哪个音读错了」（规划 2.1.1）
 
     const rec = {
       id: 'r' + stamp,
@@ -806,7 +811,7 @@ function registerIpc() {
       }
     } catch (_) {}
 
-    if (doc && seg) {
+    if (doc && seg && !smokeHeard) {
       const saved = history.add(docId, segId, rec);
       seg.attempts = (seg.attempts || 0) + 1;
       seg.lastRec = lastRecOf(saved);
@@ -816,7 +821,7 @@ function registerIpc() {
       store.updateDoc(docId, { segments: doc.segments });
       history.prune(docId, store.getSettings().historyKeep || 10, segId);
     }
-    if (activity) activity.log('shadow.attempt', { docId, segId, score: result.score });
+    if (activity && !smokeHeard) activity.log('shadow.attempt', { docId, segId, score: result.score });
 
     progress('score', { phase: 'done', percent: 100, message: '评分完成' });
     return { ...result, recording: rec };

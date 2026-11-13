@@ -30,6 +30,15 @@
 - 精简方式：只保留带考试词表 tag、柯林斯星级 ≥1、牛津 3000 或 BNC/COCA 词频前 5 万的词条（约 5.9 万条），去掉 [网络] 释义
 - 说明：中考、高考、四六级、考研、雅思、托福、GRE 词表来自 ECDICT 作者的整理，和官方大纲不完全一致
 
+## CMU Pronouncing Dictionary（CMUdict）
+
+- 文件：`resources/dict/cmudict.tsv.gz`（打包后位于 `resources\dict\`），由 `scripts/build-cmudict.mjs` 从 cmudict.dict 生成
+- 来源：<https://github.com/cmusphinx/cmudict>（Carnegie Mellon University）
+- 许可：BSD 2-Clause 风格许可，Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+  允许以源代码或二进制形式再分发（需保留版权声明和免责声明），软件按「原样」提供，不提供任何担保。
+- 许可全文：`resources/dict/CMUDICT-LICENSE.txt`（随安装包一起分发）
+- 处理方式：只保留纯字母单词，每个词最多 3 种读音，去掉注释
+
 ## 内置示范素材
 
 - 文件：`resources/packs/cefr-demo.mspack`，源文件在 `content/packs/cefr-demo/`

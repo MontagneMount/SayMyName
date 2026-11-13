@@ -17,6 +17,11 @@ const required = [
   { file: path.join('resources', 'bin', `yt-dlp${exe}`), why: '视频链接导入' },
   { file: path.join('resources', 'dict', 'ecdict-lite.json.gz'), why: '离线词典和考试词表（npm run build:dict 生成）' },
   {
+    file: path.join('resources', 'dict', 'cmudict.tsv.gz'),
+    why: '音标词典（跟读评分的音标和音素对比，scripts/build-cmudict.mjs 生成）',
+    min: 512 * 1024,
+  },
+  {
     file: path.join('resources', 'packs', 'cefr-a2.mspack'),
     why: '素材库 A2 分级包（npm run build:packs 生成）',
     min: 4 * 1024,
