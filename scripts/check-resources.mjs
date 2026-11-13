@@ -16,7 +16,11 @@ const required = [
   { file: path.join('resources', 'bin', `ffmpeg${exe}`), why: '音频处理（导入、评分、导出都要用）' },
   { file: path.join('resources', 'bin', `yt-dlp${exe}`), why: '视频链接导入' },
   { file: path.join('resources', 'dict', 'ecdict-lite.json.gz'), why: '离线词典和考试词表（npm run build:dict 生成）' },
-  { file: path.join('resources', 'packs', 'cefr-demo.mspack'), why: '素材库示范包（npm run build:packs 生成）', min: 4 * 1024 },
+  {
+    file: path.join('resources', 'packs', 'cefr-demo.mspack'),
+    why: '素材库示范包（npm run build:packs 生成）',
+    min: 4 * 1024,
+  },
 ];
 
 let missing = 0;
@@ -30,7 +34,9 @@ for (const r of required) {
     missing++;
     console.error(`  缺少 ${r.file}（${r.why}）`);
   } else {
-    console.log(`  OK   ${r.file}（${size >= MIN ? (size / MIN).toFixed(1) + ' MB' : (size / 1024).toFixed(1) + ' KB'}）`);
+    console.log(
+      `  OK   ${r.file}（${size >= MIN ? (size / MIN).toFixed(1) + ' MB' : (size / 1024).toFixed(1) + ' KB'}）`,
+    );
   }
 }
 
