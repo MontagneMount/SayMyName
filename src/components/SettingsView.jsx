@@ -218,7 +218,7 @@ export default function SettingsView() {
             <div className="goal-inputs">
               <select className="mini-select reading-size" aria-label={tr('句子字号')} value={settings.readingSize || 3} onChange={(e) => save({ readingSize: Number(e.target.value) })}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{['特小', '小', '标准', '大', '特大'][n - 1]}字号</option>
+                  <option key={n} value={n}>{tr('{s}字号', { s: tr(['特小', '小', '标准', '大', '特大'][n - 1]) })}</option>
                 ))}
               </select>
               <select className="mini-select reading-leading" aria-label={tr('行距')} value={settings.readingLeading || 'normal'} onChange={(e) => save({ readingLeading: e.target.value })}>
@@ -268,14 +268,14 @@ export default function SettingsView() {
                 ['dictation', '听写', '题'],
               ].map(([k, label, unit]) => (
                 <label key={k} className="goal-input">
-                  {label}
+                  {tr(label)}
                   <input
                     type="number" min={0} max={1000} style={{ width: 70 }}
                     data-goal={k}
                     value={(settings.dailyGoals && settings.dailyGoals[k]) ?? 0}
                     onChange={(e) => save({ dailyGoals: { ...(settings.dailyGoals || {}), [k]: Math.max(0, Math.min(1000, parseInt(e.target.value, 10) || 0)) } })}
                   />
-                  {unit}
+                  {tr(unit)}
                 </label>
               ))}
             </div>
@@ -443,7 +443,7 @@ export default function SettingsView() {
               ].map(([k, label]) => (
                 <HotkeyInput
                   key={`spell-${k}`}
-                  label={label}
+                  label={tr(label)}
                   value={(settings.hotkeys && settings.hotkeys.spelling && settings.hotkeys.spelling[k]) || ''}
                   onSet={(key) => save({ hotkeys: { ...settings.hotkeys, spelling: { ...settings.hotkeys.spelling, [k]: key } } })}
                 />
@@ -467,7 +467,7 @@ export default function SettingsView() {
               ].map(([k, label]) => (
                 <HotkeyInput
                   key={`vocab-${k}`}
-                  label={label}
+                  label={tr(label)}
                   value={(settings.hotkeys && settings.hotkeys.vocab && settings.hotkeys.vocab[k]) || ''}
                   onSet={(key) => save({ hotkeys: { ...settings.hotkeys, vocab: { ...settings.hotkeys.vocab, [k]: key } } })}
                 />
@@ -891,7 +891,7 @@ function GlobalHotkeys({ settings, save, notify }) {
             const bad = status && status.failed && status.failed.some((x) => x.action === k);
             return (
               <label key={k} className={`ghk-row ${bad ? 'bad' : ''}`}>
-                <span className="ghk-label">{GLOBAL_LABELS[k]}</span>
+                <span className="ghk-label">{tr(GLOBAL_LABELS[k])}</span>
                 <input
                   className="ghk-input"
                   data-action={k}
