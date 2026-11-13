@@ -42,11 +42,15 @@ const DEFAULT_SETTINGS = {
   vocabPageSize: 20,         // 生词本一页的词数
   wordLevel: 3,              // 单词拼写取词策略 0–9（0 基础 / 9 英语专业）
   phoneticStyle: 'dj',       // 音标体系：dj = DJ 英式，kk = KK 美式
-  dictLocalFirst: true,
+  dictLocalFirst: true,      // 查词先查内置离线词典 ECDICT（1.2.1），查不到再联网
   historyKeep: 10,           // 2.1.5 每句保留最近几条跟读录音，更旧的自动清理
   srsNewPerDay: 20,          // 2.3.1 每天最多学多少个新词
   quizType: 'spell',         // 2.3.2 背词题型：spell | en2zh | zh2en | listen | cloze | mix
-  srsRetention: 0.9,         // 2.3.1 FSRS 目标记忆保持率（0.7–0.97，越高复习越频繁）      // 查词先查内置离线词典 ECDICT（1.2.1），查不到再联网
+  srsRetention: 0.9,         // 2.3.1 FSRS 目标记忆保持率（0.7–0.97，越高复习越频繁）
+  checkinMinutes: 10,        // 2.4.2 打卡标准：当天学习满这么多分钟（0 = 不看这一项）
+  checkinAttempts: 20,       // 2.4.2 或者跟读满这么多句
+  checkinReviews: 30,        // 2.4.2 或者复习满这么多个单词
+  streakFreezePerMonth: 1,   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句
   pinnedDocs: [],            // 置顶素材 id，越靠前越新置顶
   sentenceHintPercent: 60,   // 整句拼写提示百分比：越高，挖空的词越少
