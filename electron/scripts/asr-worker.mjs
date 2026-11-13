@@ -101,7 +101,7 @@ async function getCtc(job) {
   const key = `${model}|${job.remoteHost || ''}|${threads}`;
   if (!ctcs.has(key)) {
     if (!tf) tf = await import('@huggingface/transformers');
-    const { AutoProcessor, AutoModelForCTC, AutoTokenizer, env } = tf;
+    const { AutoProcessor, AutoModelForCTC, env } = tf;
     if (job.cacheDir) env.cacheDir = job.cacheDir;
     if (job.remoteHost) env.remoteHost = job.remoteHost;
     env.allowLocalModels = false;
@@ -119,17 +119,28 @@ async function getCtc(job) {
         session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 },
         progress_callback,
       }),
-      AutoTokenizer.from_pretrained(model, { progress_callback }),
-    ]).then(([processor, net, tok]) => {
-      const vocab = {};
-      const map = tok.model && tok.model.tokens_to_ids;
-      if (map && typeof map.forEach === 'function') map.forEach((id, t) => (vocab[t] = id));
-      return { processor, net, vocab };
-    });
+      loadVocab(job, model),
+    ]).then(([processor, net, vocab]) => ({ processor, net, vocab }));
     ctcs.set(key, p);
     p.catch(() => ctcs.delete(key));
   }
   return { ...(await ctcs.get(key)), model };
+}
+
+// 这个模型没有 tokenizer.json，只有 vocab.json（记号 → id），自己下载并缓存
+async function loadVocab(job, model) {
+  const file = job.cacheDir ? `${job.cacheDir}/${model}/vocab.json` : '';
+  if (file && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const host = String(job.remoteHost || 'https://huggingface.co').replace(/\/+$/, '');
+  const res = await fetch(`${host}/${model}/resolve/main/vocab.json`);
+  if (!res.ok) throw new Error(`下载音素词表失败（HTTP ${res.status}）`);
+  const text = await res.text();
+  const vocab = JSON.parse(text);
+  if (file) {
+    fs.mkdirSync(file.replace(/\/vocab\.json$/, ''), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+  return vocab;
 }
 
 async function phonemes(job) {

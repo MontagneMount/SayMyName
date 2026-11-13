@@ -1474,3 +1474,18 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .exam-transcript { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
 .exam-tr-item { margin: 6px 0; }
 .exam-tr-q { font-weight: 600; color: var(--ink); }
+
+/* 音素级评分（规划 2.1.1 第二步，实验） */
+.phoneme-block { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
+.phoneme-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink); }
+.phoneme-total { font-weight: 700; color: var(--accent); }
+.phoneme-words { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.phoneme-word { display: inline-flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--ink); }
+.phoneme-word.unknown { color: var(--ink-3); }
+.phoneme-phones { display: inline-flex; gap: 1px; margin-top: 2px; }
+.ph { font-family: "Segoe UI", "Lucida Sans Unicode", "Arial Unicode MS", sans-serif; font-size: 12px; padding: 0 3px; border-radius: 3px; }
+.ph-good { color: var(--green); background: var(--green-soft); }
+.ph-warn { color: var(--amber); background: var(--amber-soft); }
+.ph-bad { color: var(--red); background: var(--red-soft); font-weight: 700; }
+.ph-skip { color: var(--ink-3); }
+.phoneme-error { color: var(--amber); }

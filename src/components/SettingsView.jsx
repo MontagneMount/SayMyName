@@ -423,6 +423,18 @@ export default function SettingsView() {
             </select>
           </Field>
 
+          <Field
+            label="音素级评分（实验）"
+            help="打开后跟读评分会多给每个音的得分，指出具体哪个音没读准。第一次用要下载约 320 MB 的音素识别模型，每句评分多花几秒"
+          >
+            <button
+              className={`toggle phoneme-toggle ${settings.phonemeScoring ? 'on' : ''}`}
+              onClick={() => save({ phonemeScoring: !settings.phonemeScoring })}
+            >
+              {settings.phonemeScoring ? '开' : '关'}
+            </button>
+          </Field>
+
           <Field label="模型下载源" help="内置模型可直接用；只有选中的模型本地没有、需要联网下载时才会用到">
             <select value={settings.modelHost} onChange={(e) => save({ modelHost: e.target.value })}>
               <option value="https://hf-mirror.com">hf-mirror.com（国内镜像）</option>
