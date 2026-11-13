@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import CorrectionView from './ai/CorrectionView.jsx';
 import ChatPanel from './ai/ChatPanel.jsx';
+import MockExamView from './ai/MockExamView.jsx';
 import { parseAiError } from '../lib/ai.js';
 
 const SAMPLE =
   'Yesterday I go to the park with my friend and we very enjoy it. He said me that the weather is good for play football.';
 let seq = 0;
 
-/** AI 练习页（规划 2.2.x）：对话陪练（2.2.1，文字版）和语法与表达纠错（2.2.3） */
+/** AI 练习页（规划 2.2.x）：对话陪练（2.2.1）、语法与表达纠错（2.2.3）、雅思口语模考（2.2.2） */
 export default function AiView() {
   const notify = useStore((s) => s.notify);
   const setView = useStore((s) => s.setView);
@@ -19,7 +20,7 @@ export default function AiView() {
   const [error, setError] = useState('');
   const [ready, setReady] = useState(null);
   const reqRef = useRef(null);
-  const [tab, setTab] = useState('chat'); // chat | correct
+  const [tab, setTab] = useState('chat'); // chat | correct | exam
 
   useEffect(() => () => reqRef.current && window.api.aiCancel(reqRef.current), []);
   // 每次切换面板都重新检查一次（用户可能刚在设置里加了模型）
@@ -88,6 +89,7 @@ export default function AiView() {
           {[
             ['chat', '对话陪练'],
             ['correct', '语法纠错'],
+            ['exam', '雅思模考'],
           ].map(([k, label]) => (
             <button
               key={k}
@@ -114,6 +116,10 @@ export default function AiView() {
       {/* 两个面板都保持挂载，切换不丢对话 */}
       <div className={tab === 'chat' ? '' : 'view-hidden'}>
         <ChatPanel onNoLlm={(msg) => setError(msg) || setState('nollm')} onLlmOk={llmOk} />
+      </div>
+
+      <div className={tab === 'exam' ? '' : 'view-hidden'}>
+        <MockExamView onNoLlm={(msg) => setError(msg) || setState('nollm')} onLlmOk={llmOk} />
       </div>
 
       <div className={tab === 'correct' ? '' : 'view-hidden'}>

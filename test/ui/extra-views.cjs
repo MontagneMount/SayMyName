@@ -5,6 +5,9 @@ const setSelect = (sel, value) =>
 const clickText = (sel, text) =>
   `[...document.querySelectorAll('${sel}')].find((b) => b.textContent.includes('${text}')).click()`;
 
+const setText = (sel, text) =>
+  `(() => { const el = document.querySelector('${sel}'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); })()`;
+
 // 2.2.4 用：主进程里起一个假的 OpenAI 兼容服务，按 SSE 一段段吐出讲解（不联网、不花钱）
 const EXPLAIN_MD = [
   '### 句子结构',
@@ -27,6 +30,17 @@ const CORRECT_REPLY = {
   alternatives: [{ text: 'We had a great time at the park.', note_zh: '更自然的口语说法' }],
   overall_zh: '注意时态和副词搭配。',
 };
+const EXAM_REPLY = {
+  fc: 6,
+  lr: 6.5,
+  gra: 5.5,
+  fc_zh: '能连续表达，偶尔停顿找词。',
+  lr_zh: '用词基本准确，可以多用话题词汇。',
+  gra_zh: '简单句为主，时态偶有错误。',
+  strengths_zh: ['回答切题', '能举例说明'],
+  improve_zh: ['多用复合句', 'Part 2 按提示点展开'],
+  better_answer: { question: 'What kind of music do you enjoy?', answer: 'I am really into indie pop because the lyrics feel personal.' },
+};
 let fakeAi = null;
 function startFakeAi() {
   if (fakeAi) return fakeAi;
@@ -41,11 +55,13 @@ function startFakeAi() {
           j = JSON.parse(body);
         } catch (_) {}
         if (!j.stream) {
-          // 2.2.3 纠错：非流式 JSON
+          // 2.2.2 模考评分 / 2.2.3 纠错：非流式 JSON
+          const sys0 = (j.messages && j.messages[0] && j.messages[0].content) || '';
+          const content = /IELTS Speaking examiner/.test(sys0) ? EXAM_REPLY : CORRECT_REPLY;
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(
             JSON.stringify({
-              choices: [{ message: { content: JSON.stringify(CORRECT_REPLY) } }],
+              choices: [{ message: { content: JSON.stringify(content) } }],
               usage: { prompt_tokens: 120, completion_tokens: 80 },
             }),
           );
@@ -458,5 +474,53 @@ module.exports = [
     check: ['.word-chip.ok', '.word-chip.ok .word-ipa', '.word-chip.wrong', '.phone-issue', '.phone-tips li'],
     expect: `document.querySelectorAll('.word-ipa').length >= 2 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了|漏了|多了/.test(document.querySelector('.phone-issue')?.textContent || '') && !!document.querySelector('.word-chip.ok .word-ipa')`,
     after: `(async () => { if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
+  },
+  {
+    // 2.2.2：雅思模考，答完 Part 1 进到 Part 2 陈述
+    name: 'ai-exam',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-exam', needsKey: false });
+        ${clickText('.tab', 'AI 练习')};
+        await new Promise((r) => setTimeout(r, 200));
+        ${clickText('.ai-tabs .mode-btn', '雅思模考')};
+        await new Promise((r) => setTimeout(r, 200));
+        document.querySelector('.exam-start').click();
+        for (let i = 0; i < 30 && !document.querySelector('.exam-run'); i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 4; i++) {
+          ${setText('.exam-answer', 'I really enjoy pop music because it helps me relax after a long day at work.')};
+          await new Promise((r) => setTimeout(r, 1100));
+          document.querySelector('.exam-next').click();
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        ${setText('.exam-notes', 'guitar, teacher, YouTube')};
+        await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.exam-next').click();
+        await new Promise((r) => setTimeout(r, 150));
+        ${setText('.exam-answer', 'I would like to talk about learning to play the guitar, which was really difficult at first.')};
+      })()`;
+    },
+    wait: 500,
+    check: ['.exam-part', '.exam-timer', '.exam-question', '.exam-points li', '.exam-mynotes', '.exam-answer', '.exam-rec', '.exam-next'],
+    expect: `document.querySelector('.exam-run').dataset.part === 'p2talk' && /剩余/.test(document.querySelector('.exam-timer').textContent) && document.querySelectorAll('.exam-points li').length >= 4 && /guitar/.test(document.querySelector('.exam-mynotes').textContent)`,
+  },
+  {
+    name: 'ai-exam-report',
+    go: `(async () => {
+      for (let i = 0; i < 4 && document.querySelector('.exam-run'); i++) {
+        if (!document.querySelector('.exam-answer').value) ${setText('.exam-answer', 'I think young people should learn how to manage money and communicate well.')};
+        await new Promise((r) => setTimeout(r, 1100));
+        document.querySelector('.exam-next').click();
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      for (let i = 0; i < 80 && !document.querySelector('.exam-report'); i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 400,
+    check: ['.exam-overall-num', '.exam-overall-label', '.exam-band-name', '.exam-band-val', '.exam-disclaimer', '.exam-comment', '.exam-list li', '.exam-better-text'],
+    expect: `document.querySelector('.exam-overall-num').textContent === '6.0' && document.querySelectorAll('.exam-band-row').length === 4 && /仅供练习参考/.test(document.querySelector('.exam-report .exam-disclaimer').textContent) && /indie pop/.test(document.querySelector('.exam-better-text').textContent) && /8 题/.test(document.querySelector('.exam-transcript summary').textContent)`,
+    after: `(async () => { ${clickText('.exam-actions .btn', '再考一次')}; ${clickText('.ai-tabs .mode-btn', '对话陪练')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
 ];
