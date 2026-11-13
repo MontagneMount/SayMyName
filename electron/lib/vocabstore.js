@@ -1,6 +1,6 @@
 /** 生词库：拼错、或看过中文/提示的词自动进来，后面会再随机出现 */
 const fs = require('fs');
-const path = require('path');
+const { writeJsonAtomic } = require('./jsonfile');
 
 function createVocab(file) {
   let state = { words: {} };
@@ -8,10 +8,7 @@ function createVocab(file) {
   state.words = state.words || {};
 
   function save() {
-    try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify(state, null, 2), 'utf8');
-    } catch (_) {}
+    try { writeJsonAtomic(file, state); } catch (_) {}
   }
 
   return {

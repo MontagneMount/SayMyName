@@ -12,7 +12,7 @@ function shortPos(pos) {
 
 /** 单词释义：先查英文词典接口，再翻成中文；带本地缓存 */
 const fs = require('fs');
-const path = require('path');
+const { writeJsonAtomic } = require('./jsonfile');
 
 let translateTexts = null;
 try { translateTexts = require('./translate').translateTexts; } catch (_) { translateTexts = null; }
@@ -21,10 +21,7 @@ function readCache(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return {}; }
 }
 function writeCache(file, data) {
-  try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
-  } catch (_) {}
+  try { writeJsonAtomic(file, data); } catch (_) {}
 }
 
 async function fetchJson(url, timeout = 6000) {
@@ -154,7 +151,6 @@ async function lookup(word, settings, cacheFile) {
     phonetic,
     phoneticUk: uk,
     phoneticUs: us,
-    pos: '',
     defs,
     example,
     exampleZh,

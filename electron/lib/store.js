@@ -1,6 +1,5 @@
 /** 配置与素材库持久化（JSON 文件，无需数据库） */
-const fs = require('fs');
-const path = require('path');
+const { readJson, writeJsonAtomic } = require('./jsonfile');
 
 let ttsLib = null;
 try { ttsLib = require('./tts'); } catch (_) { ttsLib = null; }
@@ -60,22 +59,6 @@ function sanitizeVoice(voice) {
   return voice;
 }
 
-function readJson(file, fallback) {
-  try {
-    if (!fs.existsSync(file)) return fallback;
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (_) {
-    return fallback;
-  }
-}
-
-function writeJson(file, data) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = file + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmp, file);
-}
-
 function createStore(storePath) {
   let state = readJson(storePath, null) || { settings: { ...DEFAULT_SETTINGS }, docs: [], lastDocId: null, spellingStats: {} };
   state.settings = { ...DEFAULT_SETTINGS, ...(state.settings || {}) };
@@ -109,7 +92,7 @@ function createStore(storePath) {
   if (state.settings.phoneticStyle !== 'kk') state.settings.phoneticStyle = 'dj';
   state.settings.sentenceHintPercent = Math.max(10, Math.min(95, parseInt(state.settings.sentenceHintPercent, 10) || 60));
 
-  function save() { writeJson(storePath, state); }
+  function save() { writeJsonAtomic(storePath, state); }
 
   return {
     getSettings: () => ({ ...state.settings }),
