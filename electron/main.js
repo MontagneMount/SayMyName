@@ -12,9 +12,10 @@ const { createLlm, migrateLegacy } = require('./lib/llm');
 const tts = require('./lib/tts');
 const { scoreReading } = require('./lib/score');
 const { annotate: annotatePron } = require('./lib/pron/annotate');
+const { scoreRecording: scorePhonemes } = require('./lib/pron/scorer');
 const { exportMp3, buildSrt, buildLrc, writeText } = require('./lib/export');
 const ff = require('./lib/ffmpeg');
-const { transcribe, warm: warmAsr, stopWorker: stopAsr, workerStats: asrStats } = require('./lib/asr');
+const { transcribe, warm: warmAsr, stopWorker: stopAsr, workerStats: asrStats, phonemeLogits } = require('./lib/asr');
 const { rankWords, wordFamily, mnemonic } = require('./lib/vocab');
 const dict = require('./lib/dict');
 const { createVocab } = require('./lib/vocabstore');
@@ -792,6 +793,24 @@ function registerIpc() {
       wpm: s.wpm,
     });
     annotatePron(result); // 补音标和「哪个音读错了」（规划 2.1.1）
+    // 音素级评分（规划 2.1.1 第二步，实验功能，默认关）：失败不影响原有评分
+    if (s.phonemeScoring) {
+      progress('score', { phase: 'phonemes', percent: 85, message: '音素评分' });
+      try {
+        if (smokeHeard && global.__smokePhonemes) result.phonemes = global.__smokePhonemes(text);
+        else
+          result.phonemes = await scorePhonemes(wavPath, text, {
+            phonemeLogits,
+            remoteHost: s.modelHost,
+            cacheDir: dirs.models,
+            onProgress: (m) => {
+              if (m.type === 'progress' && m.stage === 'download') progress('score', { phase: 'phonemes', percent: 85, message: `下载音素模型 ${Math.round(m.progress)}%` });
+            },
+          });
+      } catch (err) {
+        result.phonemeError = (err && err.message) || String(err);
+      }
+    }
 
     const rec = {
       id: 'r' + stamp,

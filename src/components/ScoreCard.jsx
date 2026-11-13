@@ -3,7 +3,7 @@ import { scoreColor } from '../lib/utils.js';
 
 export default function ScoreCard({ result }) {
   if (!result) return null;
-  const { score, grade, stars, breakdown, stats, suggestions, issues, heard, words, phoneTips } = result;
+  const { score, grade, stars, breakdown, stats, suggestions, issues, heard, words, phoneTips, phonemes, phonemeError } = result;
   const color = scoreColor(score);
 
   return (
@@ -86,6 +86,34 @@ export default function ScoreCard({ result }) {
           ))}
         </ul>
       )}
+
+      {phonemes && phonemes.ok && (
+        <div className="phoneme-block">
+          <div className="phoneme-head">
+            <b>音素评分（实验）</b>
+            {phonemes.score != null && <span className="phoneme-total">{phonemes.score}</span>}
+          </div>
+          <div className="phoneme-words">
+            {phonemes.words.map((w, i) => (
+              <span key={i} className={`phoneme-word ${w.known ? '' : 'unknown'}`} title={w.known ? `${w.word}：${w.score ?? '—'} 分` : '词典里没有这个词，不评分'}>
+                <span className="phoneme-word-text">{w.word}</span>
+                <span className="phoneme-phones">
+                  {w.phones.map((p, j) => (
+                    <span
+                      key={j}
+                      className={`ph ph-${p.level}`}
+                      title={p.level === 'skip' ? `/${p.ipa}/ 被吞掉了（不扣分）` : `/${p.ipa}/ ${p.score} 分${p.heard ? `，听起来像 /${p.heard}/` : ''}`}
+                    >
+                      {p.ipa}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {phonemeError && <div className="heard-line phoneme-error">音素评分没做成：{phonemeError}</div>}
 
       <div className="heard-line">
         <b>系统听到：</b>{heard || '（没有识别到语音）'}

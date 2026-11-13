@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   llmRoutes: {},
   asrModel: 'Xenova/whisper-small.en',
   modelHost: 'https://hf-mirror.com', // 国内可用的模型镜像
+  phonemeScoring: false,      // 2.1.1：音素级评分（实验，需要下载约 320 MB 的音素模型）
   wpm: 150,
   gap: 0.35,
   autoTranslate: true,

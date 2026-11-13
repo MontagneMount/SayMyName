@@ -190,3 +190,28 @@ test('annotate：没有 words 或出错时原样返回', () => {
   assert.equal(odd.words[0].ipa, undefined);
   assert.deepEqual(odd.phoneTips, []);
 });
+
+const { scoreFromLogits, scoreRecording } = require('../../electron/lib/pron/scorer.js');
+
+test('scorer：从模型输出到界面结构，带 IPA；空白 id 取自词表 <pad>', async () => {
+  // 把空白放到 id 3，确认 scorer 用词表里的 <pad>
+  const vocab = { ...VOCAB, '<pad>': 3, '<unk>': 0 };
+  const frames = ['<pad>', 'θ', 'θ', '<pad>', 'ɪ', 'ŋ', 'k', '<pad>'];
+  const T = frames.length;
+  const logits = new Float32Array(T * V);
+  frames.forEach((tok, t) => (logits[t * V + vocab[tok]] = 8));
+  const r = scoreFromLogits({ logits, T, V, vocab }, 'Think!');
+  assert.equal(r.ok, true);
+  assert.equal(r.words[0].word, 'Think!');
+  assert.deepEqual(
+    r.words[0].phones.map((p) => p.ipa),
+    ['θ', 'ɪ', 'ŋ', 'k'],
+  );
+  assert.ok(r.words[0].phones.every((p) => p.level === 'good'));
+  assert.deepEqual(scoreFromLogits({ logits, T, V, vocab }, '...'), { ok: false, score: null, words: [] });
+  const rr = await scoreRecording('x.wav', 'think', {
+    phonemeLogits: async () => ({ logits, T, V, vocab, ms: 12, model: 'm' }),
+  });
+  assert.equal(rr.ms, 12);
+  assert.equal(rr.model, 'm');
+});
