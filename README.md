@@ -1,6 +1,10 @@
 # M-shadow Studio
 
-**V1.0.0（2026/11）· Author：SeanZhou2933 · 反馈 Mail：zxq2933@qq.com**
+**V2.0.0-dev（二次开发版）· 原作者：SeanZhou2933 · 原版反馈 Mail：zxq2933@qq.com**
+
+> **分叉说明**：这是基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，MIT 许可）的二次开发版本，
+> 新名字还没定（见 `electron/brand.json` 的 TODO）。版本号从 2.0.0 起步，和上游 1.x 区分；改动记录见 [CHANGELOG.md](CHANGELOG.md)，
+> 开发约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 一款 Windows 桌面软件，把「一段英语材料」变成「可以逐句精听、跟读打分、听写拼写、导出随身听」的完整训练流程。
 
@@ -10,7 +14,7 @@
 
 ## 零、快速开始（Windows 用户看这里）
 
-**推荐：用绿色版，零依赖。** 解压 `M-shadow-Studio-1.0.0-win64.zip`，双击里面的
+**推荐：用绿色版，零依赖。** 解压 `M-shadow Studio-<版本号>-win.zip`，双击里面的
 `M-shadow Studio.exe` 直接启动——不需要 Node.js，不需要跑任何脚本，不需要命令行。
 建议右键 → 发送到 → 桌面快捷方式。
 
@@ -22,7 +26,7 @@
 双击 3-打包exe.bat      ← 生成安装包，产物在 release 目录
 ```
 
-手动命令：`npm install` → `npm start` → `npm run dist:win`。
+手动命令：`npm install` → `npm run prepare:bin`（下载 ffmpeg / yt-dlp 到 `resources/bin`）→ `npm start` → `npm run dist:win`（或 `npm run pack:dir` 只出免安装目录）。
 
 > 「点 1-安装依赖.bat 没反应」怎么办：
 > 现在这个脚本会把 npm 的实时日志直接刷在窗口里（同时写入 `install.log`），所以一打开就该有字滚动。
@@ -58,7 +62,7 @@
 
 右上角三个按钮依次是：白天/夜晚模式、设置（舵盘图标）、帮助。主题默认白天，切换后会记住。
 
-版本信息：点右上角「帮助」可以看到 **V1.0.0（2026/11）、Author：SeanZhou2933、反馈 Mail：zxq2933@qq.com**、数据目录和全部快捷键。
+版本信息：点右上角「帮助」可以看到当前版本号（读取 `package.json`）、作者、反馈邮箱、数据目录、致谢与许可和全部快捷键。
 
 ---
 
@@ -67,7 +71,7 @@
 ### 从源码运行需要先装好的东西
 
 1. **Node.js 20 或更高**：<https://nodejs.org/zh-cn/download>（装 LTS 版即可）
-2. 其它都不用装，ffmpeg 已内置在 `resources/bin/ffmpeg.exe`。
+2. 其它都不用装。`resources/bin/ffmpeg.exe` 和 `yt-dlp.exe` 不放在 git 仓库里，`1-安装依赖.bat` 或 `npm run prepare:bin` 会自动准备（也可以手动放进去）。
 
 ```bash
 npm install        # 或双击 1-安装依赖.bat
