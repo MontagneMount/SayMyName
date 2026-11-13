@@ -23,6 +23,7 @@ const { removeDocFiles } = require('./lib/cleanup');
 const { registerModules } = require('./ipc');
 const { parseWordList } = require('./lib/wordimport');
 const { createHistory, migrateStore, reconcileSegments, lastRecOf } = require('./lib/history');
+const anki = require('./lib/anki');
 const { analyzePauses } = require('./lib/pace');
 const { createActivity, backfill } = require('./lib/activity');
 const packs = require('./lib/packs');
@@ -1080,8 +1081,8 @@ function registerIpc() {
     const wantPhonetic = !!fields.phonetic;
     const wantMeaning = fields.meaning !== false;
     const stamp = new Date().toISOString().slice(0, 10);
-    const ext = format === 'txt' ? 'txt' : 'csv';
-    const name = `生词本-${stamp}.${ext}`;
+    const ext = format === 'txt' || format === 'anki' ? 'txt' : 'csv';
+    const name = format === 'anki' ? `生词本-Anki-${stamp}.txt` : `生词本-${stamp}.${ext}`;
     let outPath = '';
     if (targetPath && String(targetPath).trim()) {
       const p = String(targetPath).trim();
@@ -1094,7 +1095,7 @@ function registerIpc() {
       const r = await dialog.showSaveDialog({
         title: '导出单词本',
         defaultPath: path.join(dirs['export'] || dirs.base, name),
-        filters: format === 'txt' ? [{ name: '文本文件', extensions: ['txt'] }] : [{ name: 'CSV 文件', extensions: ['csv'] }],
+        filters: ext === 'txt' ? [{ name: '文本文件', extensions: ['txt'] }] : [{ name: 'CSV 文件', extensions: ['csv'] }],
       });
       if (r.canceled || !r.filePath) return { ok: false, canceled: true };
       outPath = r.filePath;
@@ -1130,15 +1131,44 @@ function registerIpc() {
     send('vocab-export-progress', { percent: 80, message: '写入文件' });
     let text;
     const cols = ['word'].concat(wantPhonetic ? ['phonetic'] : []).concat(wantMeaning ? ['meaning'] : []);
-    if (format === 'txt') {
+    let mediaDir = '';
+    let audioCount = 0;
+    if (format === 'anki') {
+      // 2.3.4：Anki 文本；可选每个词配一个发音 mp3（放在同名 .media 文件夹，要复制到 Anki 的 collection.media）
+      const audio = {};
+      if (fields.audio) {
+        mediaDir = outPath.replace(/\.txt$/i, '') + '.media';
+        fs.mkdirSync(mediaDir, { recursive: true });
+        let k = 0, n = 0;
+        const s = store.getSettings();
+        const voice = s.voice === 'original' ? s.lastVoice || tts.DEFAULT_VOICE : s.voice;
+        const work = async () => {
+          while (k < list.length) {
+            const it = list[k++];
+            try {
+              const r = await tts.ensure(it.word, { voice, rate: 1, pitch: s.pitch, volume: s.volume }, dirs.tts);
+              const nameMp3 = anki.soundName(it.word);
+              fs.copyFileSync(r.file, path.join(mediaDir, nameMp3));
+              audio[it.word] = nameMp3;
+              audioCount++;
+            } catch (_) {}
+            n++;
+            if (n % 5 === 0 || n >= list.length) send('vocab-export-progress', { percent: 80 + Math.round((15 * n) / (list.length || 1)), message: `生成发音 ${n}/${list.length}` });
+          }
+        };
+        await Promise.all(Array.from({ length: 4 }, () => work()));
+      }
+      text = anki.buildAnkiTsv(list.map((x) => ({ ...x, phonetic: wantPhonetic ? x.phonetic : '', zh: wantMeaning ? x.zh : '' })), { audio });
+    } else if (format === 'txt') {
       text = list.map((x) => cols.map((c) => String((c === 'word' ? x.word : c === 'phonetic' ? x.phonetic : x.zh) || '').replace(/\t/g, ' ')).join('\t')).join('\n');
     } else {
       const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
       text = cols.join(',') + '\n' + list.map((x) => cols.map((c) => esc((c === 'word' ? x.word : c === 'phonetic' ? x.phonetic : x.zh) || '')).join(',')).join('\n');
     }
-    fs.writeFileSync(outPath, '\ufeff' + text, 'utf8');
+    // Anki 的文件头要在第一行，不加 BOM
+    fs.writeFileSync(outPath, (format === 'anki' ? '' : '\ufeff') + text, 'utf8');
     send('vocab-export-progress', { percent: 100, message: '导出完成' });
-    return { ok: true, path: outPath, count: list.length };
+    return { ok: true, path: outPath, count: list.length, mediaDir, audioCount };
   });
 
   /** 从 txt / pdf / docx / csv 里抽英文单词进生词库（重复只留一个） */
@@ -1146,7 +1176,7 @@ function registerIpc() {
     const r = await dialog.showOpenDialog(win, {
       title: '导入生词（从文件里提取英文单词）',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: '文本 / 表格', extensions: ['txt', 'md', 'pdf', 'docx', 'csv'] }],
+      filters: [{ name: '文本 / 表格 / Anki 导出', extensions: ['txt', 'tsv', 'md', 'pdf', 'docx', 'csv'] }],
     });
     if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
     const texts = [];
@@ -1161,6 +1191,20 @@ function registerIpc() {
         throw new Error(`读取 ${path.basename(p)} 失败：${err.message}`);
       }
       texts.push(raw);
+    }
+    // 2.3.4：Anki 导出的纯文本 / TSV 按列读（第一列单词、第二列释义），其余照旧从文本里抽词
+    const ankiTexts = texts.filter((t) => anki.looksLikeAnki(t));
+    if (ankiTexts.length) {
+      const words = [];
+      const meanings = {};
+      for (const t of ankiTexts) {
+        const r = anki.parseAnkiText(t);
+        words.push(...r.words);
+        Object.assign(meanings, r.meanings);
+      }
+      const rest = texts.filter((t) => !anki.looksLikeAnki(t));
+      const uniq = [...new Set(words.concat(rest.length ? parseWordList(rest) : []))];
+      return { ok: true, words: uniq, total: uniq.length, meanings, anki: true };
     }
     const uniq = parseWordList(texts);
     return { ok: true, words: uniq, total: uniq.length };
@@ -1196,8 +1240,17 @@ function registerIpc() {
   ipcMain.handle('vocab:enrich', (e, { words = [] } = {}) => enrichVocabWords(words, (p) => {
     try { e.sender.send('vocab-enrich-progress', p); } catch (_) {}
   }));
-  ipcMain.handle('vocab:addMany', (e, { words = [], reason = 'import' } = {}) => {
+  ipcMain.handle('vocab:addMany', (e, { words = [], reason = 'import', meanings = null } = {}) => {
     const n = vocab.addMany(words, reason === 'import' ? {} : {});
+    // Anki 导入带来的释义：只补给还没有中文的词
+    if (meanings && typeof meanings === 'object') {
+      for (const w of words) {
+        const k = String(w || '').toLowerCase().trim();
+        const zh = meanings[w] || meanings[k];
+        const cur = vocab.get(k);
+        if (zh && cur && !cur.zh) vocab.add(k, { zh: String(zh).slice(0, 200) });
+      }
+    }
     return { added: n };
   });
   ipcMain.handle('vocab:remove', (e, word) => vocab.remove(word));

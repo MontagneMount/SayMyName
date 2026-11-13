@@ -655,7 +655,27 @@ module.exports = [
     check: ['.modal-title', '.retell-pick', '.retell-source', '.retell-total', '.retell-total-label', '.retell-chip.miss', '.retell-points li', '.exam-comment', '.retell-better', '.retell-note'],
     expect: `document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
     after: `(async () => { ${clickText('.modal-foot .btn', '关闭')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); if (window.__origDoc) [...document.querySelectorAll('.lib-item')].find((x) => x.textContent.includes(window.__origDoc))?.click(); })()`,
-  },  // 2.3.3 错题本：听写和背词的错误记进来，按来源筛选，重练答对一次显示连对 1/2
+  },  // 2.3.4 Anki：导出弹窗多了 Anki 格式和「单词发音」选项；直接导出到默认目录，返回条数
+  {
+    name: 'vocab-anki',
+    go: `(async () => {
+      ${clickText('.tab', '生词背诵')};
+      await new Promise((r) => setTimeout(r, 400));
+      ${clickText('.seg-tab', '生词库')};
+      for (let i = 0; i < 30 && document.querySelector('.vocab-export-btn')?.disabled; i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.vocab-export-btn').click();
+      for (let i = 0; i < 30 && !document.querySelector('.export-anki'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.export-anki').click();
+      // 导出过程中页头的导出按钮会变成进度条，所以先打开弹窗再直接调接口导出
+      const info = await window.api.vocabExportInfo();
+      window.__ankiExport = await window.api.vocabExport({ format: 'anki', rows: [{ word: 'though', zh: 'conj. 虽然', phonetic: 'ðəʊ', sentence: 'Though it rained, we went out.' }], fields: { phonetic: true, meaning: true }, targetPath: info.dir });
+    })()`,
+    wait: 300,
+    check: ['.export-modal', '.export-anki.on', '.export-audio', '.export-tip'],
+    expect: `window.__ankiExport && window.__ankiExport.ok && window.__ankiExport.count === 1 && /Anki-.*\\.txt$/.test(window.__ankiExport.path) && document.querySelector('.export-tip').textContent.includes('文件 → 导入')`,
+    after: `(async () => { ${clickText('.export-modal .btn', '取消')}; ${clickText('.seg-tab', '背单词')}; })()`,
+  },
+  // 2.3.3 错题本：听写和背词的错误记进来，按来源筛选，重练答对一次显示连对 1/2
   {
     name: 'mistakes',
     go: `(async () => {
