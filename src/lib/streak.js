@@ -42,7 +42,8 @@ export const isChecked = (day, rule) => progressOf(day, rule) >= 1;
 export function remainingToday(day, rule = DEFAULT_RULE) {
   if (isChecked(day, rule)) return [];
   const out = [];
-  for (const k of METRICS) if (rule[k] > 0) out.push({ key: k, left: Math.max(0, Math.ceil(rule[k] - ((day && day[k]) || 0))) });
+  for (const k of METRICS)
+    if (rule[k] > 0) out.push({ key: k, left: Math.max(0, Math.ceil(rule[k] - ((day && day[k]) || 0))) });
   return out;
 }
 
@@ -62,7 +63,9 @@ export function levelOf(day, rule = DEFAULT_RULE) {
  * @returns {{ current, longest, todayDone, remaining, frozen: string[], checked: number }}
  */
 export function computeStreak(days, { today, rule = DEFAULT_RULE, freezePerMonth = 0 } = {}) {
-  const keys = Object.keys(days || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= today).sort();
+  const keys = Object.keys(days || {})
+    .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= today)
+    .sort();
   const todayDone = isChecked(days && days[today], rule);
   const base = { todayDone, remaining: remainingToday(days && days[today], rule), frozen: [] };
   if (!keys.length) return { ...base, current: 0, longest: 0, checked: 0 };

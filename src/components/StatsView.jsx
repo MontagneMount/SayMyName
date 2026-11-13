@@ -26,7 +26,11 @@ export default function StatsView() {
   const settings = useStore((s) => s.settings) || {};
 
   const load = useCallback(() => {
-    if (window.api.statsDays) window.api.statsDays().then(setAllDays).catch(() => {});
+    if (window.api.statsDays)
+      window.api
+        .statsDays()
+        .then(setAllDays)
+        .catch(() => {});
     window.api
       .statsSummary(days)
       .then((d) => {
@@ -42,12 +46,27 @@ export default function StatsView() {
     return () => clearInterval(id);
   }, [load]);
 
-  if (err) return <div className="stats-wrap"><div className="card-note">统计加载失败：{err}</div></div>;
-  if (!data) return <div className="stats-wrap"><div className="chart-empty">正在统计…</div></div>;
+  if (err)
+    return (
+      <div className="stats-wrap">
+        <div className="card-note">统计加载失败：{err}</div>
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="stats-wrap">
+        <div className="chart-empty">正在统计…</div>
+      </div>
+    );
 
   const { today, daily, totals, vocab, activeDays } = data;
   const sumRange = daily.reduce(
-    (a, d) => ({ minutes: a.minutes + d.minutes, attempts: a.attempts + d.attempts, reviews: a.reviews + d.reviews, dictation: a.dictation + d.dictation }),
+    (a, d) => ({
+      minutes: a.minutes + d.minutes,
+      attempts: a.attempts + d.attempts,
+      reviews: a.reviews + d.reviews,
+      dictation: a.dictation + d.dictation,
+    }),
     { minutes: 0, attempts: 0, reviews: 0, dictation: 0 },
   );
   const srsTotal = vocab ? vocab.total : 0;
@@ -71,13 +90,21 @@ export default function StatsView() {
         </div>
 
         <div className="stat-cards">
-          <StatCard label="今天学习" value={fmtMin(today.minutes)} sub={`近 ${days} 天共 ${fmtMin(sumRange.minutes)}`} />
+          <StatCard
+            label="今天学习"
+            value={fmtMin(today.minutes)}
+            sub={`近 ${days} 天共 ${fmtMin(sumRange.minutes)}`}
+          />
           <StatCard
             label="今天跟读"
             value={`${today.attempts} 次`}
             sub={today.avgScore != null ? `平均 ${today.avgScore} 分` : '还没跟读'}
           />
-          <StatCard label="今天复习单词" value={`${today.reviews} 个`} sub={`其中新词 ${today.newWords} 个，忘记 ${today.again} 次`} />
+          <StatCard
+            label="今天复习单词"
+            value={`${today.reviews} 个`}
+            sub={`其中新词 ${today.newWords} 个，忘记 ${today.again} 次`}
+          />
           <StatCard
             label="今天听写"
             value={`${today.dictation} 题`}
@@ -109,7 +136,12 @@ export default function StatsView() {
           </div>
           <Heatmap days={allDays} today={today_} rule={rule} frozen={streak.frozen} />
           <p className="setting-desc streak-rule">
-            打卡标准：{[rule.minutes && `学习满 ${rule.minutes} 分钟`, rule.attempts && `跟读满 ${rule.attempts} 句`, rule.reviews && `复习满 ${rule.reviews} 个单词`]
+            打卡标准：
+            {[
+              rule.minutes && `学习满 ${rule.minutes} 分钟`,
+              rule.attempts && `跟读满 ${rule.attempts} 句`,
+              rule.reviews && `复习满 ${rule.reviews} 个单词`,
+            ]
               .filter(Boolean)
               .join('，或')}
             ；每月 {settings.streakFreezePerMonth ?? 1} 张补签卡，漏一天自动补上。可以在「设置」里改。
@@ -130,13 +162,26 @@ export default function StatsView() {
         <div className="stats-two">
           <section className="setting-card">
             <h3>跟读平均分</h3>
-            <p className="setting-desc">近 {days} 天跟读 {sumRange.attempts} 次。</p>
-            <LineChart data={daily.map((d) => ({ label: shortDay(d.day), value: d.avgScore }))} unit=" 分" ariaLabel="每天跟读平均分" />
+            <p className="setting-desc">
+              近 {days} 天跟读 {sumRange.attempts} 次。
+            </p>
+            <LineChart
+              data={daily.map((d) => ({ label: shortDay(d.day), value: d.avgScore }))}
+              unit=" 分"
+              ariaLabel="每天跟读平均分"
+            />
           </section>
           <section className="setting-card">
             <h3>每天复习单词</h3>
-            <p className="setting-desc">近 {days} 天复习 {sumRange.reviews} 次，听写 {sumRange.dictation} 题。</p>
-            <BarChart data={daily.map((d) => ({ label: shortDay(d.day), value: d.reviews }))} unit=" 个" highlight={daily.length - 1} ariaLabel="每天复习单词数" />
+            <p className="setting-desc">
+              近 {days} 天复习 {sumRange.reviews} 次，听写 {sumRange.dictation} 题。
+            </p>
+            <BarChart
+              data={daily.map((d) => ({ label: shortDay(d.day), value: d.reviews }))}
+              unit=" 个"
+              highlight={daily.length - 1}
+              ariaLabel="每天复习单词数"
+            />
           </section>
         </div>
 
@@ -146,7 +191,14 @@ export default function StatsView() {
             <>
               <div className="srs-bar" role="img" aria-label="生词本记忆状态分布">
                 {SRS_PARTS.map((p) =>
-                  vocab[p.key] ? <span key={p.key} className={p.cls} style={{ flex: vocab[p.key] }} title={`${p.label} ${vocab[p.key]}`} /> : null,
+                  vocab[p.key] ? (
+                    <span
+                      key={p.key}
+                      className={p.cls}
+                      style={{ flex: vocab[p.key] }}
+                      title={`${p.label} ${vocab[p.key]}`}
+                    />
+                  ) : null,
                 )}
               </div>
               <div className="srs-legend">
@@ -166,8 +218,8 @@ export default function StatsView() {
         </section>
 
         <div className="stats-foot">
-          累计：学习 {fmtMin(totals.minutes)} · 跟读 {totals.attempts} 次 · 复习单词 {totals.reviews} 次 · 听写 {totals.dictation} 题 · 导入素材{' '}
-          {totals.imports} 篇 · 有学习记录的天数 {activeDays}
+          累计：学习 {fmtMin(totals.minutes)} · 跟读 {totals.attempts} 次 · 复习单词 {totals.reviews} 次 · 听写{' '}
+          {totals.dictation} 题 · 导入素材 {totals.imports} 篇 · 有学习记录的天数 {activeDays}
         </div>
       </div>
     </div>

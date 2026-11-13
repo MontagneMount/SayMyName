@@ -91,4 +91,3 @@ function tip(c) {
   if (c.v.reviews) parts.push(`复习 ${c.v.reviews} 个词`);
   return `${head}：${parts.join('，') || '没有学习记录'}（${LEVEL_TEXT[c.lv]}）`;
 }
-
