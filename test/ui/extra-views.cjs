@@ -655,5 +655,49 @@ module.exports = [
     check: ['.modal-title', '.retell-pick', '.retell-source', '.retell-total', '.retell-total-label', '.retell-chip.miss', '.retell-points li', '.exam-comment', '.retell-better', '.retell-note'],
     expect: `document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
     after: `(async () => { ${clickText('.modal-foot .btn', '关闭')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); if (window.__origDoc) [...document.querySelectorAll('.lib-item')].find((x) => x.textContent.includes(window.__origDoc))?.click(); })()`,
+  },  // 2.3.3 错题本：听写和背词的错误记进来，按来源筛选，重练答对一次显示连对 1/2
+  {
+    name: 'mistakes',
+    go: `(async () => {
+      // 前面的听写 / 背词界面自检也会记错题，先清空再造数据
+      for (const x of (await window.api.mistakesList({})).items) await window.api.mistakesRemove({ id: x.id });
+      await window.api.mistakesAdd({ kind: 'word', target: 'though', answer: 'tho', zh: 'conj. 虽然；尽管', source: { view: 'vocab' } });
+      await window.api.mistakesAdd({ kind: 'word', target: 'though', answer: 'thogh', source: { view: 'vocab' } });
+      await window.api.mistakesAdd({ kind: 'sentence', target: 'I usually wake up at half past six.', answer: 'I usually wake up at half pass six.', zh: '我通常六点半起床。', source: { view: 'spelling', title: 'My Morning' } });
+      await window.api.mistakesAdd({ kind: 'word', target: 'quiet', source: { view: 'quiz' } });
+      ${clickText('.tab', '生词背诵')};
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('.mistakes-tab').click();
+      for (let i = 0; i < 30 && document.querySelectorAll('.mistake-item').length < 3; i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.mk-bar', '.mk-view', '.mk-stats', '.mk-practice-start', '.mistake-item', '.mk-target', '.mk-zh', '.mk-answer s', '.mk-tag', '.mk-del'],
+    expect: `document.querySelectorAll('.mistake-item').length === 3 && document.querySelector('.mistake-item .mk-target').textContent.includes('quiet') && [...document.querySelectorAll('.mistake-item')].some((x) => x.textContent.includes('错 2 次') && x.querySelectorAll('.mk-answer s').length === 2)`,
+  },
+  {
+    name: 'mistakes-practice',
+    go: `(async () => {
+      document.querySelector('.mk-view').value = 'spelling';
+      document.querySelector('.mk-view').dispatchEvent(new Event('change', { bubbles: true }));
+      for (let i = 0; i < 30 && document.querySelectorAll('.mistake-item').length !== 1; i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.mk-practice-start').click();
+      await new Promise((r) => setTimeout(r, 200));
+      const el = document.querySelector('.mk-input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'i usually wake up at half past six');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.mk-submit').click();
+      for (let i = 0; i < 30 && !document.querySelector('.mk-feedback'); i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.mk-practice-title', '.mk-practice-sub', '.mk-play', '.mk-zh', '.mk-input', '.mk-feedback', '.mk-answer-line', '.mk-next'],
+    expect: `document.querySelector('.mk-feedback.ok') && document.querySelector('.mk-feedback').textContent.includes('连对 1/2')`,
+    after: `(async () => {
+      document.querySelector('.mk-quit').click();
+      const r = await window.api.mistakesList({});
+      for (const x of r.items) await window.api.mistakesRemove({ id: x.id });
+      ${clickText('.seg-tab', '背单词')};
+      ${clickText('.tab', '学习跟读')};
+    })()`,
   },
 ];

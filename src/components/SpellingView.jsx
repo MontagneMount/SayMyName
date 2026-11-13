@@ -261,6 +261,16 @@ export default function SpellingView() {
     if (mode === 'sentence') setHintText(maskSentence(target, hintPercent));
     else setHintText(blankWord(cur.sentence, target) || '（没有例句）');
 
+    // 2.3.3 错题本：单词和整句听写的错误都记下来
+    if (!ok && api.mistakesAdd) {
+      api.mistakesAdd({
+        kind: mode === 'sentence' ? 'sentence' : 'word',
+        target,
+        answer: input,
+        zh: mode === 'sentence' ? cur.senZh : '',
+        source: { view: 'spelling', docId: doc && doc.id, segId: cur.segId, title: doc && doc.title },
+      }).catch(() => {});
+    }
     if (!ok && mode === 'word') {
       api.vocabAdd({ word: target, reason: 'wrong', sentence: cur.sentence, senZh: cur.senZh })
         .then(() => setBankCount((n) => n + 1)).catch(() => {});
