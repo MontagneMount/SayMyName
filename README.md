@@ -175,7 +175,7 @@ shadowing-studio/
 │  │  ├─ export.js               MP3 合成、SRT/LRC 生成
 │  │  ├─ store.js                设置与素材库持久化（JSON）
 │  │  └─ paths.js                数据目录
-│  └─ scripts/asr.mjs            本地 Whisper（transformers.js + ONNX，纯 Node，不需要 Python）
+│  └─ scripts/asr-worker.mjs     常驻本地 Whisper（transformers.js + ONNX，纯 Node，模型只加载一次）
 ├─ src/                          界面（React）
 │  ├─ App.jsx                    框架、标签页、进度条、提示条
 │  ├─ store.js                   zustand 状态与业务动作

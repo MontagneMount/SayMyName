@@ -13,7 +13,7 @@ const tts = require('./lib/tts');
 const { scoreReading } = require('./lib/score');
 const { exportMp3, buildSrt, buildLrc, writeText } = require('./lib/export');
 const ff = require('./lib/ffmpeg');
-const { transcribe } = require('./lib/asr');
+const { transcribe, warm: warmAsr, stopWorker: stopAsr, workerStats: asrStats } = require('./lib/asr');
 const { rankWords, wordFamily, mnemonic } = require('./lib/vocab');
 const dict = require('./lib/dict');
 const { createVocab } = require('./lib/vocabstore');
@@ -390,6 +390,9 @@ app.on('before-quit', () => {
   try {
     if (activity) activity.flush();
   } catch (_) {}
+  try {
+    stopAsr(); // F1：结束常驻识别进程
+  } catch (_) {}
 });
 
 app.on('window-all-closed', () => {
@@ -424,6 +427,12 @@ function registerIpc() {
   });
 
   ipcMain.handle('asr:models', () => ({ models: listAsrModels() }));
+  // F1：常驻识别进程预热 / 状态（对话陪练语音模式打开时预热，第一句就不用等加载模型）
+  ipcMain.handle('asr:warm', () => {
+    const s = settingsWithCache();
+    return warmAsr({ model: s.asrModel, remoteHost: s.modelHost, cacheDir: dirs.models, localDir: modelLocalDir(s.asrModel) });
+  });
+  ipcMain.handle('asr:status', () => asrStats());
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     dataDir: dirs.base,
@@ -713,6 +722,7 @@ function registerIpc() {
         remoteHost: s.modelHost,
         cacheDir: dirs.models,
         localDir: modelLocalDir(s.asrModel),
+        timestamps: false, // 跟读评分只要文字
         onProgress: (m) => {
           if (m.type === 'stage' && m.stage === 'transcribe') {
             progress('score', { phase: 'asr', percent: 70, message: '识别中…' });
