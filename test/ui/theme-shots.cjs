@@ -25,10 +25,10 @@ const WAIT_JS = (cond, ms = 8000) => `(async () => { const t0 = Date.now(); whil
 
 // 每个界面：怎么进入（JS）、截图名、要检查对比度的选择器
 const VIEWS = [
-  { name: 'study', go: `document.querySelectorAll('.tab')[0].click()`, check: ['.lib-title', '.lib-meta', '.btn.primary', '.tab.active'] },
-  { name: 'spelling', go: `document.querySelectorAll('.tab')[1].click()`, check: [] },
-  { name: 'vocab', go: `document.querySelectorAll('.tab')[2].click()`, check: [] },
-  { name: 'settings', go: `document.querySelector('.iconb[title="设置"]') && document.querySelector('.iconb[title="设置"]').click()`, check: [] },
+  { name: 'study', go: `document.querySelectorAll('.tab')[0].click()`, check: ['.lib-title', '.lib-meta', '.lib-item:not(.active) .lib-icon', '.btn.primary', '.tab.active', '.mode-btn:not(.on)', '.mode-btn.on', '.row-zh', '.sidebar-title'] },
+  { name: 'spelling', go: `document.querySelectorAll('.tab')[1].click()`, check: ['.seg-tab.active', '.seg-tab:not(.active)', '.spell-input'] },
+  { name: 'vocab', go: `document.querySelectorAll('.tab')[2].click()`, check: ['.btn.primary', '.modal-hint, .vocab-empty, .empty-hint'] },
+  { name: 'settings', go: `document.querySelector('.iconb[title="设置"]') && document.querySelector('.iconb[title="设置"]').click()`, check: ['.field label, .set-label', '.btn'] },
 ];
 // 后续新增的界面在 extra-views.cjs 里追加（文件存在才加载）
 try {
