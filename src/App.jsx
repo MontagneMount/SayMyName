@@ -8,13 +8,18 @@ import SpellingView from './components/SpellingView.jsx';
 import VocabView from './components/VocabView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AboutModal from './components/AboutModal.jsx';
-import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog } from './components/Icons.jsx';
+import StatsView from './components/StatsView.jsx';
+import { startHeartbeat } from './lib/heartbeat.js';
+import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart } from './components/Icons.jsx';
 
 const TABS = [
   { key: 'study', label: '学习跟读', Icon: IconBook },
   { key: 'spelling', label: '听写拼写', Icon: IconEdit },
   { key: 'vocab', label: '生词背诵', Icon: IconCards },
+  { key: 'stats', label: '学习统计', Icon: IconChart },
 ];
+/** 不显示左侧素材栏、正文占满的页面 */
+const WIDE = new Set(['settings', 'stats']);
 
 export default function App() {
   const ready = useStore((s) => s.ready);
@@ -37,6 +42,9 @@ export default function App() {
         symbolColor: theme === 'dark' ? '#c9d1d9' : '#5b6472',
       }).catch(() => {});
     } init(); }, [init]);
+
+  // 2.4.1：有操作或正在播放时每 30 秒心跳一次，主进程据此累计学习时长
+  useEffect(() => startHeartbeat(), []);
 
   useEffect(() => {
     if (window.api && window.api.platform === 'win32') {
@@ -129,12 +137,13 @@ export default function App() {
       )}
 
       <div className="shell">
-        {view !== 'settings' && <Sidebar />}
-        <main className={`main ${view === 'settings' ? 'main-wide' : ''}`}>
+        {!WIDE.has(view) && <Sidebar />}
+        <main className={`main ${WIDE.has(view) ? 'main-wide' : ''}`}>
           {/* 三个主页面一直挂载，切页不丢进度；只是显示/隐藏 */}
           <section className={`view ${view === 'study' ? 'view-active' : 'view-hidden'}`}><StudyView /></section>
           <section className={`view ${view === 'spelling' ? 'view-active' : 'view-hidden'}`}><SpellingView /></section>
           <section className={`view ${view === 'vocab' ? 'view-active' : 'view-hidden'}`}><VocabView /></section>
+          {view === 'stats' && <StatsView />}
           {view === 'settings' && <SettingsView />}
         </main>
       </div>

@@ -255,6 +255,7 @@ export default function SpellingView() {
     const ok = diff.ratio === 1 && tokenize(input).length === tokenize(target).length;
     setChecked({ ok, diff, target, typed: input });
     setStats((s) => ({ correct: s.correct + (ok ? 1 : 0), total: s.total + 1 }));
+    if (api.activityLog) api.activityLog({ type: 'dictation.answer', ok, mode }).catch(() => {});
     // 拼完自动把中文意思和提示亮出来
     showMeaning(false).catch(() => {});
     if (mode === 'sentence') setHintText(maskSentence(target, hintPercent));

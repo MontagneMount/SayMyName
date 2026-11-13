@@ -83,6 +83,10 @@ contextBridge.exposeInMainWorld('api', {
   srsReview: (payload) => invoke('srs:review', payload),
   srsRegrade: (payload) => invoke('srs:regrade', payload),
   srsStats: () => invoke('srs:stats'),
+  statsSummary: (days) => invoke('stats:summary', { days }),
+  statsDays: () => invoke('stats:days'),
+  activityHeartbeat: () => invoke('activity:heartbeat'),
+  activityLog: (ev) => invoke('activity:log', ev),
   quizDistractors: (word, n = 3) => invoke('quiz:distractors', { word, n }),
 
   getSpellingStats: () => invoke('spelling:get'),
