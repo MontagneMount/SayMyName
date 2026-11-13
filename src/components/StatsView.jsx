@@ -4,6 +4,7 @@ import LineChart from './charts/LineChart.jsx';
 import Heatmap from './stats/Heatmap.jsx';
 import { useStore } from '../store.js';
 import { computeStreak, dayKey, ruleFromSettings } from '../lib/streak.js';
+import BadgeWall from './stats/BadgeWall.jsx';
 
 const RANGES = [7, 30, 90];
 const SRS_PARTS = [
@@ -147,6 +148,8 @@ export default function StatsView() {
             ；每月 {settings.streakFreezePerMonth ?? 1} 张补签卡，漏一天自动补上。可以在「设置」里改。
           </p>
         </section>
+
+        <BadgeWall />
 
         <section className="setting-card">
           <h3>每天学习时长（分钟）</h3>

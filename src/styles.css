@@ -1649,3 +1649,17 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .backup-item { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .backup-name { flex: 1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .backup-size { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* 2.4.4 成就徽章 */
+.badge-head { display: flex; align-items: baseline; justify-content: space-between; }
+.badge-count { font-size: 12px; color: var(--ink-2); }
+.badge-count b { color: var(--accent); }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 10px; }
+.badge-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px 8px; text-align: center; display: grid; gap: 4px; justify-items: center; background: var(--panel); }
+.badge-item.on { border-color: var(--accent); background: var(--accent-soft); }
+.badge-item.off .badge-icon { filter: grayscale(1); opacity: 0.45; }
+.badge-icon { font-size: 26px; line-height: 1; }
+.badge-name { font-size: 12px; color: var(--ink); }
+.badge-item.off .badge-name { color: var(--ink-2); }
+.badge-bar { width: 70%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.badge-bar i { display: block; height: 100%; background: var(--accent); }

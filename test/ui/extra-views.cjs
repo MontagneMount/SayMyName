@@ -849,4 +849,17 @@ module.exports = [
     expect: `window.__bk && window.__bk.files > 0 && !document.querySelector('.backup-media').checked && [...document.querySelectorAll('.backup-name')].some((x) => x.textContent.includes('ui-test.msbackup'))`,
     after: `(async () => { delete window.__bk; ${clickText('.tab', '学习跟读')}; })()`,
   },
+  // 2.4.4 成就徽章：学习统计页的徽章墙，种子数据里有跟读记录，「开口第一句」应已解锁，其余显示进度
+  {
+    name: 'badges',
+    go: `(async () => {
+      ${clickText('.tab', '学习统计')};
+      for (let i = 0; i < 40 && !document.querySelector('.badge-item'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.badge-wall').scrollIntoView({ block: 'start' });
+    })()`,
+    wait: 400,
+    check: ['.badge-wall', '.badge-count', '.badge-grid', '.badge-item.on', '.badge-item.off', '.badge-icon', '.badge-name', '.badge-bar'],
+    expect: `document.querySelectorAll('.badge-item').length >= 20 && [...document.querySelectorAll('.badge-item.on .badge-name')].some((x) => x.textContent === '开口第一句')`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
 ];
