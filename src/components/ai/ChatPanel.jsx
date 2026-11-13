@@ -50,7 +50,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       play: (src, done) => player.play({ src, onEnd: done, onError: done }),
       stop: () => player.stop(),
       onStart: (idx) => {
-        setPhase('speaking');
+        setPhase((p) => (p === 'recording' || p === 'recognizing' ? p : 'speaking'));
         if (idx === 0 && releaseAt.current) {
           const first = (performance.now() - releaseAt.current) / 1000;
           setLatency((l) => ({ ...(l || {}), first }));
@@ -176,6 +176,8 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     if (last && last.role === 'assistant' && streaming == null) {
       try {
         const a = await window.api.ttsOne({ text: last.content, voice: role.voice || undefined });
+        // 配音回来前用户已经开始说话或者 AI 已经在回复了，就不再播开场白
+        if (recRef.current || reqRef.current || !voiceRef.current) return;
         queueRef.current.reset();
         queueRef.current.add(0, window.api.mediaUrl(a.file));
         queueRef.current.finish(1);
