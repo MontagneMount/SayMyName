@@ -96,4 +96,23 @@ module.exports = [
     expect: `['A2', 'B1', 'B2'].every((l) => document.querySelectorAll('.library-card[data-level="' + l + '"]').length >= 3) && document.querySelectorAll('.library-pack').length === 3 && document.querySelectorAll('.library-done').length > window.__libBefore`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // 2.2.5 AI 模型：用 IPC 加一个本机 Ollama 服务（不需要 Key）和一个缺 Key 的 DeepSeek，设置页列出两行，Key 不回显
+  {
+    name: 'ai-models',
+    go: `(async () => {
+      const list = await window.api.llmList();
+      for (const p of list.providers) await window.api.llmRemove(p.id);
+      await window.api.llmSave({ preset: 'ollama', name: 'Ollama（本机，免费）', baseUrl: 'http://127.0.0.1:9/v1', model: 'qwen2.5:7b', needsKey: false });
+      const r = await window.api.llmSave({ preset: 'deepseek', name: 'DeepSeek', model: 'deepseek-chat' }, 'sk-ui-test-key');
+      window.__ai = { leaked: JSON.stringify(r).includes('sk-ui-test-key') || JSON.stringify(await window.api.getSettings()).includes('sk-ui-test-key') };
+      await window.api.llmSave({ ...r.providers.find((p) => p.preset === 'deepseek') }, '');
+      document.querySelector('.iconb[title="设置"]').click();
+      for (let i = 0; i < 40 && document.querySelectorAll('.ai-row').length < 2; i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.ai-models').scrollIntoView({ block: 'start' });
+    })()`,
+    wait: 600,
+    check: ['.ai-models h3', '.ai-row-name', '.ai-row-sub', '.ai-key.ok', '.ai-key.missing', '.ai-sub-title', '.ai-usage', '.ai-del'],
+    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5`,
+    after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
+  },
 ];
