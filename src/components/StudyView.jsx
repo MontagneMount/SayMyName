@@ -6,6 +6,8 @@ import HistoryPanel from './HistoryPanel.jsx';
 import ExplainDrawer from './ExplainDrawer.jsx';
 import RetellPanel from './RetellPanel.jsx';
 import { playSeg } from '../lib/playActions.js';
+import { AB_MODES, buildSequence, runSequence, normalizeMode } from '../lib/abPlayer.js';
+import { createAbPlayers } from '../lib/abAudio.js';
 import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import * as player from '../lib/player.js';
@@ -49,9 +51,42 @@ export default function StudyView() {
   const [mergeModal, setMergeModal] = useState(null);
   const [historyIdx, setHistoryIdx] = useState(null); // 2.1.5 打开哪一句的跟读历史
   const [retellOpen, setRetellOpen] = useState(false); // 2.1.6 自由复述
+  const [ab, setAb] = useState(null); // 2.1.4 A/B 对比 { idx, rec, mode, step }
+  const abCancel = useRef(null);
+
+  function stopAb() {
+    const c = abCancel.current;
+    abCancel.current = null;
+    if (c) c();
+    setAb(null);
+  }
+
+  function startAb(idx, rec, mode) {
+    if (abCancel.current) {
+      const c = abCancel.current;
+      abCancel.current = null;
+      c();
+    }
+    const s = useStore.getState().settings || {};
+    const m = normalizeMode(mode || s.abMode);
+    setCurrentIdx(idx);
+    setAb({ idx, rec, mode: m, step: null });
+    const players = createAbPlayers({ index: idx, mineUrl: window.api.mediaUrl(rec.wavPath), balance: s.abBalance });
+    const cancel = runSequence(buildSequence(m, s.abLoops), players, {
+      onStep: (step) => setAb((a) => (a && a.idx === idx ? { ...a, step } : a)),
+      onDone: () => {
+        if (abCancel.current === cancel) abCancel.current = null;
+        setAb((a) => (a && a.idx === idx && a.mode === m ? { ...a, step: 'done' } : a));
+      },
+    });
+    abCancel.current = cancel;
+  }
+
+  useEffect(() => () => abCancel.current && abCancel.current(), []);
 
   useEffect(() => {
     setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null); setExplainIdx(null);
+    stopAb();
   }, [doc && doc.id]);
 
 
@@ -327,6 +362,8 @@ export default function StudyView() {
               onPlay={(k) => { setCurrentIdx(k); playSeg(k); }}
               onShadow={(k) => requestShadow(k)}
               onReplay={(rec) => player.play({ src: window.api.mediaUrl(rec.wavPath) })}
+              onCompare={(k, rec) => (ab && ab.idx === k ? stopAb() : startAb(k, rec))}
+              comparing={!!ab && ab.idx === i}
               onHistory={(k) => setHistoryIdx(k)}
               onWord={(w, x, y, _seg, opt) => openWordPop(w, x, y, !!(opt && opt.phrase))}
               editing={inlineEdit && inlineEdit.idx === i}
@@ -340,6 +377,27 @@ export default function StudyView() {
               }}
             />
           ))}
+          {ab && (
+            <div className="ab-bar">
+              <span className="ab-title">
+                A/B 对比 · 第 {ab.idx + 1} 句
+                <span className="ab-step">{ab.step === 'ref' ? '原声' : ab.step === 'mine' ? '我的' : ab.step === 'both' ? '同时播放' : ab.step === 'done' ? '播完了，可以换个方式再听' : '准备中'}</span>
+              </span>
+              <div className="mode-switch ab-modes">
+                {AB_MODES.map((m) => (
+                  <button
+                    key={m.key}
+                    className={`mode-btn ${ab.mode === m.key ? 'on' : ''}`}
+                    title={m.help}
+                    onClick={() => startAb(ab.idx, ab.rec, m.key)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <button className="btn sm ab-stop" onClick={stopAb}>{ab.step === 'done' ? '关闭' : '停止'}</button>
+            </div>
+          )}
           {segs.length === 0 && (
             <div className="empty">
               <div className="empty-title">没有解析到英文句子</div>

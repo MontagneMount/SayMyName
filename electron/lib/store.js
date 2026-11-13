@@ -16,6 +16,9 @@ const DEFAULT_SETTINGS = {
   llmRoutes: {},
   asrModel: 'Xenova/whisper-small.en',
   modelHost: 'https://hf-mirror.com', // 国内可用的模型镜像
+  abMode: 'alternate',        // 2.1.4 A/B 对比：alternate 交替 | loop 循环交替 | overlay 叠加
+  abLoops: 3,
+  abBalance: 0.5,             // 叠加时我的录音所占音量
   phonemeScoring: false,      // 2.1.1：音素级评分（实验，需要下载约 320 MB 的音素模型）
   wpm: 150,
   gap: 0.35,

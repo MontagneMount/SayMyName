@@ -140,6 +140,15 @@ module.exports = [
     expect: `document.querySelectorAll('.history-item').length === 3 && !!document.querySelector('.history-chart') && !!document.querySelector('.progress-curve') && document.querySelector('.row-history').textContent.includes('3')`,
     after: `[...document.querySelectorAll('.history-modal .btn')].find((b) => b.textContent.includes('关闭')).click()`,
   },
+  // 2.1.4 A/B 对比：有录音的句子点「A/B」出现对比条，可以切换交替 / 循环交替 / 叠加
+  {
+    name: 'study-ab',
+    go: `(async () => { document.querySelector('.row-ab:not([disabled])').click(); await new Promise((r) => setTimeout(r, 300)); ${clickText('.ab-modes .mode-btn', '叠加')}; })()`,
+    wait: 900,
+    check: ['.ab-bar', '.ab-title', '.ab-step', '.ab-modes', '.ab-stop', '.row-ab'],
+    expect: `document.querySelectorAll('.ab-modes .mode-btn').length === 3 && document.querySelector('.ab-modes .mode-btn.on').textContent === '叠加' && !!document.querySelector('.row-ab.on')`,
+    after: `(async () => { document.querySelector('.ab-stop').click(); await new Promise((r) => setTimeout(r, 200)); if (document.querySelector('.ab-bar')) throw new Error('对比条没关掉'); })()`,
+  },
   // 2.4.1 学习统计：老录音回填成 3 次跟读事件；今日卡片、折线图、生词本状态条都要出来
   {
     name: 'stats',
