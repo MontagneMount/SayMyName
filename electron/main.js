@@ -177,7 +177,12 @@ function createWindow() {
         // 主进程侧的界面自检脚本：可以分步执行渲染进程 JS 并截图（见 test/ui/theme-shots.cjs）
         try {
           const run = require(path.resolve(process.env.SMOKE_SCRIPT));
+          win.webContents.setBackgroundThrottling(false);
           const capture = async (file) => {
+            // 窗口被别的窗口挡住时 Chromium 可能不重绘，capturePage 会拿到上一帧：先强制重绘并等两帧
+            win.webContents.invalidate();
+            await win.webContents.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))');
+            await new Promise((r) => setTimeout(r, 120));
             const img = await win.webContents.capturePage();
             fs.mkdirSync(path.dirname(file), { recursive: true });
             fs.writeFileSync(file, img.toPNG());
@@ -306,6 +311,9 @@ function listAsrModels() {
 function progress(scope, p) {
   send('progress', { scope, ...p });
 }
+
+// 界面自检时窗口可能被挡住，关掉 Windows 原生遮挡检测，保证截图是当前画面
+if (process.env.SMOKE_SCRIPT) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 app.whenReady().then(() => {
   installNoMenu();
