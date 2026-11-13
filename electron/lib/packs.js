@@ -23,8 +23,28 @@ const LIMITS = {
 };
 const MEDIA_EXT = ['.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac'];
 /** 导出时去掉的本机字段（录音、历史、错误信息、播放进度……） */
-const DOC_DROP = new Set(['id', 'sourcePath', 'playbackPath', 'docDir', 'recordings', 'lastIdx', 'pinned', 'ttsDone', 'pack', 'importedFrom']);
-const SEG_DROP = new Set(['ttsFile', 'ttsError', 'recordings', 'lastRec', 'attempts', 'bestScore', 'lastScore', 'audio']);
+const DOC_DROP = new Set([
+  'id',
+  'sourcePath',
+  'playbackPath',
+  'docDir',
+  'recordings',
+  'lastIdx',
+  'pinned',
+  'ttsDone',
+  'pack',
+  'importedFrom',
+]);
+const SEG_DROP = new Set([
+  'ttsFile',
+  'ttsError',
+  'recordings',
+  'lastRec',
+  'attempts',
+  'bestScore',
+  'lastScore',
+  'audio',
+]);
 const ABS_PATH = /^([A-Za-z]:[\\/]|\\\\|\/)/;
 
 class PackError extends Error {}
@@ -68,7 +88,8 @@ function validateManifest(m) {
   for (const k of ['author', 'license', 'source', 'level', 'createdAt', 'description']) {
     if (m[k] != null && typeof m[k] !== 'string') errs.push(`${k} 应为字符串`);
   }
-  if (m.tags != null && (!Array.isArray(m.tags) || m.tags.some((t) => typeof t !== 'string'))) errs.push('tags 应为字符串数组');
+  if (m.tags != null && (!Array.isArray(m.tags) || m.tags.some((t) => typeof t !== 'string')))
+    errs.push('tags 应为字符串数组');
   if (!Array.isArray(m.docs) || !m.docs.length) errs.push('docs 不能为空');
   else {
     if (m.docs.length > LIMITS.docs) errs.push(`素材太多（>${LIMITS.docs}）`);
@@ -88,9 +109,17 @@ function validateDoc(doc, id) {
   else
     doc.segments.forEach((s, i) => {
       if (!s || !safeId(s.id) || typeof s.text !== 'string') errs.push(`${id}：第 ${i + 1} 句格式不对`);
-      if (s && s.audio != null && s.audio !== `audio/${id}/${s.id}.mp3`) errs.push(`${id}：第 ${i + 1} 句的 audio 路径不对`);
+      if (s && s.audio != null && s.audio !== `audio/${id}/${s.id}.mp3`)
+        errs.push(`${id}：第 ${i + 1} 句的 audio 路径不对`);
     });
-  if (doc.media != null && !(typeof doc.media === 'string' && doc.media.startsWith(`media/${id}.`) && MEDIA_EXT.includes(path.extname(doc.media).toLowerCase())))
+  if (
+    doc.media != null &&
+    !(
+      typeof doc.media === 'string' &&
+      doc.media.startsWith(`media/${id}.`) &&
+      MEDIA_EXT.includes(path.extname(doc.media).toLowerCase())
+    )
+  )
     errs.push(`${id}：media 路径不对`);
   return errs;
 }
@@ -127,7 +156,15 @@ function exportPack(docs, { out, meta = {}, withAudio = true, withMedia = false,
       }
     }
     files[`docs/${id}.json`] = strToU8(JSON.stringify(doc, null, 1));
-    list.push({ id, file: `docs/${id}.json`, title: doc.title || '', level: doc.level || '', segments: doc.segments.length, hasAudio: doc.segments.some((s) => s.audio), hasMedia });
+    list.push({
+      id,
+      file: `docs/${id}.json`,
+      title: doc.title || '',
+      level: doc.level || '',
+      segments: doc.segments.length,
+      hasAudio: doc.segments.some((s) => s.audio),
+      hasMedia,
+    });
   }
   const manifest = {
     format: FORMAT,
@@ -141,14 +178,15 @@ function exportPack(docs, { out, meta = {}, withAudio = true, withMedia = false,
     level: meta.level || '',
     tags: Array.isArray(meta.tags) ? meta.tags : [],
     description: meta.description || '',
-    createdAt: new Date().toISOString(),
+    createdAt: meta.createdAt || new Date().toISOString(),
     app: { name: app.name || '', version: app.version || '' },
     docs: list,
   };
   const errs = validateManifest(manifest);
   if (errs.length) throw new PackError('导出失败：' + errs.join('；'));
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
-  const zipped = zipSync(files, { level: 6 });
+  // 给了 createdAt 就用它当 zip 里的文件时间，同样的源文件编译出同样的包（方便 git 比较）
+  const zipped = zipSync(files, { level: 6, mtime: meta.createdAt ? new Date(meta.createdAt) : new Date() });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const tmp = out + '.tmp';
   fs.writeFileSync(tmp, zipped);
@@ -202,13 +240,15 @@ function readPack(file) {
 /**
  * 导入素材包：每篇素材分配新 id，配音写进 tts 缓存目录，原声写进 media/<newId>/
  * @param {string} file
- * @param {{ dirs: { media: string, tts: string } }} opts
+ * @param {{ dirs: { media: string, tts: string }, only?: string[] }} opts  only：只导入包里这几篇（素材库用）
  * @returns {{ manifest, docs: object[] }}
  */
-function importPack(file, { dirs }) {
+function importPack(file, { dirs, only = null }) {
   const { manifest, entries, json } = readPack(file);
+  const wanted = only ? manifest.docs.filter((d) => only.includes(d.id)) : manifest.docs;
+  if (!wanted.length) throw new PackError('素材包里没有要导入的素材');
   // 先全部校验，再写盘，避免导入一半
-  const items = manifest.docs.map((d) => {
+  const items = wanted.map((d) => {
     const doc = json(d.file);
     if (doc === undefined) throw new PackError(`素材包缺少 ${d.file}`);
     const errs = validateDoc(doc, d.id);
@@ -256,10 +296,28 @@ function importPack(file, { dirs }) {
       duration: Number(doc.duration) || 0,
       hasTiming: !!doc.hasTiming,
       ttsDone: segments.filter((s) => s.ttsFile).length,
-      pack: { id: manifest.id, title: manifest.title, version: manifest.version, docId: d.id, license: manifest.license || '', source: manifest.source || '' },
+      pack: {
+        id: manifest.id,
+        title: manifest.title,
+        version: manifest.version,
+        docId: d.id,
+        license: manifest.license || '',
+        source: manifest.source || '',
+      },
     });
   }
   return { manifest, docs: out };
 }
 
-module.exports = { exportPack, importPack, readPack, validateManifest, validateDoc, safeEntryName, PackError, FORMAT, VERSION, LIMITS };
+module.exports = {
+  exportPack,
+  importPack,
+  readPack,
+  validateManifest,
+  validateDoc,
+  safeEntryName,
+  PackError,
+  FORMAT,
+  VERSION,
+  LIMITS,
+};

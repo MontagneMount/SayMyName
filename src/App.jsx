@@ -9,17 +9,19 @@ import VocabView from './components/VocabView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AboutModal from './components/AboutModal.jsx';
 import StatsView from './components/StatsView.jsx';
+import LibraryView from './components/LibraryView.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
-import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart } from './components/Icons.jsx';
+import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary } from './components/Icons.jsx';
 
 const TABS = [
   { key: 'study', label: '学习跟读', Icon: IconBook },
   { key: 'spelling', label: '听写拼写', Icon: IconEdit },
   { key: 'vocab', label: '生词背诵', Icon: IconCards },
   { key: 'stats', label: '学习统计', Icon: IconChart },
+  { key: 'library', label: '素材库', Icon: IconLibrary },
 ];
 /** 不显示左侧素材栏、正文占满的页面 */
-const WIDE = new Set(['settings', 'stats']);
+const WIDE = new Set(['settings', 'stats', 'library']);
 
 export default function App() {
   const ready = useStore((s) => s.ready);
@@ -169,6 +171,7 @@ export default function App() {
           <section className={`view ${view === 'spelling' ? 'view-active' : 'view-hidden'}`}><SpellingView /></section>
           <section className={`view ${view === 'vocab' ? 'view-active' : 'view-hidden'}`}><VocabView /></section>
           {view === 'stats' && <StatsView />}
+          {view === 'library' && <LibraryView />}
           {view === 'settings' && <SettingsView />}
         </main>
       </div>

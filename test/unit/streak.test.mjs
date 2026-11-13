@@ -76,6 +76,10 @@ test('等级与设置', () => {
   assert.equal(levelOf({ attempts: 15 }, rule), 2);
   assert.equal(levelOf({ reviews: 30 }, rule), 3);
   assert.equal(levelOf({ minutes: 25 }, rule), 4);
-  assert.deepEqual(ruleFromSettings({ checkinMinutes: 0, checkinAttempts: '5' }), { minutes: 0, attempts: 5, reviews: 30 });
+  assert.deepEqual(ruleFromSettings({ checkinMinutes: 0, checkinAttempts: '5' }), {
+    minutes: 0,
+    attempts: 5,
+    reviews: 30,
+  });
   assert.equal(levelOf({ minutes: 999 }, { minutes: 0, attempts: 5, reviews: 0 }), 0, '不看的项不算');
 });

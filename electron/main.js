@@ -395,6 +395,12 @@ function registerIpc() {
     getSettings: () => store.getSettings(),
     getActivity: () => activity,
     onEvent: (ev) => activity && activity.log(ev.type, ev),
+    getDocs: () => store.getDocs(),
+    getDirs: () => dirs,
+    onImported: (doc) => {
+      store.upsertDoc(doc);
+      activity.log('doc.import', { docId: doc.id, sourceType: 'pack', packId: doc.pack && doc.pack.id });
+    },
   });
 
   ipcMain.handle('asr:models', () => ({ models: listAsrModels() }));

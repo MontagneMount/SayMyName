@@ -216,6 +216,18 @@ export const useStore = create((set, get) => ({
     });
   },
 
+  /** 1.1.1 素材库：按篇导入内置素材包，导入后马上出现在列表里，配音在后台补齐 */
+  importLibrary: async (packId, docIds) => {
+    const docs = await api.libraryImport({ packId, docIds });
+    if (!docs.length) return [];
+    set((st) => ({ docs: docs.reduce((list, d) => replaceDocIn(list, d), st.docs) }));
+    get().notify(`已导入 ${docs.length} 篇，配音会在后台生成`);
+    (async () => {
+      for (const d of docs) await get().enrichDoc(d.id).catch(() => null);
+    })();
+    return docs;
+  },
+
   /** 后台补齐译文与配音，不阻塞界面、不切换当前文章 */
   enrichDoc: async (id) => {
     const s = get().settings || {};

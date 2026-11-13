@@ -4,6 +4,7 @@ const wordlistIpc = require('./wordlist');
 const srsIpc = require('./srs');
 const quizIpc = require('./quiz');
 const statsIpc = require('./stats');
+const libraryIpc = require('./library');
 
 /** 返回各模块对外暴露的函数（比如 srs.applyReview 给 vocab:mark 复用） */
 function registerModules(ipcMain, ctx) {
@@ -12,6 +13,7 @@ function registerModules(ipcMain, ctx) {
   wordlistIpc.register(ipcMain, { ...ctx, isMastered: require('../lib/srs').isMastered });
   quizIpc.register(ipcMain, ctx);
   statsIpc.register(ipcMain, ctx);
+  libraryIpc.register(ipcMain, ctx);
   return { srs };
 }
 

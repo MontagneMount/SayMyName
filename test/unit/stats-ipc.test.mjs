@@ -47,7 +47,10 @@ test('srs:review 记一次 vocab.review，新词计入 newWords，改判不重�
 test('activity:log 只接受白名单事件，时间以主进程为准', async (t) => {
   const { ipc, activity } = setup(t);
   assert.equal(await ipc.call('activity:log', { type: 'dictation.answer', ok: true }), true);
-  assert.equal(await ipc.call('activity:log', { type: 'dictation.answer', ok: false, t: '2001-01-01T00:00:00Z' }), true);
+  assert.equal(
+    await ipc.call('activity:log', { type: 'dictation.answer', ok: false, t: '2001-01-01T00:00:00Z' }),
+    true,
+  );
   assert.equal(await ipc.call('activity:log', { type: 'shadow.attempt', score: 100 }), false, '跟读分数只能由主进程记');
   assert.equal(await ipc.call('activity:log', null), false);
   const s = activity.summary({ days: 7 });

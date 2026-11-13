@@ -80,4 +80,20 @@ module.exports = [
     expect: `!!window.__pack && window.__pack.n === 1 && window.__pack.same && window.__pack.title && [...document.querySelectorAll('.lib-menu button')].some((b) => b.textContent.includes('导出为素材包'))`,
     after: `document.querySelector('.menu-mask').click()`,
   },
+  // 1.1.1 素材库：内置示范包 9 篇（A2/B1/B2 各 3）；点一篇“导入”后变成“去学习”
+  {
+    name: 'library',
+    go: `(async () => {
+      ${clickText('.tab', '素材库')};
+      for (let i = 0; i < 40 && !document.querySelector('.library-card'); i++) await new Promise((r) => setTimeout(r, 100));
+      const btn = [...document.querySelectorAll('.library-card .btn.primary')].find((b) => b.textContent.trim() === '导入');
+      window.__libBefore = document.querySelectorAll('.library-done').length;
+      if (btn) btn.click();
+      for (let i = 0; i < 40 && document.querySelectorAll('.library-done').length <= window.__libBefore; i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 600,
+    check: ['.stats-head h2', '.library-title', '.library-preview', '.library-preview-zh', '.library-meta', '.level-badge', '.library-topic', '.library-foot', '.library-done', '.library-card .btn.primary'],
+    expect: `document.querySelectorAll('.library-card').length === 9 && ['A2', 'B1', 'B2'].every((l) => document.querySelectorAll('.library-card[data-level="' + l + '"]').length === 3) && document.querySelectorAll('.library-done').length > window.__libBefore`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
 ];

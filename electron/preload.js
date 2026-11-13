@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('api', {
   packExport: (payload) => invoke('pack:export', payload),
   packExt: () => invoke('pack:ext'),
   packPending: () => invoke('pack:pending'),
+  libraryList: () => invoke('library:list'),
+  libraryImport: (payload) => invoke('library:import', payload),
   /** 拖进窗口的文件拿真实路径（Electron 32+ 不再有 File.path） */
   pathForFile: (f) => {
     try {

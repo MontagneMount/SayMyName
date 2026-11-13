@@ -40,4 +40,5 @@ export const IconEye = (p) => wrap(<><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-
 export const IconHeadphone = (p) => wrap(<><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14a2 2 0 0 1 2-2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2Z" /><path d="M20 14a2 2 0 0 0-2-2h-1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2Z" /></>, p);
 export const IconUpload = (p) => wrap(<><path d="M12 17V4" /><path d="M7 9l5-5 5 5" /><path d="M4 20h16" /></>, p);
 export const IconChart = (p) => wrap(<><path d="M4 20V4" /><path d="M4 20h16" /><rect x="7" y="11" width="3" height="6" /><rect x="12" y="7" width="3" height="10" /><rect x="17" y="13" width="3" height="4" /></>, p);
+export const IconLibrary = (p) => wrap(<><rect x="4" y="4" width="4" height="16" rx="1" /><rect x="10" y="4" width="4" height="16" rx="1" /><path d="M15.2 5.4l3.5-.9 3.1 14.8-3.5.9z" /></>, p);
 export const IconSearch = (p) => wrap(<><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></>, p);

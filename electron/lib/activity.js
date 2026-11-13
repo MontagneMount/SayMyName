@@ -24,7 +24,18 @@ function localMonth(d) {
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`;
 }
 
-const emptyDay = () => ({ seconds: 0, attempts: 0, scoreSum: 0, reviews: 0, newWords: 0, again: 0, dictation: 0, dictationOk: 0, lookups: 0, imports: 0 });
+const emptyDay = () => ({
+  seconds: 0,
+  attempts: 0,
+  scoreSum: 0,
+  reviews: 0,
+  newWords: 0,
+  again: 0,
+  dictation: 0,
+  dictationOk: 0,
+  lookups: 0,
+  imports: 0,
+});
 
 /** 把一个事件累加进当天的汇总（纯函数，重建和实时写共用） */
 function applyEvent(daily, ev) {
@@ -114,7 +125,10 @@ function createActivity(dir, { now = () => new Date() } = {}) {
   function rebuild() {
     const days = {};
     let bad = 0;
-    for (const f of fs.readdirSync(dir).filter((n) => /^\d{4}-\d{2}\.jsonl$/.test(n)).sort()) {
+    for (const f of fs
+      .readdirSync(dir)
+      .filter((n) => /^\d{4}-\d{2}\.jsonl$/.test(n))
+      .sort()) {
       for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
         if (!line.trim()) continue;
         try {
@@ -125,7 +139,8 @@ function createActivity(dir, { now = () => new Date() } = {}) {
       }
     }
     // 学习时长只在汇总里，重建时保留原值
-    for (const [k, v] of Object.entries(state.days)) if (v.seconds) (days[k] = { ...emptyDay(), ...(days[k] || {}) }).seconds = v.seconds;
+    for (const [k, v] of Object.entries(state.days))
+      if (v.seconds) (days[k] = { ...emptyDay(), ...(days[k] || {}) }).seconds = v.seconds;
     state.days = days;
     dirty = true;
     flush();
@@ -147,7 +162,12 @@ function createActivity(dir, { now = () => new Date() } = {}) {
     }
     const totals = emptyDay();
     for (const v of Object.values(state.days)) for (const k of Object.keys(totals)) totals[k] += v[k] || 0;
-    return { today: list[list.length - 1], daily: list, totals: withDerived('all', totals), activeDays: Object.values(state.days).filter(isActive).length };
+    return {
+      today: list[list.length - 1],
+      daily: list,
+      totals: withDerived('all', totals),
+      activeDays: Object.values(state.days).filter(isActive).length,
+    };
   }
 
   /** 全部日期的汇总（热力图、连续天数用） */
@@ -164,7 +184,12 @@ function createActivity(dir, { now = () => new Date() } = {}) {
 }
 
 function withDerived(day, v) {
-  return { day, ...v, minutes: Math.round(v.seconds / 60), avgScore: v.attempts ? Math.round(v.scoreSum / v.attempts) : null };
+  return {
+    day,
+    ...v,
+    minutes: Math.round(v.seconds / 60),
+    avgScore: v.attempts ? Math.round(v.scoreSum / v.attempts) : null,
+  };
 }
 const isActive = (v) => (v.seconds || 0) >= 60 || v.attempts || v.reviews || v.dictation;
 

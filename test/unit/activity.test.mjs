@@ -59,7 +59,10 @@ test('损坏的行被跳过', (t) => {
   const a = createActivity(dir, { now: c.now });
   a.log('doc.import', {});
   a.flush();
-  fs.appendFileSync(path.join(dir, '2026-11.jsonl'), '{"t":"2026-11-13T02:00:00.000Z","ty\n不是json\n{"type":"word.lookup"}\n');
+  fs.appendFileSync(
+    path.join(dir, '2026-11.jsonl'),
+    '{"t":"2026-11-13T02:00:00.000Z","ty\n不是json\n{"type":"word.lookup"}\n',
+  );
   a.log('word.lookup', { word: 'apple' });
   const r = a.rebuild();
   assert.equal(r.bad, 3);
