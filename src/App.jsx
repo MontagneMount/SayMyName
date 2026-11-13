@@ -11,8 +11,9 @@ import AboutModal from './components/AboutModal.jsx';
 import StatsView from './components/StatsView.jsx';
 import LibraryView from './components/LibraryView.jsx';
 import AiView from './components/AiView.jsx';
+import PronunciationView from './components/PronunciationView.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
-import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark } from './components/Icons.jsx';
+import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
 
 const TABS = [
   { key: 'study', label: '学习跟读', Icon: IconBook },
@@ -21,9 +22,10 @@ const TABS = [
   { key: 'stats', label: '学习统计', Icon: IconChart },
   { key: 'library', label: '素材库', Icon: IconLibrary },
   { key: 'ai', label: 'AI 练习', Icon: IconSpark },
+  { key: 'pron', label: '发音练习', Icon: IconMic },
 ];
 /** 不显示左侧素材栏、正文占满的页面 */
-const WIDE = new Set(['settings', 'stats', 'library', 'ai']);
+const WIDE = new Set(['settings', 'stats', 'library', 'ai', 'pron']);
 
 export default function App() {
   const ready = useStore((s) => s.ready);
@@ -175,6 +177,7 @@ export default function App() {
           {view === 'stats' && <StatsView />}
           {view === 'library' && <LibraryView />}
           {view === 'ai' && <AiView />}
+          {view === 'pron' && <PronunciationView />}
           {view === 'settings' && <SettingsView />}
         </main>
       </div>

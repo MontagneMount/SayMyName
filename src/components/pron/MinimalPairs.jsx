@@ -1,0 +1,228 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useStore } from '../../store.js';
+import { parseAiError } from '../../lib/ai.js';
+import { Recorder } from '../../lib/recorder.js';
+import * as player from '../../lib/player.js';
+import { IconMic, IconPlay, IconStop } from '../Icons.jsx';
+import { pickQuestion, judgeHeard, summarize } from '../../lib/minimalPairs.js';
+import data from '../../../content/phonics/minimal-pairs.json';
+
+const VOICE = 'en-US-JennyNeural'; // 音标按美式（CMUdict），示范也用美音
+
+/** 最小对立词对练习（规划 1.3.2）：辨音题（听音选词）和发音题（载体句识别判定，参考） */
+export default function MinimalPairs() {
+  const notify = useStore((s) => s.notify);
+  const [gid, setGid] = useState(data.groups[0].id);
+  const [mode, setMode] = useState('listen'); // listen | speak
+  const [q, setQ] = useState(null);
+  const [answer, setAnswer] = useState(null); // 辨音：选了哪个；发音：{ verdict, heard }
+  const [rec, setRec] = useState('idle');
+  const [log, setLog] = useState([]);
+  const recRef = useRef(null);
+  const group = data.groups.find((g) => g.id === gid);
+
+  async function say(text) {
+    try {
+      const a = await window.api.ttsOne({ text, voice: VOICE });
+      player.play({ src: window.api.mediaUrl(a.file) });
+    } catch (e) {
+      notify('配音失败：' + ((e && e.message) || e), 'error');
+    }
+  }
+
+  function next(autoPlay = true) {
+    const nq = pickQuestion(group, Math.random, q && q.pair);
+    setQ(nq);
+    setAnswer(null);
+    if (autoPlay && mode === 'listen') say(nq.word);
+  }
+
+  useEffect(() => {
+    setQ(null);
+    setAnswer(null);
+    const nq = pickQuestion(group);
+    setQ(nq);
+  }, [gid, mode]);
+
+  function choose(word) {
+    if (answer) return;
+    const right = word === q.word;
+    setAnswer({ chosen: word, right });
+    setLog((l) => [...l, { group: gid, mode, right }]);
+  }
+
+  async function toggleRec() {
+    if (rec === 'recognizing') return;
+    if (rec === 'recording') {
+      const r = recRef.current;
+      recRef.current = null;
+      const out = r ? await r.stop() : null;
+      if (!out || out.duration < 0.4) {
+        setRec('idle');
+        notify('录音太短了', 'error');
+        return;
+      }
+      setRec('recognizing');
+      try {
+        const res = await window.api.chatListen({
+          reqId: `mp-${Date.now()}`,
+          bytes: new Uint8Array(out.buffer),
+          mime: out.mime,
+        });
+        const verdict = judgeHeard(res.text, q.word, q.other);
+        setAnswer({ verdict, heard: res.text });
+        setLog((l) => [...l, { group: gid, mode, right: verdict === 'ok' }]);
+      } catch (e) {
+        notify('识别失败：' + parseAiError(e).message, 'error');
+      }
+      setRec('idle');
+      return;
+    }
+    const r = new Recorder();
+    recRef.current = r;
+    try {
+      await r.start();
+      setRec('recording');
+      setAnswer(null);
+    } catch (e) {
+      recRef.current = null;
+      notify('无法使用麦克风：' + ((e && e.message) || e), 'error');
+    }
+  }
+
+  const stats = summarize(log.filter((x) => x.group === gid));
+  const mine = stats[0];
+  const weakest = summarize(log).filter((s) => s.total >= 3 && s.rate < 80)[0];
+
+  return (
+    <div className="mp-wrap">
+      <div className="mp-groups" role="listbox" aria-label="对比组">
+        {data.groups.map((g) => (
+          <button
+            key={g.id}
+            role="option"
+            aria-selected={g.id === gid}
+            className={`mp-group ${g.id === gid ? 'on' : ''}`}
+            data-id={g.id}
+            onClick={() => setGid(g.id)}
+          >
+            <span className="mp-group-ipa">
+              {g.ipaA} {g.b ? `– ${g.ipaB}` : ''}
+            </span>
+            <span className="mp-group-title">{g.title}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ai-card mp-main">
+        <div className="mp-head">
+          <div>
+            <div className="corr-title mp-title">{group.title}</div>
+            <div className="mp-tip">{group.tip}</div>
+          </div>
+          <div className="mode-switch mp-modes" role="tablist" aria-label="练习方式">
+            {[
+              ['listen', '辨音'],
+              ['speak', '发音'],
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={mode === k}
+                className={`mode-btn ${mode === k ? 'on' : ''}`}
+                onClick={() => setMode(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {q && mode === 'listen' && (
+          <div className="mp-q" data-mode="listen">
+            <div className="mp-prompt">听一听，是哪个词？</div>
+            <button className="btn mp-play" onClick={() => say(q.word)}>
+              <IconPlay size={13} /> 播放
+            </button>
+            <div className="mp-choices">
+              {[q.pair.a, q.pair.b].map((w) => {
+                const zh = w === q.pair.a ? q.pair.zhA : q.pair.zhB;
+                const cls = answer ? (w === q.word ? 'right' : w === answer.chosen ? 'wrong' : '') : '';
+                return (
+                  <button
+                    key={w}
+                    className={`mp-choice ${cls}`}
+                    data-word={w}
+                    onClick={() => choose(w)}
+                    disabled={!!answer}
+                  >
+                    <span className="mp-word">{w}</span>
+                    <span className="mp-zh">{zh}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {answer && (
+              <div className={`mp-result ${answer.right ? 'ok' : 'bad'}`}>
+                {answer.right ? '答对了！' : `不对，读的是 ${q.word}`}
+                <button className="btn sm" onClick={() => say(q.other)}>
+                  听 {q.other}
+                </button>
+                <button className="btn primary sm mp-next" onClick={() => next()}>
+                  下一题
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {q && mode === 'speak' && (
+          <div className="mp-q" data-mode="speak">
+            <div className="mp-prompt">用英文读出这句（目标词放在句子里识别更准）：</div>
+            <div className="mp-carrier">
+              Say <b className="mp-target">{q.word}</b> again.
+            </div>
+            <div className="mp-zh-line">
+              {q.word}：{q.word === q.pair.a ? q.pair.zhA : q.pair.zhB} ｜ 对比词 {q.other}
+            </div>
+            <div className="exam-actions">
+              <button className="btn" onClick={() => say(`Say ${q.word} again.`)}>
+                <IconPlay size={13} /> 听示范
+              </button>
+              <button
+                className={`btn primary mp-rec ${rec === 'recording' ? 'on' : ''}`}
+                onClick={toggleRec}
+                disabled={rec === 'recognizing'}
+              >
+                {rec === 'recording' ? <IconStop size={13} /> : <IconMic size={13} />}
+                {rec === 'recording' ? '停止' : rec === 'recognizing' ? '识别中…' : '录音'}
+              </button>
+              <button className="btn mp-next" onClick={() => next(false)} disabled={rec !== 'idle'}>
+                换一个
+              </button>
+            </div>
+            {answer && (
+              <div className={`mp-result ${answer.verdict === 'ok' ? 'ok' : 'bad'}`}>
+                {answer.verdict === 'ok'
+                  ? `识别成了 ${q.word}，读得不错`
+                  : answer.verdict === 'other'
+                    ? `被识别成了对立词 ${q.other}，注意：${group.tip}`
+                    : '没识别出目标词，再读一次试试'}
+                <span className="mp-heard">（识别结果：{answer.heard || '空'}）</span>
+              </div>
+            )}
+            <div className="mp-note">
+              判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」可以在跟读页看每个音的得分。
+            </div>
+          </div>
+        )}
+
+        <div className="mp-stats">
+          {mine ? `本组 ${mine.right}/${mine.total}（${mine.rate}%）` : '本组还没练'}
+          {weakest && weakest.group !== gid
+            ? ` ｜ 最需要练：${data.groups.find((g) => g.id === weakest.group).title}（${weakest.rate}%）`
+            : ''}
+        </div>
+      </div>
+    </div>
+  );
+}
