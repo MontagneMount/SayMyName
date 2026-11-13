@@ -33,6 +33,13 @@ function findNames(sentences) {
 }
 const STOP_NAMES = /^[A-Z][a-z]+$/; // 句中大写词多半是人名地名，不计入
 
+// 去掉重音符号：café → cafe、naïve → naive，避免被切成两个词
+function plain(s) {
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 // 缩写还原：don't→do、can't→can、won't→will、o'clock→clock、Tom's→Tom
 const NOT_FORMS = { ca: 'can', wo: 'will', sha: 'shall', ai: 'be' };
 function baseOf(token) {
@@ -113,7 +120,7 @@ function syllables(word) {
  */
 function levelText(input) {
   const sentences = (Array.isArray(input) ? input : String(input || '').split(/(?<=[.!?])\s+/))
-    .map((s) => s.trim().replace(SPEAKER, '')) // 对话里的“Tom:”说话人标签不算
+    .map((s) => plain(s).trim().replace(SPEAKER, '')) // 对话里的“Tom:”说话人标签不算
     .filter(Boolean);
   const names = findNames(sentences);
   const seen = new Map(); // 同一个词最多算 MAX_REPEAT 次，免得一个反复出现的词左右整篇的难度

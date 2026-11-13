@@ -106,3 +106,9 @@ test('leveler：英式拼写按美式词条定级', () => {
     assert.equal(wordLevel(gb), wordLevel(us), gb);
   }
 });
+
+test('leveler：带重音的词（café）不会被拆成两个词', () => {
+  const r = levelText(['We met at a small café near the station.']);
+  assert.equal(r.words, 9);
+  assert.ok(!r.hardWords.some((w) => w.word === 's' || w === 's'));
+});
