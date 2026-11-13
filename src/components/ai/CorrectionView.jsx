@@ -30,19 +30,19 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
 
       {!result.unchanged && (
         <div className="corr-diff" aria-label="改动对比">
-          {parts.map((p, i) =>
-            p.op === 'eq' ? (
-              <span key={i}>{p.v}</span>
-            ) : p.op === 'del' ? (
-              <del key={i} className="corr-del">
-                {p.v}
-              </del>
-            ) : (
-              <ins key={i} className="corr-ins">
-                {p.v}
-              </ins>
-            ),
-          )}
+          {parts.map((p, i) => {
+            // 前导空格放在高亮外面，删除线不会画到空格上
+            const sp = p.v.startsWith(' ') ? ' ' : '';
+            const v = p.v.slice(sp.length);
+            if (p.op === 'eq') return <span key={i}>{p.v}</span>;
+            const Tag = p.op === 'del' ? 'del' : 'ins';
+            return (
+              <React.Fragment key={i}>
+                {sp}
+                <Tag className={p.op === 'del' ? 'corr-del' : 'corr-ins'}>{v}</Tag>
+              </React.Fragment>
+            );
+          })}
         </div>
       )}
 
