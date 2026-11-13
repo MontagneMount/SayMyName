@@ -22,6 +22,7 @@ npm run dev            # 热更新开发；或 npm start（先构建再启动）
 | 命令 | 作用 |
 | --- | --- |
 | `npm test` | 冒烟测试（`test/smoke.mjs`）+ 单元测试（`test/unit/*.test.mjs`，`node --test`） |
+| `npm run test:ui` | 界面自检（Windows）：先 `npm run pack:dir`，自动删除一篇素材后立刻粘贴导入，确认不锁死、文件已清理 |
 | `npm run lint` | ESLint，提交前保证 0 error |
 | `npm run format:check` | Prettier 检查（目前只覆盖新增文件，见下文） |
 | `npm run pack:dir` | 构建并打出免安装目录 `release\win-unpacked` |

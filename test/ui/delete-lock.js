@@ -1,0 +1,32 @@
+(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitFor = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(100); } return null; };
+  const out = { steps: [] };
+  const item = await waitFor(() => [...document.querySelectorAll('.lib-item')].find((x) => !x.classList.contains('importing')));
+  if (!item) return { error: 'no lib-item' };
+  out.before = document.querySelectorAll('.lib-item').length;
+  item.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 80, clientY: 200 }));
+  const del = await waitFor(() => document.querySelector('.lib-menu button.danger'));
+  del.click();
+  const dlg = await waitFor(() => document.querySelector('.confirm-modal'));
+  out.confirmDialogShown = !!dlg;
+  out.confirmFocused = document.activeElement && document.activeElement.classList.contains('danger');
+  dlg.querySelector('.btn.primary').click();
+  await sleep(400);
+  out.afterDelete = document.querySelectorAll('.lib-item').length;
+  const pasteBtn = [...document.querySelectorAll('.import-row .btn')].find((b) => b.textContent.includes('粘贴文本'));
+  out.importBtnDisabled = document.querySelector('.import-row .btn.primary').disabled;
+  pasteBtn.click();
+  const ta = await waitFor(() => document.querySelector('.modal-textarea'));
+  await sleep(700);
+  out.textareaFocused = document.activeElement === ta;
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(ta, 'Practice makes perfect. Keep going every single day.');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  await sleep(200);
+  const go = [...document.querySelectorAll('.modal-foot .btn.primary')].find((b) => b.textContent.includes('导入'));
+  go.click();
+  const added = await waitFor(() => [...document.querySelectorAll('.lib-item')].find((x) => !x.classList.contains('importing') && x.textContent.includes('Practice')), 20000);
+  out.reimported = !!added;
+  return out;
+})()
