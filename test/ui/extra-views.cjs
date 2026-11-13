@@ -55,8 +55,9 @@ module.exports = [
     name: 'stats',
     go: `(async () => { ${clickText('.tab', '学习统计')}; for (let i = 0; i < 40 && !document.querySelector('.stat-card'); i++) await new Promise((r) => setTimeout(r, 100)); })()`,
     wait: 800,
-    check: ['.stats-head h2', '.stat-label', '.stat-value', '.stat-sub', '.lc-tick', '.srs-legend', '.stats-foot', '.mode-btn.on'],
-    expect: `document.querySelectorAll('.stat-card').length === 4 && !!document.querySelector('.stats-wrap .line-chart') && !!document.querySelector('.srs-bar') && /跟读 3 次/.test(document.querySelector('.stats-foot').textContent)`,
+    check: ['.stats-head h2', '.stat-label', '.stat-value', '.stat-sub', '.lc-tick', '.srs-legend', '.stats-foot', '.mode-btn.on', '.streak-today', '.streak-current', '.hm-legend', '.streak-rule'],
+    // 2.4.2：近一年热力图 ≥ 358 格；老录音那几天是浅色格；今天没达标显示“今天还差”
+    expect: `document.querySelectorAll('.stat-card').length === 4 && !!document.querySelector('.stats-wrap .line-chart') && !!document.querySelector('.srs-bar') && /跟读 3 次/.test(document.querySelector('.stats-foot').textContent) && document.querySelectorAll('.hm-cell').length >= 358 && document.querySelectorAll('.hm-cell.hm-l1').length >= 3 && /今天/.test(document.querySelector('.streak-today').textContent)`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
 ];
