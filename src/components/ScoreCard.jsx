@@ -50,7 +50,7 @@ export default function ScoreCard({ result }) {
         <div className="words-diff">
           {words.map((w, i) => {
             const ipa = w.ipa ? <span className="word-ipa">/{w.ipa}/</span> : null;
-            if (w.type === 'ok') return <span key={i} className="word-chip ok">{w.ref}{ipa}</span>;
+            if (w.type === 'match' || w.type === 'ok') return <span key={i} className="word-chip ok">{w.ref}{ipa}</span>;
             if (w.type === 'sub') {
               const tip = `应读 ${w.ref}${w.ipa ? ` /${w.ipa}/` : ''}，识别为 ${w.hyp}${w.hypIpa ? ` /${w.hypIpa}/` : ''}`;
               return (

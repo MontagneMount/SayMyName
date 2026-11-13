@@ -762,8 +762,9 @@ function registerIpc() {
     progress('score', { phase: 'asr', percent: 40, message: '识别你的朗读' });
     const s = settingsWithCache();
     let heard = '';
-    // 界面自检：用测试给的「识别结果」，不加载语音模型
-    if (process.env.SMOKE_SCRIPT && typeof global.__smokeScoreHeard === 'function') heard = global.__smokeScoreHeard(text);
+    // 界面自检：用测试给的「识别结果」，不加载语音模型，也不写进练习记录（免得影响其他界面的断言）
+    const smokeHeard = !!process.env.SMOKE_SCRIPT && typeof global.__smokeScoreHeard === 'function';
+    if (smokeHeard) heard = global.__smokeScoreHeard(text);
     else try {
       const r = await transcribe(wavPath, {
         model: s.asrModel,
@@ -810,7 +811,7 @@ function registerIpc() {
       }
     } catch (_) {}
 
-    if (doc && seg) {
+    if (doc && seg && !smokeHeard) {
       const saved = history.add(docId, segId, rec);
       seg.attempts = (seg.attempts || 0) + 1;
       seg.lastRec = lastRecOf(saved);
@@ -820,7 +821,7 @@ function registerIpc() {
       store.updateDoc(docId, { segments: doc.segments });
       history.prune(docId, store.getSettings().historyKeep || 10, segId);
     }
-    if (activity) activity.log('shadow.attempt', { docId, segId, score: result.score });
+    if (activity && !smokeHeard) activity.log('shadow.attempt', { docId, segId, score: result.score });
 
     progress('score', { phase: 'done', percent: 100, message: '评分完成' });
     return { ...result, recording: rec };

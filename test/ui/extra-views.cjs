@@ -428,6 +428,14 @@ module.exports = [
               return words.join(' ');
             }
           }
+          // 再试少一个字母（world → word）
+          for (let k = 0; k < w.length; k++) {
+            const c = w.slice(0, k) + w.slice(k + 1);
+            if (c.length >= 3 && g2p.phonesOf(c)) {
+              words[i] = c;
+              return words.join(' ');
+            }
+          }
         }
         return words.slice(1).join(' ');
       };
@@ -448,7 +456,7 @@ module.exports = [
     },
     wait: 400,
     check: ['.word-chip.ok', '.word-chip.ok .word-ipa', '.word-chip.wrong', '.phone-issue', '.phone-tips li'],
-    expect: `document.querySelectorAll('.word-ipa').length >= 3 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了/.test(document.querySelector('.phone-issue')?.textContent || '')`,
+    expect: `document.querySelectorAll('.word-ipa').length >= 3 && !!document.querySelector('.word-chip.wrong .word-ipa') && /读成了|漏了|多了/.test(document.querySelector('.phone-issue')?.textContent || '') && !!document.querySelector('.word-chip.ok .word-ipa')`,
     after: `(async () => { if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
   },
 ];
