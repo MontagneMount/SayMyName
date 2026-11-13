@@ -1,3 +1,4 @@
+import { useStore } from '../store.js';
 import React, { useEffect, useState } from 'react';
 import { IconClose } from './Icons.jsx';
 import BRAND from '../brand.js';
@@ -41,6 +42,7 @@ export default function AboutModal({ onClose }) {
 
         <div className="modal-foot">
           <span className="modal-tip">遇到问题可以直接发邮件，附上截图更容易定位</span>
+          <button className="btn tour-again" onClick={() => { onClose(); useStore.getState().startTour(); }}>重新查看新手引导</button>
           <button className="btn primary" onClick={onClose}>知道了</button>
         </div>
       </div>

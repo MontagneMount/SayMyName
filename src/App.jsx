@@ -8,6 +8,7 @@ import SpellingView from './components/SpellingView.jsx';
 import VocabView from './components/VocabView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AboutModal from './components/AboutModal.jsx';
+import Tour from './components/Tour.jsx';
 import StatsView from './components/StatsView.jsx';
 import LibraryView from './components/LibraryView.jsx';
 import AiView from './components/AiView.jsx';
@@ -41,6 +42,17 @@ export default function App() {
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const tourOn = useStore((s) => s.tourOn);
+  const onboardingDone = useStore((s) => !!(s.settings && s.settings.onboardingDone));
+  // 2.6.5 第一次打开自动开始新手引导（自动化测试里不自动弹，由测试自己打开）
+  useEffect(() => {
+    if (ready && !onboardingDone && !(window.api && window.api.smoke)) {
+      const t = setTimeout(() => useStore.getState().startTour(), 800);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [ready, onboardingDone]);
+  const finishTour = () => useStore.getState().finishTour();
   const reading = useStore((s) => {
     const st = s.settings || {};
     return `${st.readingSize || 3}|${st.readingLeading || 'normal'}|${st.readingFont || 'sans'}|${st.uiZoom || 100}`;
@@ -131,6 +143,7 @@ export default function App() {
             <button
               key={key}
               className={`tab ${view === key ? 'active' : ''}`}
+              data-tour={`tab-${key}`}
               onClick={() => setView(key)}
             >
               <Icon size={15} />
@@ -198,6 +211,7 @@ export default function App() {
           {view === 'ai' && <AiView />}
           {view === 'pron' && <PronunciationView />}
           {view === 'settings' && <SettingsView />}
+          {tourOn && <Tour onDone={finishTour} />}
         </main>
       </div>
 

@@ -1245,4 +1245,37 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 2.6.5 新手引导：从「帮助 / 关于」重新打开；第 3 步（跟读）高亮麦克风并截图；之后一路下一步到完成，onboardingDone 变成 true
+  {
+    name: 'onboarding',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      window.__tourPrev = !!S.getState().settings.onboardingDone;
+      await S.getState().patchSettings({ onboardingDone: false });
+      document.querySelector('.iconb[title="帮助 / 关于"]').click();
+      await sleep(300);
+      document.querySelector('.tour-again').click();
+      await sleep(400);
+      window.__tourFirst = document.querySelector('.tour-card').dataset.step;
+      document.querySelector('.tour-next').click();
+      await sleep(200);
+      document.querySelector('.tour-next').click();
+      await sleep(400);
+      window.__tourStep = document.querySelector('.tour-card').dataset.step;
+    })()`,
+    wait: 300,
+    check: ['.tour-card', '.tour-hole', '.tour-skip', '.tour-prev'],
+    expect: `window.__tourFirst === '0' && window.__tourStep === '2' && /跟读评分/.test(document.querySelector('.tour-title').textContent)`,
+    after: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      for (let k = 0; k < 8 && document.querySelector('.tour-next'); k++) { document.querySelector('.tour-next').click(); await sleep(150); }
+      await sleep(300);
+      window.__tourDone = !document.querySelector('.tour-card') && S.getState().settings.onboardingDone === true;
+      if (!window.__tourDone) throw new Error('引导没有正常结束');
+      await S.getState().patchSettings({ onboardingDone: window.__tourPrev });
+      delete window.__tourPrev; delete window.__tourFirst; delete window.__tourStep; delete window.__tourDone;
+    })()`,
+  },
 ];

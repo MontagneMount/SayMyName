@@ -87,13 +87,13 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
         </div>
       </div>
       <div className="row-actions">
-        <span className={`score-slot ${score ? badgeClass : 'none'}`} style={score ? { color: scoreColor(score) } : null}>
+        <span data-tour="score" className={`score-slot ${score ? badgeClass : 'none'}`} style={score ? { color: scoreColor(score) } : null}>
           {score || '—'}
         </span>
-        <button className="icon-btn" title="播放这一句" onClick={() => onPlay(idx)}>
+        <button className="icon-btn" data-tour="play" title="播放这一句" onClick={() => onPlay(idx)}>
           <IconPlay size={13} />
         </button>
-        <button className="icon-btn rec" title="跟读这一句（点击开始录音）" onClick={() => onShadow(idx)}>
+        <button className="icon-btn rec" data-tour="shadow" title="跟读这一句（点击开始录音）" onClick={() => onShadow(idx)}>
           <IconMic size={13} />
         </button>
         <button

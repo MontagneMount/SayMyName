@@ -1871,3 +1871,12 @@ textarea:focus-visible,
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 .reading-preview { margin-top: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink); font-size: var(--reading-size, 15px); line-height: var(--reading-line, 1.55); font-family: var(--reading-font, inherit); }
+
+/* 2.6.5 新手引导 */
+.tour-layer { position: fixed; inset: 0; z-index: 900; }
+.tour-hole { position: fixed; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 14, 20, 0.55); outline: 2px solid var(--accent); pointer-events: none; transition: all 0.2s ease; }
+.tour-card { position: fixed; width: 320px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); }
+.tour-title { font-weight: 700; margin-bottom: 6px; }
+.tour-body { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.tour-foot { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.tour-gap { flex: 1; }
