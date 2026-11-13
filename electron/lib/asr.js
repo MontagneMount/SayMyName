@@ -1,6 +1,6 @@
 /**
  * 语音识别入口：音频转成 16k float32 后交给常驻 worker（基础件 F1，见 asrworker.js）。
- * transcribe(audioPath, { model, remoteHost, cacheDir, localDir, language, onProgress, signal })
+ * transcribe(audioPath, { model, remoteHost, cacheDir, localDir, language, timestamps, threads, onProgress, signal })
  *   → { text, chunks, duration, ms }
  * warm(opts)：提前加载模型（比如打开对话陪练的语音模式时），之后第一句也不用等加载。
  */
@@ -20,6 +20,8 @@ function jobOf(opts = {}) {
     cacheDir: opts.cacheDir || '',
     localDir: opts.localDir || '',
     language: opts.language || 'en',
+    timestamps: opts.timestamps !== false,
+    threads: opts.threads || 0,
   };
 }
 

@@ -18,13 +18,13 @@ const cacheDir = path.join(os.tmpdir(), 'ms-bench-models');
 fs.mkdirSync(cacheDir, { recursive: true });
 const text = 'I went to the park yesterday with my friends, and we played football until it got dark.';
 const a = await tts.ensure(text, { voice: 'en-US-AriaNeural', rate: 1 }, path.join(os.tmpdir(), 'ms-bench-tts'));
-const opts = { model, localDir, cacheDir, remoteHost: 'https://hf-mirror.com' };
+const opts = { model, localDir, cacheDir, remoteHost: 'https://hf-mirror.com', timestamps: false };
 const times = [];
 for (let i = 0; i < 3; i++) {
   const t0 = Date.now();
   const r = await asr.transcribe(a.file, opts);
   times.push(Date.now() - t0);
-  console.log(`#${i + 1} ${times[i]} ms  "${r.text}"`);
+  console.log(`#${i + 1} ${times[i]} ms（推理 ${r.ms} ms）  "${r.text}"`);
 }
 const st = asr.workerStats();
 console.log(

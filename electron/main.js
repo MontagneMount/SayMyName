@@ -722,6 +722,7 @@ function registerIpc() {
         remoteHost: s.modelHost,
         cacheDir: dirs.models,
         localDir: modelLocalDir(s.asrModel),
+        timestamps: false, // 跟读评分只要文字
         onProgress: (m) => {
           if (m.type === 'stage' && m.stage === 'transcribe') {
             progress('score', { phase: 'asr', percent: 70, message: '识别中…' });
