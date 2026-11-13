@@ -1146,4 +1146,65 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 2.5.1 更多来源：本机起一个小网站（一篇带导航/广告/评论的文章 + 一个播客 RSS）；
+  // 弹窗里列出 RSS 剧集（截图）；网页导入走真实的抓取+正文提取，只留正文；结束后删掉导入的素材
+  {
+    name: 'sources',
+    go: async () => {
+      const http = require('http');
+      const para = (n) => `<p>${'Paragraph ' + n + ' of the story talks about a small town by the sea, where people walk to the market every morning and buy fresh bread. '.repeat(2)}</p>`;
+      const html = `<html><head><title>A Morning by the Sea | Daily Site</title><script>var ad=1</script></head><body>
+        <nav><a href="/">Home</a> <a href="/news">News</a> <a href="/sport">Sport</a></nav>
+        <article><h1>A Morning by the Sea</h1>${para(1)}${para(2)}${para(3)}<div class="share-buttons"><p>Share this article on social media now please</p></div></article>
+        <aside><p>Advertisement: buy the best shoes in town today at our shop</p></aside>
+        <div class="comments"><p>Great article, thanks for writing it, I loved every word!</p></div>
+        <footer><p>Copyright Daily Site. All rights reserved. Privacy policy.</p></footer></body></html>`;
+      const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>Easy English Talks</title>
+        <item><title>Episode 2: At the Market</title><pubDate>Tue, 10 Nov 2026 08:00:00 GMT</pubDate><itunes:duration>12:30</itunes:duration><enclosure url="http://x.invalid/ep2.mp3" type="audio/mpeg"/></item>
+        <item><title>Episode 1: Saying Hello</title><pubDate>Tue, 03 Nov 2026 08:00:00 GMT</pubDate><itunes:duration>10:05</itunes:duration><enclosure url="http://x.invalid/ep1.mp3" type="audio/mpeg"/></item>
+        <item><title>Blog post without audio</title></item></channel></rss>`;
+      const port = await new Promise((resolve) => {
+        const srv = http.createServer((req, res) => {
+          if (req.url.startsWith('/feed')) {
+            res.writeHead(200, { 'content-type': 'application/rss+xml' });
+            res.end(rss);
+          } else {
+            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+            res.end(html);
+          }
+        });
+        srv.listen(0, '127.0.0.1', () => resolve(srv.address().port));
+        srv.unref();
+      });
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const S = window.__msStore;
+        ${clickText('.tab', '学习跟读')};
+        await sleep(200);
+        window.__srcPrev = S.getState().activeId;
+        const doc = await window.api.importWeb('http://127.0.0.1:${port}/story');
+        window.__srcId = doc.id;
+        const t = doc.segments.map((x) => x.text).join(' ');
+        window.__srcOk = doc.title === 'A Morning by the Sea' && /small town by the sea/.test(t) && !/Advertisement|Great article|Copyright|Share this/.test(t) && doc.sourceType === 'web';
+        document.querySelector('.sources-open').click();
+        await sleep(200);
+        document.querySelector('.src-tab[data-key="rss"]').click();
+        await sleep(100);
+        ${setInput('.src-url', 'http://127.0.0.1:${port}/feed.xml')};
+        document.querySelector('.src-go').click();
+        for (let i = 0; i < 30 && !document.querySelector('.src-item'); i++) await sleep(100);
+      })()`;
+    },
+    wait: 300,
+    check: ['.src-modal', '.src-tabs', '.src-list-title'],
+    expect: `window.__srcOk === true && document.querySelectorAll('.src-item').length === 2 && /Easy English Talks/.test(document.querySelector('.src-list-title').textContent)`,
+    after: `(async () => {
+      const S = window.__msStore;
+      const m = document.querySelector('.modal-mask'); if (m) m.click();
+      if (window.__srcId) await window.api.removeDoc(window.__srcId).catch(() => {});
+      if (window.__srcPrev) S.getState().selectDoc(window.__srcPrev);
+      delete window.__srcId; delete window.__srcPrev; delete window.__srcOk;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];

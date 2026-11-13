@@ -1802,7 +1802,8 @@ html[data-theme="dark"][data-accent="purple"] { --accent: #c4b5fd; --accent-hi: 
 .rp-turn .rp-done { justify-self: start; }
 
 /* 1.1.5 AI 生成素材 */
-.gen-open { width: 100%; justify-content: center; margin-top: 8px; }
+.more-row { margin-top: 8px; }
+.gen-open, .sources-open { justify-content: center; }
 .gen-modal { width: min(640px, 92vw); }
 .gen-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 12px 0; }
 .gen-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
@@ -1846,3 +1847,15 @@ html[data-theme="dark"][data-accent="purple"] { --accent: #c4b5fd; --accent-hi: 
 .video-title { font-size: 12.5px; color: var(--ink-2); margin-right: auto; }
 .video-el { display: block; width: 100%; max-height: 300px; background: #000; }
 .video-err { padding: 6px 10px; font-size: 12px; color: var(--red); }
+
+/* 2.5.1 更多导入来源 */
+.src-modal { width: min(640px, 92vw); }
+.src-tabs { margin: 10px 0; }
+.src-pane { display: grid; gap: 10px; }
+.src-pick { justify-self: start; }
+.src-list { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.src-list-title { padding: 8px 10px; font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--line); }
+.src-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.src-item-main { flex: 1; min-width: 0; }
+.src-item-title { color: var(--ink); font-size: 13.5px; }
+.src-item-meta { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

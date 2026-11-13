@@ -40,6 +40,12 @@ contextBridge.exposeInMainWorld('api', {
     }
   },
   importText: (payload) => invoke('import:text', payload),
+  importWeb: (url) => invoke('import:web', url),
+  rssList: (url) => invoke('import:rssList', url),
+  rssEpisode: (req) => invoke('import:rssEpisode', req),
+  pickEpub: () => invoke('import:pickEpub'),
+  epubList: (file) => invoke('import:epubList', file),
+  epubChapter: (req) => invoke('import:epubChapter', req),
   importUrl: (u, taskId, opts) => invoke('import:url', u, taskId, opts),
   docClip: (args) => invoke('doc:clip', args),
   backupList: () => invoke('backup:list'),

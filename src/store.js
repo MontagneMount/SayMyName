@@ -208,6 +208,25 @@ export const useStore = create((set, get) => ({
     }
   },
 
+  /** 2.5.1 网页 / 播客 / epub 等来源：run() 在主进程导入并返回素材，之后和粘贴文本一样补翻译配音 */
+  importVia: async (run, label) => {
+    const taskId = 'task-' + Date.now();
+    set((st) => ({ tasks: [{ id: taskId, title: label || '导入中', kind: 'text', percent: 10, phase: '导入中…' }, ...st.tasks] }));
+    try {
+      const doc = await run();
+      set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
+      const fresh = await get().enrichDoc(doc.id).catch(() => null);
+      const ready = fresh || doc;
+      set((st) => ({ docs: replaceDocIn(st.docs, ready), doc: ready, activeId: ready.id, currentIdx: 0, view: 'study', tasks: st.tasks.filter((t) => t.id !== taskId) }));
+      get().notify(`已导入 ${ready.segments.length} 句`);
+      return ready;
+    } catch (e) {
+      set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId) }));
+      get().notify(e.message || '导入失败', 'error');
+      return null;
+    }
+  },
+
   importUrl: async (url) => {
     if (!/^https?:\/\//.test(url)) {
       get().notify('请填写以 http(s) 开头的视频链接', 'error');
