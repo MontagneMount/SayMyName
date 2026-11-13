@@ -16,6 +16,7 @@ const { rankWords, wordFamily, mnemonic } = require('./lib/vocab');
 const dict = require('./lib/dict');
 const { createVocab } = require('./lib/vocabstore');
 const { removeDocFiles } = require('./lib/cleanup');
+const { registerModules } = require('./ipc');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -308,14 +309,8 @@ function registerIpc() {
     ytdlpBin: bundledYtdlp(),
   });
 
-  ipcMain.handle('window:minimize', () => { if (win) win.minimize(); return true; });
-  ipcMain.handle('window:toggleMax', () => {
-    if (!win) return false;
-    try { win.isMaximized() ? win.unmaximize() : win.maximize(); } catch (_) {}
-    return true;
-  });
-  ipcMain.handle('window:close', () => { if (win) win.close(); return true; });
-  ipcMain.handle('window:titlebar', () => true);
+  // 已拆分到 electron/ipc/ 的模块（约定 E）
+  registerModules(ipcMain, { getWin: () => win });
 
   ipcMain.handle('asr:models', () => ({ models: listAsrModels() }));
   ipcMain.handle('app:info', () => ({

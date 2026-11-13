@@ -19,8 +19,8 @@
     "check:res": "node scripts/check-resources.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js src/brand.js src/components/ConfirmDialog.jsx eslint.config.js",
-    "format:check": "prettier --check scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js src/brand.js src/components/ConfirmDialog.jsx eslint.config.js"
+    "format": "prettier --write scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js electron/ipc src/brand.js src/components/ConfirmDialog.jsx eslint.config.js",
+    "format:check": "prettier --check scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js electron/ipc src/brand.js src/components/ConfirmDialog.jsx eslint.config.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
