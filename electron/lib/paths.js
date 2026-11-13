@@ -64,6 +64,9 @@ const DIRS = () => ({
   logs: path.join(base(), 'logs'),
   activity: path.join(base(), 'activity'),
   store: path.join(base(), 'store.json'),
+  // 2.2.5：API Key（safeStorage 加密）和 AI 用量
+  secrets: path.join(base(), 'secrets.json'),
+  llmUsage: path.join(base(), 'llm-usage.json'),
 });
 
 function ensureDirs() {

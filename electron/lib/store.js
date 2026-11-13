@@ -11,7 +11,9 @@ const DEFAULT_SETTINGS = {
   pitch: 'default',
   volume: 'default',
   translateProvider: 'auto', // auto | mymemory | google | llm
-  llm: { baseUrl: '', apiKey: '', model: '' },
+  // 2.2.5：AI 模型服务（Key 不在这里，在 secrets.json）和用途路由 { translate, explain, chat, generate } → provider id
+  llmProviders: [],
+  llmRoutes: {},
   asrModel: 'Xenova/whisper-small.en',
   modelHost: 'https://hf-mirror.com', // 国内可用的模型镜像
   wpm: 150,

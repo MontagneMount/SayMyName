@@ -49,7 +49,14 @@ contextBridge.exposeInMainWorld('api', {
 
   translateDoc: (id, scope, silent = false) => invoke('translate:doc', { id, scope, silent }),
   translateOne: (text) => invoke('translate:one', text),
-  testLlm: (llm) => invoke('translate:testLlm', llm),
+  // 2.2.5 AI 模型服务（Key 只进不出）
+  llmPresets: () => invoke('llm:presets'),
+  llmList: () => invoke('llm:list'),
+  llmSave: (provider, apiKey) => invoke('llm:save', { provider, apiKey }),
+  llmRemove: (id) => invoke('llm:remove', id),
+  llmRoutes: (routes) => invoke('llm:routes', routes),
+  llmTest: (id) => invoke('llm:test', id),
+  llmUsage: () => invoke('llm:usage'),
 
   voices: () => invoke('tts:voices'),
   allVoices: () => invoke('tts:allVoices'),

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -6,7 +6,9 @@ const BRAND = require('./brand');
 const { ensureDirs, DIRS } = require('./lib/paths');
 const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx } = require('./lib/import');
-const { translateTexts, testLlm } = require('./lib/translate');
+const { translateTexts } = require('./lib/translate');
+const { createSecrets } = require('./lib/secrets');
+const { createLlm, migrateLegacy } = require('./lib/llm');
 const tts = require('./lib/tts');
 const { scoreReading } = require('./lib/score');
 const { exportMp3, buildSrt, buildLrc, writeText } = require('./lib/export');
@@ -118,6 +120,8 @@ let vocab = null;
 let modules = {};
 let history = null;
 let activity = null;
+let secrets = null;
+let llm = null;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -353,6 +357,19 @@ app.whenReady().then(() => {
   } catch (err) {
     console.error('[history] 迁移失败，保留原数据：', err && err.message);
   }
+  // 2.2.5 / F3：AI 模型服务；老版本 settings.llm 里的明文 Key 挪进加密的 secrets.json
+  secrets = createSecrets(dirs.secrets || path.join(dirs.base, 'secrets.json'), { safeStorage });
+  try {
+    const patch = migrateLegacy(store.getSettings(), secrets);
+    if (patch) store.setSettings(patch);
+  } catch (err) {
+    console.error('[llm] 迁移旧设置失败：', err && err.message);
+  }
+  llm = createLlm({
+    getSettings: () => store.getSettings(),
+    secrets,
+    usageFile: dirs.llmUsage || path.join(dirs.base, 'llm-usage.json'),
+  });
   // 2.4.1 / F2：学习活动日志；第一次启动时把已有跟读历史回填成事件
   activity = createActivity(dirs.activity || path.join(dirs.base, 'activity'));
   try {
@@ -397,6 +414,9 @@ function registerIpc() {
     onEvent: (ev) => activity && activity.log(ev.type, ev),
     getDocs: () => store.getDocs(),
     getDirs: () => dirs,
+    getLlm: () => llm,
+    getSecrets: () => secrets,
+    setSettings: (patch) => store.setSettings(patch),
     onImported: (doc) => {
       store.upsertDoc(doc);
       activity.log('doc.import', { docId: doc.id, sourceType: 'pack', packId: doc.pack && doc.pack.id });
@@ -581,6 +601,7 @@ function registerIpc() {
 
     if (!silent) progress('translate', { phase: 'start', percent: 0, message: `翻译 ${targets.length} 句` });
     const res = await translateTexts(targets.map((t) => t.text), s, {
+      llm,
       onProgress: (p) => { if (!silent) progress('translate', {
         phase: 'run', percent: Math.round((p.done / Math.max(1, p.total)) * 100),
         message: `已翻译 ${p.done}/${p.total}`,
@@ -597,11 +618,9 @@ function registerIpc() {
 
   ipcMain.handle('translate:one', async (e, text) => {
     const s = store.getSettings();
-    const r = await translateTexts([text], s);
+    const r = await translateTexts([text], s, { llm });
     return r.texts[0] || '';
   });
-
-  ipcMain.handle('translate:testLlm', async (e, llm) => testLlm(llm));
 
   // ---------------- TTS ----------------
   ipcMain.handle('tts:voices', () => tts.CURATED_VOICES);
@@ -857,7 +876,7 @@ function registerIpc() {
     // 短语没有词典条目，直接走翻译通道，避免一直卡在「查词中」
     if (phrase || /\s/.test(w)) {
       try {
-        const r = await translateTexts([w], store.getSettings());
+        const r = await translateTexts([w], store.getSettings(), { llm });
         return { word: w, phonetic: '', zh: r.texts[0] || '', defs: [], phrase: true };
       } catch (_) {
         return { word: w, phonetic: '', zh: '短语翻译失败，请稍后再试', defs: [], phrase: true };
