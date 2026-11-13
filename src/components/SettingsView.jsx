@@ -133,6 +133,30 @@ export default function SettingsView() {
             />
           </Field>
 
+          <Field label="A/B 对比默认方式" help="句子右侧「A/B」按钮：交替＝原声 → 我的 → 原声；循环交替＝原声 → 我的重复几遍；叠加＝同时播放（我的录音会先去掉开头静音）">
+            <select className="ab-mode-select" value={settings.abMode || 'alternate'} onChange={(e) => save({ abMode: e.target.value })}>
+              <option value="alternate">交替</option>
+              <option value="loop">循环交替</option>
+              <option value="overlay">叠加</option>
+            </select>
+          </Field>
+
+          <Field label="循环交替次数" help="「循环交替」时原声和我的各播几遍">
+            <input
+              type="number" min={1} max={10} style={{ width: 100 }}
+              value={settings.abLoops || 3}
+              onChange={(e) => save({ abLoops: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 3)) })}
+            />
+          </Field>
+
+          <Field label="叠加时我的录音音量" help="往左原声更响，往右我的录音更响">
+            <input
+              type="range" min={0} max={1} step={0.1} style={{ width: 160 }}
+              value={settings.abBalance ?? 0.5}
+              onChange={(e) => save({ abBalance: Number(e.target.value) })}
+            />
+          </Field>
+
         </div>
 
         <div className="setting-card">

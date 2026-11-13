@@ -6,10 +6,10 @@ import { fmtTime, scoreColor } from '../lib/utils.js';
  * 四种显示模式：
  *   both 中英对照 / en 只看英文 / zh 只看中文 / blur 模糊（练纯听力）
  *
- * 一行句子右侧固定四个位置：评分 · 播放 · 跟读 · 回放我的录音。
+ * 一行句子右侧固定五个位置：评分 · 播放 · 跟读 · 回放我的录音 · A/B 对比（2.1.4）。
  * 模糊模式下只有鼠标移到「左边文字区」才临时变清晰，移到右侧按钮区不变。
  */
-export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel }) {
+export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onCompare, comparing = false, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel }) {
   const score = seg.bestScore || seg.lastScore;
   const badgeClass = score >= 85 ? 'great' : score >= 70 ? 'mid' : 'low';
   const showEn = mode !== 'zh';
@@ -103,6 +103,16 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
         >
           <IconHeadphone size={13} />
         </button>
+        {onCompare && (
+          <button
+            className={`icon-btn row-ab ${comparing ? 'on' : ''}`}
+            title={lastRec ? (comparing ? '停止对比' : '原声和我的录音对比着听（A/B）') : '跟读一次后可以对比'}
+            disabled={!lastRec}
+            onClick={() => lastRec && onCompare(idx, lastRec)}
+          >
+            A/B
+          </button>
+        )}
       </div>
       {onMenu && (
         <button

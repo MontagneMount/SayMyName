@@ -59,6 +59,22 @@ export function playSegOriginal(index, opts = {}) {
   });
 }
 
+/** 2.1.4 叠加播放用：这一句原声（或配音）的地址和起止时间 */
+export async function refSource(index) {
+  const st = useStore.getState();
+  const doc = st.doc;
+  const seg = doc && doc.segments[index];
+  if (!seg) throw new Error('没有这一句');
+  const s = st.settings || {};
+  const voice = s.voice === 'original' ? 'original' : s.voice;
+  if (voice === 'original' && doc.playbackPath) {
+    return { src: api.mediaUrl(doc.playbackPath), start: seg.start, end: seg.end, rate: st.playbackRate || 1 };
+  }
+  const r = await st.ensureSegTts(seg, { rate: s.rate, voice: voice === 'original' ? s.lastVoice : voice });
+  if (r && r.original && doc.playbackPath) return { src: api.mediaUrl(doc.playbackPath), start: seg.start, end: seg.end, rate: 1 };
+  return { src: api.mediaUrl(r.file), start: 0, end: null, rate: 1 };
+}
+
 export function stopAll() {
   player.stop();
 }

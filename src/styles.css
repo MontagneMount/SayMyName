@@ -1545,3 +1545,9 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .retell-note { font-size: 12px; color: var(--ink-2); margin-right: auto; }
 .mp-gop { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ink); }
 .mp-gop-title { font-weight: 700; }
+.row-ab { font-size: 10px; font-weight: 700; letter-spacing: -0.3px; width: auto; padding: 0 6px; }
+.row-ab.on { color: var(--accent); border-color: var(--accent); }
+.ab-bar { position: sticky; bottom: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 4px; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 3; }
+.ab-title { font-size: 13px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.ab-step { font-size: 12px; font-weight: 500; color: var(--accent); }
+.ab-modes { margin-left: auto; }
