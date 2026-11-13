@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, safeStorage, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -28,6 +28,7 @@ const anki = require('./lib/anki');
 const { analyzePauses } = require('./lib/pace');
 const { createActivity, backfill } = require('./lib/activity');
 const { goalProgress, markReached } = require('./lib/goals');
+const { createReminder } = require('./lib/reminder');
 const packs = require('./lib/packs');
 
 // ---------------------------------------------------------------- 基础
@@ -399,6 +400,27 @@ app.whenReady().then(() => {
     if (reachedNow) activity.touch();
     progress('goals', { type: 'goal-progress', ...p, reachedNow });
   });
+  // 2.4.6 桌面提醒：每分钟检查一次，到点且今天目标还没达成时弹系统通知，点通知打开应用进学习统计
+  if (process.platform === 'win32') app.setAppUserModelId(require('../package.json').build.appId); // 不设的话 Windows 不显示通知
+  const goalDoneNow = () => goalProgress(activity.summary({ days: 7 }).today, store.getSettings().dailyGoals).done;
+  const showReminder = (t) => {
+    if (!Notification.isSupported()) return false;
+    const p = goalProgress(activity.summary({ days: 7 }).today, store.getSettings().dailyGoals);
+    const left = p.items.filter((x) => !x.done).map((x) => `${x.label}还差 ${x.target - x.value} ${x.unit}`);
+    const n = new Notification({ title: `${BRAND.name}：该练英语了${t ? `（${t}）` : ''}`, body: left.length ? '今日目标：' + left.join('，') : '今天还没开始学习，来练几句吧' });
+    n.on('click', () => {
+      if (win && !win.isDestroyed()) {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+      }
+      progress('reminder', { type: 'reminder-open' });
+    });
+    n.show();
+    return true;
+  };
+  if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) createReminder({ getSettings: () => store.getSettings(), getGoalDone: goalDoneNow, notify: showReminder });
+  ipcMain.handle('reminder:test', () => showReminder(''));
   // 1.2.4：我的难词；第一次启动时把跟读历史里读错的词回填进来
   mywords = createMyWords(path.join(dirs.base, 'mywords.json'));
   try {

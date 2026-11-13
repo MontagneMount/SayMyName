@@ -219,6 +219,19 @@ export default function SettingsView() {
             </div>
           </Field>
 
+          <Field label="桌面提醒" help="到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30。需要程序开着（托盘常驻以后再做）">
+            <div className="goal-inputs">
+              <label className="goal-input">
+                <input type="checkbox" className="reminder-on" checked={!!settings.reminderEnabled} onChange={(e) => save({ reminderEnabled: e.target.checked })} />
+                开启
+              </label>
+              <ReminderTimes value={settings.reminderTimes} onSave={(v) => save({ reminderTimes: v })} />
+              <button className="btn sm reminder-test" onClick={() => window.api.reminderTest().then((ok) => !ok && notify('这台电脑不支持系统通知', 'error'))}>
+                试一下
+              </button>
+            </div>
+          </Field>
+
           <Field label="打卡：每天学习几分钟" help="学习统计里的打卡标准，三项任意一项达标就算当天打卡；填 0 表示不看这一项。默认 10 分钟">
             <input
               type="number" min={0} max={600} style={{ width: 100 }}
@@ -576,5 +589,30 @@ export default function SettingsView() {
 
       </div>
     </div>
+  );
+}
+
+/** 提醒时间输入：失焦时解析（补零、去重、排序），非法时间丢掉 */
+function ReminderTimes({ value, onSave }) {
+  const [text, setText] = React.useState((value || []).join(', '));
+  React.useEffect(() => setText((value || []).join(', ')), [JSON.stringify(value || [])]);
+  return (
+    <input
+      className="reminder-times" style={{ width: 170 }} placeholder="20:30"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        const out = [];
+        for (const t of text.split(/[,，\s]+/)) {
+          const m = /^(\d{1,2}):(\d{2})$/.exec(t.trim());
+          if (!m || +m[1] > 23 || +m[2] > 59) continue;
+          const v = `${String(+m[1]).padStart(2, '0')}:${m[2]}`;
+          if (!out.includes(v)) out.push(v);
+        }
+        out.sort();
+        onSave(out);
+        setText(out.join(', '));
+      }}
+    />
   );
 }

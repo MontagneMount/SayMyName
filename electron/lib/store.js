@@ -59,7 +59,9 @@ const DEFAULT_SETTINGS = {
   streakFreezePerMonth: 1,
   dailyGoals: { attempts: 20, minutes: 15, reviews: 0, dictation: 0 }, // 2.4.3 每日目标，0 = 不设这一项
   examName: '',              // 2.4.3 考试倒计时：名称（如 雅思）
-  examDate: '',              // 2.4.3 考试日期 YYYY-MM-DD，空 = 不显示倒计时   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
+  examDate: '',
+  reminderEnabled: false,    // 2.4.6 桌面提醒（默认关）
+  reminderTimes: ['20:30'],  // 2.4.6 每天提醒时间，可多个              // 2.4.3 考试日期 YYYY-MM-DD，空 = 不显示倒计时   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句
   pinnedDocs: [],            // 置顶素材 id，越靠前越新置顶
   sentenceHintPercent: 60,   // 整句拼写提示百分比：越高，挖空的词越少

@@ -801,8 +801,8 @@ module.exports = [
       document.querySelector('[data-goal="attempts"]').scrollIntoView({ block: 'center' });
     })()`,
     wait: 400,
-    check: ['.goal-ring', '.goal-ring-fg', '.goal-ring-pct', '.exam-countdown', '.goal-inputs', '.goal-input', '.exam-date'],
-    expect: `document.querySelector('.exam-countdown').textContent.replace(/\\s+/g, '') === '距雅思30天' && /^\\d+%$/.test(document.querySelector('.goal-ring-pct').textContent) && document.querySelector('.goal-ring').title.includes('背词 ')`,
+    check: ['.goal-ring', '.goal-ring-fg', '.goal-ring-pct', '.exam-countdown', '.goal-inputs', '.goal-input', '.exam-date', '.reminder-on', '.reminder-times', '.reminder-test'],
+    expect: `document.querySelector('.reminder-times').value === '20:30' && document.querySelector('.exam-countdown').textContent.replace(/\\s+/g, '') === '距雅思30天' && /^\\d+%$/.test(document.querySelector('.goal-ring-pct').textContent) && document.querySelector('.goal-ring').title.includes('背词 ')`,
     after: `(async () => {
       const pause = () => new Promise((r) => setTimeout(r, 250));
       ${setInput('[data-goal="attempts"]', "'20'")}; await pause();
