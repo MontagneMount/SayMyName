@@ -1,0 +1,38 @@
+﻿# 界面自检共用：在临时目录里造一份带两篇素材和几个生词的数据目录，返回目录路径
+function New-SeedDataDir {
+  $data = Join-Path $env:TEMP ('ms-e2e-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force "$data\media\d_e2etest1", "$data\recordings\d_e2etest1" | Out-Null
+  Set-Content "$data\media\d_e2etest1\audio.wav" 'x'
+  Set-Content "$data\recordings\d_e2etest1\s1-1.wav" 'x'
+  $store = @{
+    settings      = @{ autoTranslate = $false; autoTts = $false }
+    lastDocId     = 'd_e2etest1'
+    spellingStats = @{}
+    docs          = @(
+      @{ id = 'd_e2etest1'; title = 'E2E delete test'; sourceType = 'text'; createdAt = '2026-11-13T00:00:00Z'; playbackPath = $null; duration = 0; hasTiming = $false
+        segments = @(@{ id = 's1'; text = 'Hello world.'; zh = '你好，世界。'; start = 0; end = 1.5 }, @{ id = 's2'; text = 'This is a test.'; zh = '这是一个测试。'; start = 1.5; end = 3 })
+      },
+      @{ id = 'd_e2etest2'; title = 'Second sample'; sourceType = 'text'; createdAt = '2026-11-12T00:00:00Z'; playbackPath = $null; duration = 0; hasTiming = $false
+        segments = @(@{ id = 's1'; text = 'Practice makes perfect.'; start = 0; end = 1.5 })
+      }
+    )
+  }
+  $utf8 = New-Object Text.UTF8Encoding($false)
+  [IO.File]::WriteAllText("$data\store.json", ($store | ConvertTo-Json -Depth 8), $utf8)
+  $words = [ordered]@{}
+  $list = @(
+    @('abandon', 'v. 放弃；抛弃', 'They had to abandon the car.'),
+    @('benefit', 'n. 好处 v. 有益于', 'Exercise will benefit your health.'),
+    @('curious', 'adj. 好奇的', 'Children are curious about everything.'),
+    @('decline', 'v. 下降；拒绝', 'Sales declined last year.'),
+    @('efficient', 'adj. 高效的', 'This is an efficient method.')
+  )
+  $i = 0
+  foreach ($w in $list) {
+    $i++
+    $words[$w[0]] = @{ word = $w[0]; zh = $w[1]; sentence = $w[2]; wrong = 1; peek = 0; seen = 1; correct = 0; createdAt = ('2026-11-0' + $i + 'T08:00:00Z') }
+  }
+  $vocab = @{ words = $words }
+  [IO.File]::WriteAllText("$data\vocab.json", ($vocab | ConvertTo-Json -Depth 8), $utf8)
+  return $data
+}
