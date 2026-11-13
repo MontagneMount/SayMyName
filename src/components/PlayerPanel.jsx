@@ -466,7 +466,7 @@ export default function PlayerPanel() {
         </div>
 
         {result ? (
-          <ScoreCard result={result} />
+          <ScoreCard result={result} index={idx} />
         ) : scoreError ? (
           <div className="card-note error-note">
             {scoreError}
