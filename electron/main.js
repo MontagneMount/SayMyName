@@ -23,6 +23,7 @@ const { removeDocFiles } = require('./lib/cleanup');
 const { registerModules } = require('./ipc');
 const { parseWordList } = require('./lib/wordimport');
 const { createHistory, migrateStore, reconcileSegments, lastRecOf } = require('./lib/history');
+const { createMyWords } = require('./lib/mywords');
 const anki = require('./lib/anki');
 const { analyzePauses } = require('./lib/pace');
 const { createActivity, backfill } = require('./lib/activity');
@@ -124,6 +125,7 @@ let vocab = null;
 let modules = {};
 let history = null;
 let activity = null;
+let mywords = null; // 1.2.4 我的难词
 let secrets = null;
 let llm = null;
 
@@ -387,6 +389,21 @@ app.whenReady().then(() => {
   } catch (err) {
     console.error('[activity] 回填失败：', err && err.message);
   }
+  // 1.2.4：我的难词；第一次启动时把跟读历史里读错的词回填进来
+  mywords = createMyWords(path.join(dirs.base, 'mywords.json'));
+  try {
+    const n = mywords.backfill(function* () {
+      for (const d of store.getDocs()) {
+        const texts = new Map((d.segments || []).map((x) => [x.id, x.text]));
+        for (const [segId, list] of Object.entries(history.all(d.id) || {})) {
+          for (const rec of list) yield { docId: d.id, segId, text: texts.get(segId) || '', rec };
+        }
+      }
+    });
+    if (n) console.log(`[mywords] 已回填 ${n} 次跟读`);
+  } catch (err) {
+    console.error('[mywords] 回填失败：', err && err.message);
+  }
   protocol.handle('media', handleMedia);
   registerIpc();
   createWindow();
@@ -423,6 +440,7 @@ function registerIpc() {
     getVocab: () => vocab,
     getSettings: () => store.getSettings(),
     getActivity: () => activity,
+    getMyWords: () => mywords,
     onEvent: (ev) => activity && activity.log(ev.type, ev),
     getDocs: () => store.getDocs(),
     getDirs: () => dirs,
@@ -864,6 +882,9 @@ function registerIpc() {
 
     if (doc && seg && !smokeHeard) {
       const saved = history.add(docId, segId, rec);
+      try {
+        mywords.recordScore(result, { docId, segId, text });
+      } catch (_) {}
       seg.attempts = (seg.attempts || 0) + 1;
       seg.lastRec = lastRecOf(saved);
       seg.lastScore = result.score;
@@ -962,6 +983,7 @@ function registerIpc() {
   ipcMain.handle('vocab:define', async (e, { word, phrase }) => {
     try {
       activity.log('word.lookup', { word: String(word || '').slice(0, 60), phrase: !!phrase });
+      if (!phrase && mywords) mywords.record(word, { source: 'lookup' });
     } catch (_) {}
     const w = String(word || '').trim();
     // 常见习语直接给地道释义，避免免费翻译通道逐词直译

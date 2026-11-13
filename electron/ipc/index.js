@@ -13,6 +13,7 @@ const examIpc = require('./exam');
 const retellIpc = require('./retell');
 const pronIpc = require('./pron');
 const mistakesIpc = require('./mistakes');
+const mywordsIpc = require('./mywords');
 
 /** 返回各模块对外暴露的函数（比如 srs.applyReview 给 vocab:mark 复用） */
 function registerModules(ipcMain, ctx) {
@@ -22,6 +23,7 @@ function registerModules(ipcMain, ctx) {
   quizIpc.register(ipcMain, ctx);
   statsIpc.register(ipcMain, ctx);
   mistakesIpc.register(ipcMain, ctx);
+  mywordsIpc.register(ipcMain, ctx);
   libraryIpc.register(ipcMain, ctx);
   llmIpc.register(ipcMain, ctx);
   // AI 功能共用一张进行中请求表，ai:cancel 能取消任何一种

@@ -9,6 +9,7 @@ import * as player from '../lib/player.js';
 import { QUIZ_TYPES, buildQuestion, pickType } from '../lib/quiz.js';
 import ChoiceCard from './quiz/ChoiceCard.jsx';
 import MistakesView from './MistakesView.jsx';
+import MyWordsView from './MyWordsView.jsx';
 
 const api = window.api;
 
@@ -153,7 +154,7 @@ export default function VocabView() {
   useEffect(() => { setLibDetails({}); }, [settings && settings.phoneticStyle]);
   // 常驻挂载后，切回生词库/切回本页时要重新拉一次，否则会显示旧列表
   useEffect(() => {
-    if (tab === 'library') reload();
+    if (tab === 'library' || tab === 'mywords') reload();
   }, [tab]);
   useEffect(() => useStore.subscribe((st, prev) => {
     if (st.view === 'vocab' && prev.view !== 'vocab' && tab === 'library') reload();
@@ -630,6 +631,9 @@ export default function VocabView() {
           <button className={`seg-tab mistakes-tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>
             错题本
           </button>
+          <button className={`seg-tab mywords-tab ${tab === 'mywords' ? 'active' : ''}`} onClick={() => setTab('mywords')}>
+            我的难词
+          </button>
         </div>
         <div className="spell-head-right">
           <button
@@ -665,7 +669,9 @@ export default function VocabView() {
         </div>
       </div>
 
-      {tab === 'mistakes' ? (
+      {tab === 'mywords' ? (
+        <MyWordsView bank={bank} voice={storeVoice()} rate={rate} onAdded={reload} />
+      ) : tab === 'mistakes' ? (
         <MistakesView voice={storeVoice()} rate={rate} />
       ) : tab === 'study' ? (
         <>

@@ -89,6 +89,9 @@ contextBridge.exposeInMainWorld('api', {
   mistakesList: (payload) => invoke('mistakes:list', payload),
   mistakesPractice: (payload) => invoke('mistakes:practice', payload),
   mistakesRemove: (payload) => invoke('mistakes:remove', payload),
+  // 1.2.4 我的难词
+  mywordsList: (payload) => invoke('mywords:list', payload),
+  mywordsRemove: (payload) => invoke('mywords:remove', payload),
   ttsOne: (payload) => invoke('tts:one', payload),
   ttsDoc: (id, onlyMissing = true, silent = false) => invoke('tts:doc', { id, onlyMissing, silent }),
 
