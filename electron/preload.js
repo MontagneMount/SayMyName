@@ -63,6 +63,9 @@ contextBridge.exposeInMainWorld('api', {
   aiCancel: (reqId) => invoke('ai:cancel', reqId),
   // 2.2.3 纠错
   aiCorrect: (req) => invoke('ai:correct', req),
+  // 2.2.1 对话陪练（文字版）
+  chatRoles: () => invoke('chat:roles'),
+  chatTurn: (req) => invoke('chat:turn', req),
 
   voices: () => invoke('tts:voices'),
   allVoices: () => invoke('tts:allVoices'),
