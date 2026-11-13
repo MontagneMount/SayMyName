@@ -6,6 +6,7 @@ import * as player from '../lib/player.js';
 import ScoreCard from './ScoreCard.jsx';
 import { IconPlay, IconMic, IconRepeat, IconStop, IconPause } from './Icons.jsx';
 import LineChart from './charts/LineChart.jsx';
+import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
 
 const api = window.api;
 
@@ -62,6 +63,12 @@ export default function PlayerPanel() {
   const recIdxRef = useRef(-1);
   const runRef = useRef({ id: 0 });
   const selfAdvance = useRef(false);
+  // 1.1.3 角色扮演：我演哪个角色（空 = 关）、轮到我时的倒计时
+  const [rpMe, setRpMe] = useState('');
+  const [rpTurn, setRpTurn] = useState(null);
+  const rpDoneRef = useRef(null);
+  const speakers = useMemo(() => speakersOf(doc && doc.segments), [doc && doc.id, doc && doc.segments && doc.segments.length]);
+  useEffect(() => { setRpMe(''); }, [doc && doc.id]);
 
   const seg = doc && doc.segments ? doc.segments[idx] : null;
   const total = doc && doc.segments ? doc.segments.length : 0;
@@ -140,6 +147,8 @@ export default function PlayerPanel() {
 
   function haltTransport() {
     runRef.current.id++;
+    if (rpDoneRef.current) rpDoneRef.current();
+    setRpTurn(null);
     stopAll();
     setPlaying(false);
     setPlayIdx(null);
@@ -234,6 +243,70 @@ export default function PlayerPanel() {
     } finally {
       if (alive()) { setPlaying(false); setPlayIdx(null); setMode('idle'); }
     }
+  }
+
+  /** 1.1.3 角色扮演：别人的台词照常播放；轮到我的句子不播放，直接录音，说完（或到时间）自动评分并接着往下 */
+  async function runRoleplay(startIdx, me) {
+    const token = ++runRef.current.id;
+    const alive = () => runRef.current.id === token;
+    setPlaying(true);
+    setMode('roleplay');
+    try {
+      const list = useStore.getState().doc.segments;
+      for (let i = startIdx; i < list.length; i++) {
+        if (!alive()) return;
+        setPlayIdx(i);
+        selfAdvance.current = true;
+        setCurrentIdx(i);
+        if (isMyTurn(list[i], me)) await myTurn(list[i], alive);
+        else {
+          if (window.__rpTrace) window.__rpTrace.push({ i, kind: 'play' });
+          await playOne(i);
+        }
+        if (!alive()) return;
+        await sleep(160);
+      }
+    } finally {
+      if (alive()) { setPlaying(false); setPlayIdx(null); setMode('idle'); setRpTurn(null); }
+    }
+  }
+
+  async function myTurn(s, alive) {
+    const limit = turnSeconds(s.text);
+    const rec = new Recorder();
+    rec.onLevel = (v) => setLevel(v);
+    try { await rec.start(); } catch (e) {
+      notify('无法使用麦克风：' + (e.message || '请检查 Windows 的麦克风权限'), 'error');
+      return;
+    }
+    if (window.__rpTrace) window.__rpTrace.push({ i: s.idx, kind: 'record', playing: player.isPlaying() });
+    const t0 = Date.now();
+    setRpTurn({ segId: s.id, text: s.text, limit, secs: 0 });
+    await new Promise((resolve) => {
+      const tick = setInterval(() => {
+        const t = (Date.now() - t0) / 1000;
+        setRpTurn((x) => (x ? { ...x, secs: t } : x));
+        if (t >= limit || !alive()) finish();
+      }, 200);
+      function finish() { clearInterval(tick); rpDoneRef.current = null; resolve(); }
+      rpDoneRef.current = finish;
+    });
+    setRpTurn(null);
+    if (!alive()) { rec.cancel(); return; }
+    let payload = null;
+    try { payload = await rec.stop(); } catch (_) { payload = null; }
+    if (!payload || !payload.buffer || payload.buffer.byteLength < 2000) return;
+    const d = useStore.getState().doc;
+    api.score({ docId: d.id, segId: s.id, target: s.text, bytes: new Uint8Array(payload.buffer), mime: payload.mime, referenceDuration: s.ttsDuration || 0 })
+      .then((res) => { setResult(res); refreshDoc(d.id).catch(() => {}); })
+      .catch(() => {});
+  }
+
+  function toggleRoleplay() {
+    if (mode === 'roleplay') { haltTransport(); return; }
+    if (!rpMe) return;
+    haltTransport();
+    setTimeout(() => runRoleplay(useStore.getState().currentIdx, rpMe), 30);
   }
 
   function toggleTransport() {
@@ -393,6 +466,36 @@ export default function PlayerPanel() {
         </div>
       </div>
 
+      {speakers.length >= 2 && (
+        <div className="panel-block rp-block">
+          <div className="panel-title">角色扮演</div>
+          <div className="ctrl-line">
+            <span className="ctrl-label">我演</span>
+            <select className="mini-select rp-select" value={rpMe} disabled={mode === 'roleplay'} onChange={(e) => setRpMe(e.target.value)}>
+              <option value="">不扮演（全部播放）</option>
+              {speakers.map((sp) => (
+                <option key={sp} value={sp}>{sp}</option>
+              ))}
+            </select>
+            <button className={`btn ${mode === 'roleplay' ? '' : 'primary'} rp-start`} disabled={!rpMe && mode !== 'roleplay'} onClick={toggleRoleplay}>
+              {mode === 'roleplay' ? <IconStop size={13} /> : <IconPlay size={13} />}
+              {mode === 'roleplay' ? '停止' : '开始'}
+            </button>
+          </div>
+          {rpTurn ? (
+            <div className="rp-turn">
+              <div className="rp-turn-head">
+                <span className="rec-dot" /> 轮到你（{rpMe}）：<span className="rec-timer">{Math.max(0, rpTurn.limit - rpTurn.secs).toFixed(0)}s</span>
+              </div>
+              <div className="rp-turn-text">{rpTurn.text}</div>
+              <button className="btn primary rp-done" onClick={() => rpDoneRef.current && rpDoneRef.current()}>我说完了</button>
+            </div>
+          ) : (
+            <div className="hint-inline">从当前句开始：别人的台词自动播放，轮到你的那句不播放，直接录音评分，然后接着往下。</div>
+          )}
+        </div>
+      )}
+
       <div className="panel-block">
         <div className="panel-title">影子跟读</div>
         {mode === 'recording' ? (
@@ -417,7 +520,7 @@ export default function PlayerPanel() {
         ) : (
           <>
             <div className="rec-actions">
-              <button className="btn primary shadow-btn" onClick={startShadow} disabled={mode === 'scoring'}>
+              <button className="btn primary shadow-btn" onClick={startShadow} disabled={mode === 'scoring' || mode === 'roleplay'}>
                 {preListen ? <IconPlay size={13} /> : <IconMic size={13} />}
                 {preListen ? '先听后读' : '直接朗读'}
               </button>

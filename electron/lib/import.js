@@ -8,6 +8,7 @@ const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath } = requir
 const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
 const { buildSegments, cleanText } = require('./text');
+const { parseDialogue, dialogueSegments } = require('./dialogue');
 
 const TEXT_EXT = ['.txt', '.md', '.text'];
 const SUB_EXT = ['.srt', '.vtt', '.lrc'];
@@ -141,10 +142,15 @@ async function importText(rawText, { settings, dirs, title = '' }) {
   if (text.length < 3) throw new Error('粘贴的内容太短了');
   const id = newId();
   fs.mkdirSync(path.join(dirs.media, id), { recursive: true });
-  const segs = buildSegments(text, { wpm: settings.wpm, gap: settings.gap });
+  // 1.1.3 「Name: 台词」格式的对话：每句标上说话人，可以分角色配音和角色扮演
+  const dlg = parseDialogue(text);
+  const segs = dlg
+    ? dialogueSegments(dlg, { wpm: settings.wpm, gap: settings.gap })
+    : buildSegments(text, { wpm: settings.wpm, gap: settings.gap });
   if (!segs.length) throw new Error('这段文字里没有识别到英文句子，请粘贴英文内容');
+  const head = dlg ? dlg.map((l) => l.text).join(' ') : text; // 对话不拿「Waiter:」当标题
   const autoTitle = title
-    || (text.slice(0, 40).replace(/\s+/g, ' ').trim() + (text.length > 40 ? '…' : ''));
+    || (head.slice(0, 40).replace(/\s+/g, ' ').trim() + (head.length > 40 ? '…' : ''));
   return {
     id,
     title: autoTitle,

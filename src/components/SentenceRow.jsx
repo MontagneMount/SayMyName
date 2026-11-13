@@ -67,7 +67,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
                 e.stopPropagation();
                 onWord(w, e.clientX, e.clientY, seg, { phrase: true });
               }}
-            >{seg.text}</div>
+            >{seg.speaker ? <span className="seg-speaker">{seg.speaker}</span> : null}{seg.text}</div>
           )}
           {mode === 'zh' && !seg.zh && !editing && <div className="row-en muted">{seg.text}</div>}
           {showZh && !editing && <div className="row-zh">{seg.zh}</div>}

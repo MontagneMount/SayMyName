@@ -1,6 +1,7 @@
 /** 播放动作：句子朗读（TTS）/ 原声片段 */
 import { useStore } from '../store.js';
 import * as player from './player.js';
+import { voiceForSeg } from './roleplay.js';
 
 const api = window.api;
 
@@ -19,8 +20,9 @@ export async function playSegTts(index, opts = {}) {
   if (!doc || !doc.segments[index]) return;
   const seg = doc.segments[index];
   const rate = opts.rate || st.settings.rate;
-  const voice = opts.voice
-    || (st.settings.voice === 'original' ? st.settings.lastVoice : st.settings.voice);
+  const base = st.settings.voice === 'original' ? st.settings.lastVoice : st.settings.voice;
+  // 1.1.3 对话素材按说话人分配音色（手动试听某个音色时 opts.voice 优先）
+  const voice = opts.voice || voiceForSeg(doc, seg, base) || base;
   if (voice === 'original') return playSegOriginal(index, opts);
   try {
     const r = await st.ensureSegTts(seg, { rate, voice });

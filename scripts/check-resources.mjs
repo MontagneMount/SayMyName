@@ -36,6 +36,11 @@ const required = [
     why: '素材库 B2 分级包（npm run build:packs 生成）',
     min: 4 * 1024,
   },
+  {
+    file: path.join('resources', 'packs', 'scenes.mspack'),
+    why: '素材库场景对话包（1.1.3，npm run build:packs 生成）',
+    min: 4 * 1024,
+  },
 ];
 
 let missing = 0;
