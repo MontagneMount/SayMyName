@@ -42,6 +42,7 @@ const DEFAULT_SETTINGS = {
   vocabPageSize: 20,         // 生词本一页的词数
   wordLevel: 3,              // 单词拼写取词策略 0–9（0 基础 / 9 英语专业）
   phoneticStyle: 'dj',       // 音标体系：dj = DJ 英式，kk = KK 美式
+  dictLocalFirst: true,      // 查词先查内置离线词典 ECDICT（1.2.1），查不到再联网
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句
   pinnedDocs: [],            // 置顶素材 id，越靠前越新置顶
   sentenceHintPercent: 60,   // 整句拼写提示百分比：越高，挖空的词越少

@@ -14,6 +14,9 @@ function shortPos(pos) {
 const fs = require('fs');
 const { writeJsonAtomic } = require('./jsonfile');
 
+let ecdict = null;
+try { ecdict = require('./ecdict'); } catch (_) { ecdict = null; }
+
 let translateTexts = null;
 try { translateTexts = require('./translate').translateTexts; } catch (_) { translateTexts = null; }
 
@@ -103,6 +106,11 @@ async function englishSenses(word) {
 async function lookup(word, settings, cacheFile) {
   const key = String(word || '').toLowerCase().trim();
   if (!key) return { word: key, zh: '', pos: '', defs: [] };
+  // 1.2.1：本地 ECDICT 优先（离线可用、不依赖有道接口）；设置 dictLocalFirst=false 可以改回联网优先
+  if (ecdict && !(settings && settings.dictLocalFirst === false)) {
+    const local = ecdict.lookup(key);
+    if (local) return local;
+  }
   const cache = readCache(cacheFile);
   // 有缓存就直接用（含只查到英文释义的），避免每次都等网络
   // 只信任 v2 缓存（v1 存的是纯英文释义，需要重查中文）
