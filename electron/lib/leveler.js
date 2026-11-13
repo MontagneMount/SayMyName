@@ -68,10 +68,6 @@ function rawLevel(w) {
   let base = ecdict.lemma(w) || w; // 变形词（joined）按原形算
   if (!Number.isFinite(ecdict.freqRank(base))) {
     // 词典没收录的变形：简单去掉词尾再试（scrolling → scroll）
-    const us = w
-      .replace(/our/, 'or')
-      .replace(/is(e|ed|es|ing)$/, 'iz$1')
-      .replace(/tre$/, 'ter');
     const stem = [
       w.replace(/ies$/, 'y'),
       w.replace(/(ing|ed|es|s)$/, ''),
@@ -80,6 +76,16 @@ function rawLevel(w) {
     ].find((x) => x !== w && Number.isFinite(ecdict.freqRank(x)));
     if (stem) base = stem;
   }
+  const lv = entryLevel(base, w);
+  // 词元可能是误判（number → numb），本词自己有词频时两者取低
+  if (base !== w && Number.isFinite(ecdict.freqRank(w)) && ecdict.get(w)) {
+    const own = entryLevel(w, w);
+    if (own != null) return lv == null ? own : Math.min(lv, own);
+  }
+  return lv;
+}
+
+function entryLevel(base, w) {
   const e = ecdict.get(base) || ecdict.get(w);
   if (!e) return null;
   const frq = ecdict.freqRank(base);
@@ -130,7 +136,7 @@ function levelText(input) {
   let syl = 0;
   let counted = 0;
   for (const s of sentences) {
-    const toks = s.match(/[A-Za-z]+(?:'[a-z]+)?/g) || [];
+    const toks = s.match(/(?<![0-9])[A-Za-z]+(?:'[a-z]+)?/g) || []; // 1990s 的 s 不算词
     toks.forEach((t, i) => {
       words++;
       syl += syllables(t);

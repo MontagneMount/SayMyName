@@ -112,3 +112,9 @@ test('leveler：带重音的词（café）不会被拆成两个词', () => {
   assert.equal(r.words, 9);
   assert.ok(!r.hardWords.some((w) => w.word === 's' || w === 's'));
 });
+
+test('leveler：词元误判（number → numb）时按本词定级；数字后缀不算词', () => {
+  assert.equal(wordLevel('number'), 0);
+  const r = levelText(['In the 1990s, a number of people moved here.']);
+  assert.equal(r.words, 8);
+});
