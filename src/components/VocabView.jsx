@@ -437,7 +437,9 @@ export default function VocabView() {
     if (!api.onVocabExportProgress) return undefined;
     return api.onVocabExportProgress((p) => {
       if (!p) return;
-      setExportTask((t) => ({ ...t, running: true, percent: Math.max(0, Math.min(100, p.percent || 0)) }));
+      const percent = Math.max(0, Math.min(100, p.percent || 0));
+      // 到 100% 就结束「导出中」状态（不依赖发起导出的那次调用回来，免得按钮一直卡在进度条）
+      setExportTask((t) => ({ ...t, running: percent < 100, percent }));
     });
   }, []);
 
