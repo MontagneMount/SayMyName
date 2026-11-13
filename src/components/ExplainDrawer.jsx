@@ -108,7 +108,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
           )}
           {state === 'error' && (
             <div className="explain-error">
-              <div>讲解失败：{error}</div>
+              <div>{tr('讲解失败：{a}', { a: error })}</div>
               <button className="btn" onClick={() => run(true)}>
                 {tr('重试')}
               </button>

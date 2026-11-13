@@ -78,7 +78,7 @@ export default function GenerateModal({ onClose }) {
           <label>
             <span>{tr('长度')}</span>
             <select className="mini-select gen-words" value={p.words} onChange={(e) => setP({ ...p, words: Number(e.target.value) })}>
-              {LENGTHS.map((n) => <option key={n} value={n}>约 {n} 词</option>)}
+              {LENGTHS.map((n) => <option key={n} value={n}>{tr('约 {a} 词', { a: n })}</option>)}
             </select>
           </label>
           <label>
@@ -91,7 +91,7 @@ export default function GenerateModal({ onClose }) {
 
         {state === 'nollm' && (
           <div className="gen-msg error">
-            还没有可用的 AI 服务：{error}
+            {tr('还没有可用的 AI 服务：{a}', { a: error })}
             <button className="btn" onClick={() => { onClose(); setView('settings'); }}>{tr('去设置')}</button>
           </div>
         )}
@@ -102,7 +102,7 @@ export default function GenerateModal({ onClose }) {
           <div className="gen-preview">
             <div className="gen-preview-head">
               <b className="gen-title">{draft.title}</b>
-              <span className="gen-meta">{draft.words} 词 · 目标 {draft.params.level} · 复核 <span className={`gen-level-tag ${chk.ok ? 'ok' : 'warn'}`}>{chk.level}</span></span>
+              <span className="gen-meta">{tr('{a} 词 · 目标 {b} · 复核', { a: draft.words, b: draft.params.level })} <span className={`gen-level-tag ${chk.ok ? 'ok' : 'warn'}`}>{chk.level}</span></span>
             </div>
             {!chk.ok && (
               <div className="gen-msg warn gen-warn">
@@ -112,7 +112,7 @@ export default function GenerateModal({ onClose }) {
             <div className="gen-text">
               {draft.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
             </div>
-            {draft.keywords.length ? <div className="gen-keywords">重点词：{draft.keywords.join('，')}</div> : null}
+            {draft.keywords.length ? <div className="gen-keywords">{tr('重点词：{a}', { a: draft.keywords.join('，') })}</div> : null}
           </div>
         )}
 

@@ -62,7 +62,7 @@ export default function LibraryView() {
   if (err)
     return (
       <div className="library-wrap">
-        <div className="card-note">素材库加载失败：{err}</div>
+        <div className="card-note">{tr('素材库加载失败：{a}', { a: err })}</div>
       </div>
     );
   if (!packs)
@@ -123,15 +123,13 @@ export default function LibraryView() {
                       <div className="library-card-top">
                         <span className={`level-badge lv-${d.level}`}>{d.level}</span>
                         {d.topic ? <span className="library-topic">{d.topic}</span> : null}
-                        <span className="library-meta">
-                          {d.words} 词 · {d.sentences} 句
-                        </span>
+                        <span className="library-meta">{tr('{a} 词 · {b} 句', { a: d.words, b: d.sentences })}</span>
                       </div>
                       <div className="library-title">{d.title}</div>
                       <div className="library-preview">{d.preview}</div>
                       <div className="library-preview-zh">{d.previewZh}</div>
                       {d.suggested && d.suggested !== d.level ? (
-                        <div className="library-suggest">自动定级 {d.suggested}（仅供参考）</div>
+                        <div className="library-suggest">{tr('自动定级 {a}（仅供参考）', { a: d.suggested })}</div>
                       ) : null}
                       <div className="library-actions">
                         {mine ? (

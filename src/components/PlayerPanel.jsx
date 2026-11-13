@@ -419,7 +419,7 @@ export default function PlayerPanel() {
     <div className="side-panel">
       <div className="panel-block">
         <div className="panel-mini">
-          <span>第 {idx + 1} / {total} 句</span>
+          <span>{tr('第 {a} / {b} 句', { a: idx + 1, b: total })}</span>
         </div>
 
         <div className="voice-row">
@@ -486,7 +486,7 @@ export default function PlayerPanel() {
           {rpTurn ? (
             <div className="rp-turn">
               <div className="rp-turn-head">
-                <span className="rec-dot" /> 轮到你（{rpMe}）：<span className="rec-timer">{Math.max(0, rpTurn.limit - rpTurn.secs).toFixed(0)}s</span>
+                <span className="rec-dot" /> {tr('轮到你（{a}）：', { a: rpMe })}<span className="rec-timer">{Math.max(0, rpTurn.limit - rpTurn.secs).toFixed(0)}s</span>
               </div>
               <div className="rp-turn-text">{rpTurn.text}</div>
               <button className="btn primary rp-done" onClick={() => rpDoneRef.current && rpDoneRef.current()}>{tr('我说完了')}</button>
@@ -550,7 +550,7 @@ export default function PlayerPanel() {
         <div className="avg-card">
           <div className="avg-score">{tr('平均得分：')}<b>{avg}</b></div>
           <div className="avg-comment">{avgComment(avg, allDone)}</div>
-          <div className="avg-meta">{scoredSegs.length} / {total} 句参与评分</div>
+          <div className="avg-meta">{tr('{a} / {b} 句参与评分', { a: scoredSegs.length, b: total })}</div>
           {curve.length ? (
             <div className="progress-curve" title={tr('按天统计：当天每句的最好分再求平均')}>
               <div className="pc-title">{tr('进步曲线')}</div>
@@ -578,7 +578,7 @@ export default function PlayerPanel() {
           </div>
         ) : seg.lastScore ? (
           <div className="card-note">
-            这句上次得分 {seg.lastScore}。再跟读一次试试。
+            {tr('这句上次得分 {a}。再跟读一次试试。', { a: seg.lastScore })}
           </div>
         ) : (
           <div className="card-note">

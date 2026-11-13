@@ -353,7 +353,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
             >
               {LEVELS.map((l) => (
                 <option key={l} value={l}>
-                  难度 {l}
+                  {tr('难度 {a}', { a: l })}
                 </option>
               ))}
             </select>
@@ -375,9 +375,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       <div className="chat-head">
         <div>
           <span className="corr-title">{role.nameZh}</span>
-          <span className="chat-head-sub">
-            {role.name} · 难度 {level}
-          </span>
+          <span className="chat-head-sub">{tr('{a} · 难度 {b}', { a: role.name, b: level })}</span>
         </div>
         <div className="chat-head-actions">
           <button

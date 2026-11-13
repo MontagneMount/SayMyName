@@ -157,7 +157,7 @@ export default function AiView() {
             }}
           />
           <div className="corr-actions">
-            <span className="corr-hint">{text.length} / 2000 · Ctrl+Enter 提交</span>
+            <span className="corr-hint">{tr('{a} / 2000 · Ctrl+Enter 提交', { a: text.length })}</span>
             {!text && (
               <button className="btn" onClick={() => setText(SAMPLE)}>
                 {tr('填入示例')}
@@ -190,7 +190,7 @@ export default function AiView() {
             )}
           </div>
           {state === 'loading' && <div className="corr-loading">{tr('正在分析…')}</div>}
-          {state === 'error' && <div className="corr-error">纠错失败：{error}</div>}
+          {state === 'error' && <div className="corr-error">{tr('纠错失败：{a}', { a: error })}</div>}
         </div>
 
         {result && state !== 'loading' && (

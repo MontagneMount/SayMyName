@@ -140,7 +140,9 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
       <div className="ai-card exam-card exam-run" data-part={cur.part}>
         <div className="exam-top">
           <span className="exam-part">{PART_LABEL[cur.part]}</span>
-          {cur.part === 'p1' || cur.part === 'p3' ? <span className="exam-qno">第 {qNo} 题</span> : null}
+          {cur.part === 'p1' || cur.part === 'p3' ? (
+            <span className="exam-qno">{tr('第 {a} 题', { a: qNo })}</span>
+          ) : null}
           <span className="exam-progress">
             {s.step + 1} / {s.steps.length}
           </span>
@@ -153,7 +155,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
               : `${fmtTime(s.elapsed)} / ${fmtTime(limit)}`}
           </span>
         </div>
-        {cur.part === 'p1' && <div className="exam-topic">话题：{s.exam.part1.topic}</div>}
+        {cur.part === 'p1' && <div className="exam-topic">{tr('话题：{a}', { a: s.exam.part1.topic })}</div>}
         <div className="exam-question">{cur.question}</div>
         {(cur.part === 'p2prep' || cur.part === 'p2talk') && (
           <ul className="exam-points">
@@ -179,7 +181,9 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
           </>
         ) : (
           <>
-            {cur.part === 'p2talk' && s.notes ? <div className="exam-mynotes">我的笔记：{s.notes}</div> : null}
+            {cur.part === 'p2talk' && s.notes ? (
+              <div className="exam-mynotes">{tr('我的笔记：{a}', { a: s.notes })}</div>
+            ) : null}
             <textarea
               className="exam-answer"
               placeholder={tr('点「录音」用英文回答，识别结果会出现在这里；也可以直接打字修改')}
@@ -226,7 +230,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
           <div className="exam-wait">{tr('AI 考官正在评分…')}</div>
         ) : (
           <>
-            <div className="exam-error">评分失败：{s.error}</div>
+            <div className="exam-error">{tr('评分失败：{a}', { a: s.error })}</div>
             <div className="exam-actions">
               <button className="btn primary" onClick={() => dispatch({ type: 'retry' })}>
                 {tr('重试')}
@@ -295,12 +299,12 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
       )}
       {r.betterAnswer && (
         <div className="exam-better">
-          <div className="exam-list-title">参考答案 · {r.betterAnswer.question}</div>
+          <div className="exam-list-title">{tr('参考答案 · {a}', { a: r.betterAnswer.question })}</div>
           <div className="exam-better-text">{r.betterAnswer.answer}</div>
         </div>
       )}
       <details className="exam-transcript">
-        <summary>我的回答（{answersForScoring(s).length} 题）</summary>
+        <summary>{tr('我的回答（{a} 题）', { a: answersForScoring(s).length })}</summary>
         {answersForScoring(s).map((a, i) => (
           <div key={i} className="exam-tr-item">
             <div className="exam-tr-q">

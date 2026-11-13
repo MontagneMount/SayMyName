@@ -356,7 +356,7 @@ export default function SpellingView() {
           }}
         >
           {countOptions((settings && settings.spellMax) || 100).map((n) => (
-            <option key={n} value={n}>{n} 题</option>
+            <option key={n} value={n}>{tr('{a} 题', { a: n })}</option>
           ))}
         </select>
         <div className="seg-tabs">
@@ -396,9 +396,9 @@ export default function SpellingView() {
       ) : (
         <div className="spell-card">
           <div className="spell-top">
-            <span>第 {pos + 1} / {queue.length} 题</span>
+            <span>{tr('第 {a} / {b} 题', { a: pos + 1, b: queue.length })}</span>
             <div className="spell-progress"><div style={{ width: `${((pos + (checked ? 1 : 0)) / Math.max(1, queue.length)) * 100}%` }} /></div>
-            <span>正确率 {accuracy}%</span>
+            <span>{tr('正确率 {a}%', { a: accuracy })}</span>
             {mode === 'word' && cur.weight >= 40 && <span className="tag-hf">{tr('雅思高频')}</span>}
           </div>
 
@@ -422,12 +422,12 @@ export default function SpellingView() {
           {zhText && (
             <div className="zh-reveal">
               中文意思：<b>{zhText}</b>
-              {mode === 'word' && cur.senZh ? <span className="zh-ctx">· 原句意：{cur.senZh}</span> : null}
+              {mode === 'word' && cur.senZh ? <span className="zh-ctx">{tr('· 原句意：{a}', { a: cur.senZh })}</span> : null}
             </div>
           )}
           {hintText && (
             <div className="zh-reveal hint-reveal">
-              {mode === 'word' ? <>{tr('原句提示：')}<b>{hintText}</b></> : <>提示：{hintText}</>}
+              {mode === 'word' ? <>{tr('原句提示：')}<b>{hintText}</b></> : <>{tr('提示：{a}', { a: hintText })}</>}
             </div>
           )}
           {peeked && mode === 'word' && (

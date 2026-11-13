@@ -233,7 +233,7 @@ export default function SettingsView() {
               </select>
               <select className="mini-select ui-zoom" aria-label={tr('界面缩放')} value={settings.uiZoom || 100} onChange={(e) => save({ uiZoom: Number(e.target.value) })}>
                 {[80, 90, 100, 110, 125, 150].map((n) => (
-                  <option key={n} value={n}>界面 {n}%</option>
+                  <option key={n} value={n}>{tr('界面 {a}%', { a: n })}</option>
                 ))}
               </select>
             </div>

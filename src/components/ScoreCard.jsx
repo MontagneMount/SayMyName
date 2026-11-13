@@ -37,7 +37,7 @@ export default function ScoreCard({ result, index = null }) {
             {'☆'.repeat(5 - stars)}
           </div>
           <div className="score-note">
-            用时 {stats.duration}s · 参考 {stats.expected}s · 语速 {stats.wpm} wpm
+            {tr('用时 {a}s · 参考 {b}s · 语速 {c} wpm', { a: stats.duration, b: stats.expected, c: stats.wpm })}
           </div>
         </div>
       </div>
@@ -218,7 +218,7 @@ export default function ScoreCard({ result, index = null }) {
           </div>
         </div>
       )}
-      {phonemeError && <div className="heard-line phoneme-error">音素评分没做成：{phonemeError}</div>}
+      {phonemeError && <div className="heard-line phoneme-error">{tr('音素评分没做成：{a}', { a: phonemeError })}</div>}
 
       <div className="heard-line">
         <b>{tr('系统听到：')}</b>

@@ -359,9 +359,9 @@ export default function StudyView() {
           <div className="doc-head">
             <div className="doc-title" title={doc.title}>{doc.title}</div>
             <div className="doc-meta">
-              <span>{segs.length} 句</span>
+              <span>{tr('{a} 句', { a: segs.length })}</span>
               {doc.duration ? <span>{fmtTime(doc.duration)}</span> : null}
-              {scored ? <span>均分 {avg}</span> : null}
+              {scored ? <span>{tr('均分 {a}', { a: avg })}</span> : null}
             </div>
           </div>
 
@@ -447,7 +447,7 @@ export default function StudyView() {
           {ab && (
             <div className="ab-bar">
               <span className="ab-title">
-                A/B 对比 · 第 {ab.idx + 1} 句
+                {tr('A/B 对比 · 第 {a} 句', { a: ab.idx + 1 })}
                 <span className="ab-step">{ab.step === 'ref' ? '原声' : ab.step === 'mine' ? '我的' : ab.step === 'both' ? '同时播放' : ab.step === 'done' ? tr('播完了，可以换个方式再听') : tr('准备中')}</span>
               </span>
               <div className="mode-switch ab-modes">
@@ -510,7 +510,7 @@ export default function StudyView() {
         return (
           <div className="modal-mask" onClick={() => setSplitModal(null)}>
             <div className="modal split-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">拆分第 {splitModal.idx + 1} 句</div>
+              <div className="modal-title">{tr('拆分第 {a} 句', { a: splitModal.idx + 1 })}</div>
               <div className="modal-hint">{tr('点一下某个词，表示在这个词后面切开；也可以直接一键从中间拆。')}</div>
               <div className="split-words">
                 {words.map((w, k) => (
@@ -541,7 +541,7 @@ export default function StudyView() {
         return (
           <div className="modal-mask" onClick={() => setMergeModal(null)}>
             <div className="modal merge-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">合并第 {mergeModal.idx + 1} 句</div>
+              <div className="modal-title">{tr('合并第 {a} 句', { a: mergeModal.idx + 1 })}</div>
               <div className="modal-hint">{tr('默认勾选下一句；继续往后勾会连同中间的句子一起合并。')}</div>
               <div className="merge-list">
                 {Array.from({ length: max }, (_, k) => {
@@ -559,7 +559,7 @@ export default function StudyView() {
               <div className="modal-foot">
                 <button className="btn" onClick={() => setMergeModal(null)}>{tr('取消')}</button>
                 <button className="btn primary" disabled={mergeModal.count < 1} onClick={applyMerge}>
-                  合并 {mergeModal.count + 1} 句
+                  {tr('合并 {a} 句', { a: mergeModal.count + 1 })}
                 </button>
               </div>
             </div>
@@ -587,7 +587,7 @@ export default function StudyView() {
                 <input type="number" className="clip-from" min={1} max={n} value={clipModal.from} onChange={(e) => setClipModal({ ...clipModal, from: parseInt(e.target.value, 10) || 1 })} />
                 {tr('句到第')}
                 <input type="number" className="clip-to" min={1} max={n} value={clipModal.to} onChange={(e) => setClipModal({ ...clipModal, to: parseInt(e.target.value, 10) || 1 })} />
-                句（共 {n} 句）
+                {tr('句（共 {a} 句）', { a: n })}
               </div>
               <div className="clip-preview">
                 <div>共 {hi - lo + 1} 句{timed && typeof s0.start === 'number' ? tr('，约 {a} 秒', { a: Math.round(s1.end - s0.start) }) : ''}</div>

@@ -116,7 +116,7 @@ export default function MistakesView({ voice, rate = 1 }) {
           <div className="mk-practice mk-finished">
             <div className="mk-practice-title">{tr('这一轮练完了')}</div>
             <div className="mk-practice-sub">
-              做了 {practice.done} 题，{practice.cleared} 题连续答对 2 次已移出错题本
+              {tr('做了 {a} 题，{b} 题连续答对 2 次已移出错题本', { a: practice.done, b: practice.cleared })}
             </div>
             <button className="btn primary mk-quit" onClick={quit}>
               {tr('回到错题本')}
@@ -131,7 +131,7 @@ export default function MistakesView({ voice, rate = 1 }) {
           <div className="mk-practice-head">
             <span className="mk-practice-title">{tr('错题重练')}</span>
             <span className="mk-practice-sub">
-              第 {practice.pos + 1} / {practice.queue.length} 题 · 听音写出
+              {tr('第 {a} / {b} 题 · 听音写出', { a: practice.pos + 1, b: practice.queue.length })}
               {item.kind === 'sentence' ? tr('整句') : tr('单词')}
             </span>
             <button className="btn sm mk-quit" onClick={quit}>
@@ -244,9 +244,9 @@ export default function MistakesView({ voice, rate = 1 }) {
               </div>
               <div className="mk-meta">
                 <span className="mk-tag">{VIEW_LABEL[x.source.view] || '听写'}</span>
-                <span>错 {x.count} 次</span>
+                <span>{tr('错 {a} 次', { a: x.count })}</span>
                 <span>{fmtAt(x.lastAt)}</span>
-                {x.streak ? <span className="mk-streak">连对 {x.streak}/2</span> : null}
+                {x.streak ? <span className="mk-streak">{tr('连对 {a}/2', { a: x.streak })}</span> : null}
                 {x.source.title ? (
                   <span className="mk-src" title={x.source.title}>
                     {x.source.title}

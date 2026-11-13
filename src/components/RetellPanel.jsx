@@ -164,7 +164,7 @@ function RetellResult({ r, onAgain }) {
       <div className="retell-top">
         <span className="retell-total">{r.total}</span>
         <span className="retell-total-label">{ai ? tr('总分（AI）') : tr('总分（覆盖率估算）')}</span>
-        <span className="retell-cov">关键词覆盖 {local.rate}%</span>
+        <span className="retell-cov">{tr('关键词覆盖 {a}%', { a: local.rate })}</span>
       </div>
       <div className="retell-kw">
         {local.keywords.map((k) => (
@@ -207,9 +207,9 @@ function RetellResult({ r, onAgain }) {
           )}
         </>
       )}
-      {!ai && r.aiError && <div className="phoneme-error">AI 评价没做成：{r.aiError}</div>}
+      {!ai && r.aiError && <div className="phoneme-error">{tr('AI 评价没做成：{a}', { a: r.aiError })}</div>}
       <details className="exam-transcript">
-        <summary>我的复述（{local.words} 词）</summary>
+        <summary>{tr('我的复述（{a} 词）', { a: local.words })}</summary>
         <div className="exam-tr-a">{r.transcript || '（没识别到）'}</div>
       </details>
       <div className="exam-actions">

@@ -226,7 +226,7 @@ export default function AiModelsCard({ notify }) {
           {routeEntries.map(([route, name]) => (
             <Field key={route} label={name}>
               <select value={data.routes[route] || ''} onChange={(e) => setRoute(route, e.target.value)}>
-                <option value="">默认（{providers[0].name}）</option>
+                <option value="">{tr('默认（{a}）', { a: providers[0].name })}</option>
                 {providers.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

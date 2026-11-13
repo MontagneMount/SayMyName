@@ -627,7 +627,7 @@ export default function VocabView() {
         <div className="seg-tabs">
           <button className={`seg-tab ${tab === 'study' ? 'active' : ''}`} onClick={() => setTab('study')}>{tr('背单词')}</button>
           <button className={`seg-tab ${tab === 'library' ? 'active' : ''}`} onClick={() => setTab('library')}>
-            生词库（{bankList.length}）
+            {tr('生词库（{a}）', { a: bankList.length })}
           </button>
           <button className={`seg-tab mistakes-tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>
             {tr('错题本')}
@@ -646,7 +646,7 @@ export default function VocabView() {
             {importTask.running ? (
               <>
                 <span className="vocab-import-fill" style={{ width: `${importTask.percent}%` }} />
-                <span className="vocab-import-label">导入中 {importTask.percent}%</span>
+                <span className="vocab-import-label">{tr('导入中 {a}%', { a: importTask.percent })}</span>
               </>
             ) : (
               <><IconUpload size={12} /> {tr('从文件导入生词')}</>
@@ -661,7 +661,7 @@ export default function VocabView() {
             {exportTask.running ? (
               <>
                 <span className="vocab-export-fill" style={{ width: `${exportTask.percent}%` }} />
-                <span className="vocab-export-label">导出中 {exportTask.percent}%</span>
+                <span className="vocab-export-label">{tr('导出中 {a}%', { a: exportTask.percent })}</span>
               </>
             ) : (
               <><IconDownload size={12} /> {tr('导出单词本')}</>
@@ -679,7 +679,7 @@ export default function VocabView() {
           <div className="vocab-bar">
             <span className="ctrl-label">{tr('词源')}</span>
             <select className="mini-select wordlist-select" value={source} onChange={(e) => setSource(e.target.value)} title={tr('背自己的生词库，或者按考试词表学新词')}>
-              <option value="bank">我的生词库（{bankList.length}）</option>
+              <option value="bank">{tr('我的生词库（{a}）', { a: bankList.length })}</option>
               {lists.filter((l) => l.count).map((l) => (
                 <option key={l.tag} value={l.tag}>{l.name}（{l.count}）</option>
               ))}
@@ -740,7 +740,7 @@ export default function VocabView() {
                 <i className="wl-mastered" style={{ width: `${(listProgress.mastered / Math.max(1, listProgress.total)) * 100}%` }} />
                 <i className="wl-learning" style={{ width: `${(listProgress.learning / Math.max(1, listProgress.total)) * 100}%` }} />
               </div>
-              <span>已掌握 {listProgress.mastered} · 学习中 {listProgress.learning} · 共 {listProgress.total}</span>
+              <span>{tr('已掌握 {a} · 学习中 {b} · 共 {c}', { a: listProgress.mastered, b: listProgress.learning, c: listProgress.total })}</span>
             </div>
           ) : null}
 
@@ -780,11 +780,11 @@ export default function VocabView() {
           ) : (
             <div className="spell-card vocab-card">
               <div className="spell-top">
-                <span>第 {pos + 1} / {session.length} 个</span>
+                <span>{tr('第 {a} / {b} 个', { a: pos + 1, b: session.length })}</span>
                 <div className="spell-progress"><div style={{ width: `${(progress / Math.max(1, session.length)) * 100}%` }} /></div>
-                <span>已背 {progress}</span>
+                <span>{tr('已背 {a}', { a: progress })}</span>
                 {cur.fsrs ? <span className="tag-srs" title={tr('FSRS 间隔重复：这是一个到期复习的词')}>{tr('复习')}</span> : <span className="tag-srs new" title={tr('第一次学的新词')}>{tr('新词')}</span>}
-                {cur.wrong ? <span className="tag-bank">不认识 {cur.wrong} 次</span> : null}
+                {cur.wrong ? <span className="tag-bank">{tr('不认识 {a} 次', { a: cur.wrong })}</span> : null}
               </div>
 
               {phase === 'ask' && quizType !== 'spell' && (question || quizLoading) ? (
@@ -834,7 +834,7 @@ export default function VocabView() {
                 <>
                   <div className="vocab-spell-hint">
                     <div>{tr('听发音，把这个单词拼出来')}</div>
-                    <div className="wrong-left">还可以再试 {Math.max(0, wrongLimit - attempts)} 次</div>
+                    <div className="wrong-left">{tr('还可以再试 {a} 次', { a: Math.max(0, wrongLimit - attempts) })}</div>
                   </div>
                   <div className="spell-input-row">
                     <input
@@ -1023,8 +1023,8 @@ export default function VocabView() {
                     ) : null}
                   </div>
                   <div className="bank-fam">
-                    <span className="tag-warn">不认识 {w.wrong || 0}</span>
-                    <span className="tag-bank">看过 {w.peek || 0}</span>
+                    <span className="tag-warn">{tr('不认识 {a}', { a: w.wrong || 0 })}</span>
+                    <span className="tag-bank">{tr('看过 {a}', { a: w.peek || 0 })}</span>
                   </div>
                   <div className="bank-added">{(w.createdAt || '').slice(0, 10) || '—'}</div>
                 </div>
@@ -1039,14 +1039,14 @@ export default function VocabView() {
 
           {allWordsMode ? (
             <div className="pager">
-              <span>共 {libList.length} 词 · 全部显示，滚轮往下浏览</span>
+              <span>{tr('共 {a} 词 · 全部显示，滚轮往下浏览', { a: libList.length })}</span>
             </div>
           ) : (
             <div className="pager">
               <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr('上一页')}</button>
-              <span>{page} / {pageCount} 页 · 共 {libList.length} 词</span>
+              <span>{tr('{a} / {b} 页 · 共 {c} 词', { a: page, b: pageCount, c: libList.length })}</span>
               <button className="btn sm" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>{tr('下一页')}</button>
-              <span className="hint-inline">每页 {pageSize} 词（设置里可改）</span>
+              <span className="hint-inline">{tr('每页 {a} 词（设置里可改）', { a: pageSize })}</span>
             </div>
           )}
         </>

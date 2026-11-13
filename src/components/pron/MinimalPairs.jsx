@@ -176,7 +176,7 @@ export default function MinimalPairs() {
               <div className={`mp-result ${answer.right ? 'ok' : 'bad'}`}>
                 {answer.right ? '答对了！' : tr('不对，读的是 {a}', { a: q.word })}
                 <button className="btn sm" onClick={() => say(q.other)}>
-                  听 {q.other}
+                  {tr('听 {a}', { a: q.other })}
                 </button>
                 <button className="btn primary sm mp-next" onClick={() => next()}>
                   {tr('下一题')}
@@ -244,7 +244,9 @@ export default function MinimalPairs() {
                 </span>
               </div>
             )}
-            {answer && answer.gopError && <div className="phoneme-error">音素评分没做成：{answer.gopError}</div>}
+            {answer && answer.gopError && (
+              <div className="phoneme-error">{tr('音素评分没做成：{a}', { a: answer.gopError })}</div>
+            )}
             <div className="mp-note">
               {tr(
                 '判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。',

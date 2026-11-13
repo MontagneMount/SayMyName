@@ -24,7 +24,7 @@ export default function CorrectionView({ result, onAdd, onCopy }) {
         {result.unchanged ? (
           <span className="corr-ok">{tr('没有发现需要修改的地方')}</span>
         ) : (
-          <span className="corr-count">改了 {n} 处</span>
+          <span className="corr-count">{tr('改了 {a} 处', { a: n })}</span>
         )}
         {result.overall && <span className="corr-overall">{result.overall}</span>}
       </div>

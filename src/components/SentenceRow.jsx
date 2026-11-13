@@ -81,7 +81,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
                 title={tr('查看这句的跟读历史和进步')}
                 onClick={(e) => { e.stopPropagation(); onHistory && onHistory(idx); }}
               >
-                已跟读 {attempts} 次
+                {tr('已跟读 {a} 次', { a: attempts })}
               </button>
             ) : null}
           </div>
