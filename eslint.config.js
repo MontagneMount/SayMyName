@@ -17,6 +17,11 @@ module.exports = [
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node } },
   },
   {
+    // 主进程侧的界面自检脚本（SMOKE_SCRIPT）
+    files: ['test/ui/**/*.cjs', 'scripts/**/*.cjs'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: { ...globals.node } },
+  },
+  {
     // 界面自检脚本：通过 SMOKE_JS 注入到渲染进程执行
     files: ['test/ui/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser } },

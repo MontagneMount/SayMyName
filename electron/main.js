@@ -168,6 +168,24 @@ function createWindow() {
           console.log('SMOKE_JS_ERROR', e.message);
         }
       }
+      if (process.env.SMOKE_SCRIPT) {
+        // 主进程侧的界面自检脚本：可以分步执行渲染进程 JS 并截图（见 test/ui/theme-shots.cjs）
+        try {
+          const run = require(path.resolve(process.env.SMOKE_SCRIPT));
+          const capture = async (file) => {
+            const img = await win.webContents.capturePage();
+            fs.mkdirSync(path.dirname(file), { recursive: true });
+            fs.writeFileSync(file, img.toPNG());
+            return file;
+          };
+          const r = await run({ win, capture, eval: (js) => win.webContents.executeJavaScript(js) });
+          console.log('SMOKE_SCRIPT_RESULT', JSON.stringify(r));
+        } catch (e) {
+          console.log('SMOKE_SCRIPT_ERROR', e && e.stack ? e.stack : String(e));
+        }
+        setTimeout(() => app.quit(), 500);
+        return;
+      }
       if (process.env.SMOKE_SHOT) {
         if (process.env.SMOKE_VIEW) {
           const tabs = { spelling: 1, settings: 2 };
