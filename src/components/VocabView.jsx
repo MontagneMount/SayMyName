@@ -113,6 +113,10 @@ export default function VocabView() {
   const [libKind, setLibKind] = useState('all');
   const [cols, setCols] = useState(DEFAULT_COLS);
   const [zhTip, setZhTip] = useState('');
+  // 1.2.1 词源：bank = 我的生词库；其余是考试词表的 tag（cet4、ielts…）
+  const [source, setSource] = useState('bank');
+  const [lists, setLists] = useState([]);
+  const [listProgress, setListProgress] = useState(null);
 
   const keys = {
     ...DEFAULT_KEYS,
@@ -127,6 +131,13 @@ export default function VocabView() {
   }, [settings && settings.rate]);
 
   useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    if (api.wordlists) api.wordlists().then((l) => setLists(l || [])).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (source === 'bank' || !api.wordlistProgress) { setListProgress(null); return; }
+    api.wordlistProgress(source).then(setListProgress).catch(() => setListProgress(null));
+  }, [source, bank, finished]);
   // 切换音标体系后清掉本地释义缓存，重新按新音标取
   useEffect(() => { setLibDetails({}); }, [settings && settings.phoneticStyle]);
   // 常驻挂载后，切回生词库/切回本页时要重新拉一次，否则会显示旧列表
@@ -213,10 +224,18 @@ export default function VocabView() {
     return () => clearTimeout(t);
   }, [qkey, pos, settings && settings.autoSpeakVocab]);
 
-  function buildSession() {
-    if (!bankList.length) { notify('生词库还是空的，可以先去听写，或从文件导入生词', 'info'); return; }
-    const list = sortWords(bankList.map((x) => ({ ...x })), order);
+  async function buildSession() {
     const size = Math.max(1, Math.min(9999, parseInt(goal, 10) || 10));
+    let list;
+    if (source !== 'bank') {
+      // 按考试词表学：取这个词表里还没学过的词（常用词在前），答过的词会自动进生词本
+      const fresh = await api.wordlistFresh(source, size).catch(() => []);
+      if (!fresh.length) { notify('这个词表的词都已经在生词本里了，可以切回「我的生词库」复习', 'info'); return; }
+      list = fresh.map((word) => ({ word, source: 'wordlist:' + source }));
+    } else {
+      if (!bankList.length) { notify('生词库还是空的，可以先去听写，或从文件导入生词', 'info'); return; }
+      list = sortWords(bankList.map((x) => ({ ...x })), order);
+    }
     setSession(list.slice(0, size));
     setPos(0);
     setPhase('ask');
@@ -240,15 +259,17 @@ export default function VocabView() {
     setResult(reason === 'correct' ? { ok: true } : { ok: false, reason });
     const d = await ensureDetail(cur.word);
     setDetail(d);
+    // 从词表来的新词：第一次作答时带上中文和来源，进生词本后能直接显示
+    const extra = cur.source ? { zh: (d && d.zh) || '', source: cur.source } : {};
     if (reason === 'unknown') {
       setStats((s) => ({ ...s, unknown: s.unknown + 1 }));
-      api.vocabMark({ word: cur.word, wrong: 1, seen: 1 }).catch(() => {});
+      api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
     } else if (reason === 'wrong') {
       setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
-      api.vocabMark({ word: cur.word, wrong: 1, seen: 1 }).catch(() => {});
+      api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
     } else {
       setStats((s) => ({ ...s, correct: s.correct + 1 }));
-      api.vocabMark({ word: cur.word, correct: 1, seen: 1 }).catch(() => {});
+      api.vocabMark({ word: cur.word, correct: 1, seen: 1, ...extra }).catch(() => {});
     }
     setProgress((p) => p + 1);
   }
@@ -560,8 +581,15 @@ export default function VocabView() {
       {tab === 'study' ? (
         <>
           <div className="vocab-bar">
+            <span className="ctrl-label">词源</span>
+            <select className="mini-select wordlist-select" value={source} onChange={(e) => setSource(e.target.value)} title="背自己的生词库，或者按考试词表学新词">
+              <option value="bank">我的生词库（{bankList.length}）</option>
+              {lists.filter((l) => l.count).map((l) => (
+                <option key={l.tag} value={l.tag}>{l.name}（{l.count}）</option>
+              ))}
+            </select>
             <span className="ctrl-label">背的顺序</span>
-            <select className="mini-select" value={order} onChange={(e) => setOrder(e.target.value)}>
+            <select className="mini-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? '按词表学新词时按词频从常用到少用' : ''}>
               {ORDERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
             <span className="ctrl-label">背几个</span>
@@ -594,6 +622,17 @@ export default function VocabView() {
               ))}
             </div>
           </div>
+
+          {listProgress ? (
+            <div className="wordlist-progress" title="词表收词口径来自 ECDICT，和官方大纲不完全一致">
+              <span className="wl-name">{(lists.find((l) => l.tag === source) || {}).name}</span>
+              <div className="wl-bar">
+                <i className="wl-mastered" style={{ width: `${(listProgress.mastered / Math.max(1, listProgress.total)) * 100}%` }} />
+                <i className="wl-learning" style={{ width: `${(listProgress.learning / Math.max(1, listProgress.total)) * 100}%` }} />
+              </div>
+              <span>已掌握 {listProgress.mastered} · 学习中 {listProgress.learning} · 共 {listProgress.total}</span>
+            </div>
+          ) : null}
 
           {finished ? (
             <div className="spell-card vocab-summary">

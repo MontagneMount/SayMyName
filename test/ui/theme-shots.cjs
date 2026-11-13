@@ -21,14 +21,41 @@ const CONTRAST_JS = (selectors) => `(() => {
   return out;
 })()`;
 
-const WAIT_JS = (cond, ms = 8000) => `(async () => { const t0 = Date.now(); while (Date.now() - t0 < ${ms}) { if (${cond}) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })()`;
+const WAIT_JS = (cond, ms = 8000) =>
+  `(async () => { const t0 = Date.now(); while (Date.now() - t0 < ${ms}) { if (${cond}) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })()`;
 
 // 每个界面：怎么进入（JS）、截图名、要检查对比度的选择器
 const VIEWS = [
-  { name: 'study', go: `document.querySelectorAll('.tab')[0].click()`, check: ['.lib-title', '.lib-meta', '.lib-item:not(.active) .lib-icon', '.btn.primary', '.tab.active', '.mode-btn:not(.on)', '.mode-btn.on', '.row-zh', '.sidebar-title'] },
-  { name: 'spelling', go: `document.querySelectorAll('.tab')[1].click()`, check: ['.seg-tab.active', '.seg-tab:not(.active)', '.spell-input'] },
-  { name: 'vocab', go: `document.querySelectorAll('.tab')[2].click()`, check: ['.btn.primary', '.modal-hint, .vocab-empty, .empty-hint'] },
-  { name: 'settings', go: `document.querySelector('.iconb[title="设置"]') && document.querySelector('.iconb[title="设置"]').click()`, check: ['.field label, .set-label', '.btn'] },
+  {
+    name: 'study',
+    go: `document.querySelectorAll('.tab')[0].click()`,
+    check: [
+      '.lib-title',
+      '.lib-meta',
+      '.lib-item:not(.active) .lib-icon',
+      '.btn.primary',
+      '.tab.active',
+      '.mode-btn:not(.on)',
+      '.mode-btn.on',
+      '.row-zh',
+      '.sidebar-title',
+    ],
+  },
+  {
+    name: 'spelling',
+    go: `document.querySelectorAll('.tab')[1].click()`,
+    check: ['.seg-tab.active', '.seg-tab:not(.active)', '.spell-input'],
+  },
+  {
+    name: 'vocab',
+    go: `document.querySelectorAll('.tab')[2].click()`,
+    check: ['.btn.primary', '.modal-hint, .vocab-empty, .empty-hint'],
+  },
+  {
+    name: 'settings',
+    go: `document.querySelector('.iconb[title="设置"]') && document.querySelector('.iconb[title="设置"]').click()`,
+    check: ['.field label, .set-label', '.btn'],
+  },
 ];
 // 后续新增的界面在 extra-views.cjs 里追加（文件存在才加载）
 try {
@@ -52,6 +79,8 @@ module.exports = async ({ capture, eval: ev }) => {
         await sleep(v.wait || 900);
         result.shots.push(await capture(path.join(OUT, `${theme}-${v.name}.png`)));
         if (v.check && v.check.length) c[v.name] = await ev(CONTRAST_JS(v.check));
+        // 功能断言：表达式为假就记一条错误
+        if (v.expect && !(await ev(v.expect))) result.errors.push(`${theme}/${v.name}: 断言失败 ${v.expect}`);
         if (v.after) await ev(v.after);
       } catch (e) {
         result.errors.push(`${theme}/${v.name}: ${e.message}`);

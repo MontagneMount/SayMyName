@@ -892,8 +892,13 @@ function registerIpc() {
     return { ok: true, words: uniq, total: uniq.length };
   });
 
-  ipcMain.handle('vocab:mark', (e, { word, correct = 0, wrong = 0, seen = 0 }) => {
+  ipcMain.handle('vocab:mark', (e, { word, correct = 0, wrong = 0, seen = 0, zh = '', source = '' }) => {
     const payload = {};
+    // 从考试词表第一次进生词本的词：记下中文和来源（已有的词不覆盖）
+    if (!vocab.get(word)) {
+      if (zh) payload.zh = zh;
+      if (source) payload.source = source;
+    }
     if (correct) payload.correct = correct;
     if (wrong) payload.wrong = wrong;
     if (seen || correct || wrong) payload.seen = seen || 1;
