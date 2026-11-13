@@ -19,7 +19,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
     try {
       setList((await api.mywordsList({ source })) || []);
     } catch (e) {
-      notify(e.message || '读取难词失败', 'error');
+      notify(e.message || tr('读取难词失败'), 'error');
     }
     setLoaded(true);
   }
@@ -33,14 +33,14 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
       const r = await api.ttsOne({ text: word, voice, rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('配音失败：' + (e.message || ''), 'error');
+      notify(tr('配音失败：') + (e.message || ''), 'error');
     }
   }
 
   async function addToBank(words) {
     const fresh = words.filter((w) => !bank[w]);
     if (!fresh.length) {
-      notify('这些词已经都在生词本里了', 'info');
+      notify(tr('这些词已经都在生词本里了'), 'info');
       return;
     }
     try {
@@ -53,7 +53,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
       notify(tr('已把 {a} 个难词加入生词本，可以去「背单词」或「听写」里练', { a: fresh.length }), 'info');
       if (onAdded) onAdded();
     } catch (e) {
-      notify('加入生词本失败：' + (e.message || ''), 'error');
+      notify(tr('加入生词本失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -97,7 +97,8 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
           {tr('去听写')}
         </button>
         <button className="btn sm primary mw-add-all" disabled={!notInBank.length} onClick={() => addToBank(notInBank)}>
-          全部加入生词本{notInBank.length ? `（${notInBank.length}）` : ''}
+          {tr('全部加入生词本')}
+          {notInBank.length ? `（${notInBank.length}）` : ''}
         </button>
       </div>
       {list.length ? (
@@ -116,7 +117,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
                 <div className="mw-sources">
                   {Object.entries(x.sources).map(([k, n]) => (
                     <span key={k} className={`mw-src mw-src-${k}`}>
-                      {SOURCE_LABEL[k] || k} {n} 次
+                      {tr('{a} {b} 次', { a: tr(SOURCE_LABEL[k] || k), b: n })}
                     </span>
                   ))}
                 </div>

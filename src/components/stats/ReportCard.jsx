@@ -53,7 +53,7 @@ export default function ReportCard({ initialKind = 'week', onLoaded } = {}) {
       });
       if (f) notify((format === 'pdf' ? tr('已导出 PDF：') : tr('已导出图片：')) + f, 'success');
     } catch (e) {
-      notify(e.message || '导出失败', 'error');
+      notify(e.message || tr('导出失败'), 'error');
     }
   }
 

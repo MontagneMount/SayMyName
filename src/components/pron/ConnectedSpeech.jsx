@@ -33,7 +33,7 @@ export default function ConnectedSpeech() {
       const r = await window.api.ttsOne({ text, voice: v, rate: (settings && settings.rate) || 1 });
       player.play({ src: window.api.mediaUrl(r.file), start: 0, rate: 1 });
     } catch (e) {
-      useStore.getState().notify(e.message || '配音生成失败（检查网络）', 'error');
+      useStore.getState().notify(e.message || tr('配音生成失败（检查网络）'), 'error');
     }
   }
 
@@ -90,7 +90,8 @@ export default function ConnectedSpeech() {
           <span className="pw-flap">{tr('闪音')}</span>
         </span>
         <span className="pros">
-          升降调<span className="pw-tone">↗↘</span>
+          {tr('升降调')}
+          <span className="pw-tone">↗↘</span>
         </span>
         <span className="cs-note">{tr('规则生成的提示性标注，按美式音标；实际语流会更灵活。')}</span>
       </div>

@@ -117,7 +117,7 @@ export default function SpellingView() {
       } catch (_) {
         list = [];
       }
-      if (!list.length) notify('「我的难词」里还没有词，先换回本篇素材出题', 'info');
+      if (!list.length) notify(tr('「我的难词」里还没有词，先换回本篇素材出题'), 'info');
     } else if (mode === 'word') {
       try {
         const r = await api.vocabRank({ docId: doc.id, limit: 300 });
@@ -192,7 +192,7 @@ export default function SpellingView() {
       const r = await api.ttsOne({ text, voice: settings.voice, rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('配音失败：' + (e.message || ''), 'error');
+      notify(tr('配音失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -200,17 +200,17 @@ export default function SpellingView() {
   async function showMeaning(mark = true) {
     if (!cur) return;
     if (mode === 'sentence') {
-      setZhText(cur.senZh || '（这句还没有译文）');
+      setZhText(cur.senZh || tr('（这句还没有译文）'));
       if (mark) markPeek('sentence-meaning');
       return;
     }
     setZhLoading(true);
-    setZhText('查询中…');
+    setZhText(tr('查询中…'));
     try {
       const d = await api.vocabDefine({ word: cur.target });
-      setZhText((d && d.zh) || (d && d.defs && d.defs[0]) || '（词典没查到，检查网络）');
+      setZhText((d && d.zh) || (d && d.defs && d.defs[0]) || tr('（词典没查到，检查网络）'));
     } catch (e) {
-      setZhText('查词失败：' + (e.message || ''));
+      setZhText(tr('查词失败：') + (e.message || ''));
     } finally {
       setZhLoading(false);
     }
@@ -223,7 +223,7 @@ export default function SpellingView() {
     if (mode === 'sentence') {
       setHintText(maskSentence(cur.target, hintPercent));
     } else {
-      setHintText(blankWord(cur.sentence, cur.target) || '（没有例句）');
+      setHintText(blankWord(cur.sentence, cur.target) || tr('（没有例句）'));
     }
     setViewedHint(true);
     // 查看提示只显示挖空句，不加入生词库、不安排重现
@@ -273,7 +273,7 @@ export default function SpellingView() {
     // 拼完自动把中文意思和提示亮出来
     showMeaning(false).catch(() => {});
     if (mode === 'sentence') setHintText(maskSentence(target, hintPercent));
-    else setHintText(blankWord(cur.sentence, target) || '（没有例句）');
+    else setHintText(blankWord(cur.sentence, target) || tr('（没有例句）'));
 
     // 2.3.3 错题本：单词和整句听写的错误都记下来
     if (!ok && api.mistakesAdd) {
@@ -296,7 +296,7 @@ export default function SpellingView() {
   function nextQ() {
     if (pos < queue.length - 1) setPos(pos + 1);
     else if (items.length) {
-      notify('这一组做完了，可以重新选个题量继续', 'info');
+      notify(tr('这一组做完了，可以重新选个题量继续'), 'info');
     }
   }
 
@@ -421,7 +421,7 @@ export default function SpellingView() {
 
           {zhText && (
             <div className="zh-reveal">
-              中文意思：<b>{zhText}</b>
+              {tr('中文意思：')}<b>{zhText}</b>
               {mode === 'word' && cur.senZh ? <span className="zh-ctx">{tr('· 原句意：{a}', { a: cur.senZh })}</span> : null}
             </div>
           )}
@@ -463,7 +463,7 @@ export default function SpellingView() {
             <div className="spell-result">
               <div className={`result-banner ${checked.ok ? 'right' : 'wrong'}`}>
                 {checked.ok ? <IconCheck size={16} /> : <IconClose size={16} />}
-                {checked.ok ? '完全正确' : tr('正确率 {a}%（{b}/{c} 词）', { a: Math.round(checked.diff.ratio * 100), b: checked.diff.correct, c: checked.diff.total })}
+                {checked.ok ? tr('完全正确') : tr('正确率 {a}%（{b}/{c} 词）', { a: Math.round(checked.diff.ratio * 100), b: checked.diff.correct, c: checked.diff.total })}
               </div>
 
               {!checked.ok && (

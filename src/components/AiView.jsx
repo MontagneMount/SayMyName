@@ -35,7 +35,7 @@ export default function AiView() {
 
   async function run(refresh = false) {
     if (!text.trim()) {
-      notify('先输入一段英文', 'error');
+      notify(tr('先输入一段英文'), 'error');
       return;
     }
     const reqId = `co-${Date.now()}-${++seq}`;
@@ -67,16 +67,16 @@ export default function AiView() {
       await window.api.vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
       notify(tr('「{a}」已加入生词本', { a: phrase.length > 30 ? phrase.slice(0, 30) + '…' : phrase }), 'success');
     } catch (_) {
-      notify('加入生词本失败', 'error');
+      notify(tr('加入生词本失败'), 'error');
     }
   }
 
   async function copy(s) {
     try {
       await navigator.clipboard.writeText(s);
-      notify('已复制', 'success');
+      notify(tr('已复制'), 'success');
     } catch (_) {
-      notify('复制失败', 'error');
+      notify(tr('复制失败'), 'error');
     }
   }
 
@@ -88,9 +88,9 @@ export default function AiView() {
         <h2>{tr('AI 练习')}</h2>
         <div className="mode-switch ai-tabs" role="tablist" aria-label={tr('AI 练习')}>
           {[
-            ['chat', '对话陪练'],
-            ['correct', '语法纠错'],
-            ['exam', '雅思模考'],
+            ['chat', tr('对话陪练')],
+            ['correct', tr('语法纠错')],
+            ['exam', tr('雅思模考')],
           ].map(([k, label]) => (
             <button
               key={k}
@@ -107,7 +107,9 @@ export default function AiView() {
 
       {noLlm && (
         <div className="ai-banner">
-          <span>{error || '还没有可用的 AI 模型。到「设置 → AI 模型」添加一个服务，并在「讲解和纠错」里选中它。'}</span>
+          <span>
+            {error || tr('还没有可用的 AI 模型。到「设置 → AI 模型」添加一个服务，并在「讲解和纠错」里选中它。')}
+          </span>
           <button className="btn primary sm" onClick={() => setView('settings')}>
             {tr('去设置')}
           </button>
@@ -129,8 +131,8 @@ export default function AiView() {
             <div className="corr-title">{tr('语法与表达纠错')}</div>
             <div className="mode-switch corr-modes" role="radiogroup" aria-label={tr('文字类型')}>
               {[
-                ['written', '书面'],
-                ['spoken', '口语转写'],
+                ['written', tr('书面')],
+                ['spoken', tr('口语转写')],
               ].map(([k, label]) => (
                 <button
                   key={k}
@@ -149,7 +151,7 @@ export default function AiView() {
             rows={5}
             value={text}
             placeholder={tr(
-              '输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。',
+              tr('输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。'),
             )}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -198,7 +200,8 @@ export default function AiView() {
             <CorrectionView result={result} onAdd={addPhrase} onCopy={copy} />
             <div className="corr-foot">
               {result.cached ? tr('来自缓存') : tr('刚刚生成')}
-              {result.model ? ` · ${result.model}` : ''} · AI 生成，仅供参考
+              {result.model ? ` · ${result.model}` : ''}
+              {tr(' · AI 生成，仅供参考')}
             </div>
           </div>
         )}

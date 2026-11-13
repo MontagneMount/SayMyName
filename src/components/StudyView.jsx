@@ -146,13 +146,13 @@ export default function StudyView() {
     }
     setInlineEdit(null);
     await persistSegments(segs);
-    notify('句子已更新，译文与配音在后台补齐', 'success');
+    notify(tr('句子已更新，译文与配音在后台补齐'), 'success');
   }
 
   function openSplit(i) {
     const seg = useStore.getState().doc.segments[i];
     const words = String(seg.text).trim().split(/\s+/);
-    if (words.length < 2) { notify('这句话太短，无法拆分', 'error'); return; }
+    if (words.length < 2) { notify(tr('这句话太短，无法拆分'), 'error'); return; }
     setSplitModal({ idx: i, splitAt: smartSplitAt(words) });
     setSegMenu(null);
   }
@@ -185,7 +185,7 @@ export default function StudyView() {
     if (!seg) return;
     const words = String(seg.text).trim().split(/\s+/);
     let at = auto ? smartSplitAt(words) : splitModal.splitAt;
-    if (at <= 0 || at >= words.length) { notify('请选择句子中间的位置切开', 'error'); return; }
+    if (at <= 0 || at >= words.length) { notify(tr('请选择句子中间的位置切开'), 'error'); return; }
     const t1 = words.slice(0, at).join(' ').replace(/[,;:，；：—–-]+$/g, '').trim();
     const t2 = words.slice(at).join(' ').trim();
     const start = seg.start || 0;
@@ -196,12 +196,12 @@ export default function StudyView() {
     segs.splice(splitModal.idx, 1, a, b);
     setSplitModal(null);
     await persistSegments(segs);
-    notify('已拆成两句，译文与配音在后台补齐', 'success');
+    notify(tr('已拆成两句，译文与配音在后台补齐'), 'success');
   }
 
   function openMerge(i) {
     const segs = useStore.getState().doc.segments;
-    if (i >= segs.length - 1) { notify('后面已经没有句子可以合并', 'error'); return; }
+    if (i >= segs.length - 1) { notify(tr('后面已经没有句子可以合并'), 'error'); return; }
     setMergeModal({ idx: i, count: 1 });
     setSegMenu(null);
   }
@@ -232,7 +232,7 @@ export default function StudyView() {
     const segs = useStore.getState().doc.segments.filter((_, k) => k !== i);
     setSegMenu(null);
     await persistSegments(segs, { retranslate: false });
-    notify('已删除这一句', 'success');
+    notify(tr('已删除这一句'), 'success');
   }
 
   // 双击句子里的单词 → 查中文并浮出小卡片
@@ -264,7 +264,7 @@ export default function StudyView() {
       await window.api.vocabAdd({ word: wordPop.word, reason: 'manual', sentence: '', senZh: '' });
       setWordPop((p) => ({ ...p, added: true }));
       notify(tr('「{a}」已加入生词库', { a: wordPop.word }), 'success');
-    } catch (_) { notify('加入生词库失败', 'error'); }
+    } catch (_) { notify(tr('加入生词库失败'), 'error'); }
   }
 
   async function speakPopWord() {
@@ -335,8 +335,8 @@ export default function StudyView() {
       <div className="empty">
         <div className="empty-title">{tr('开始你的第一篇影子跟读')}</div>
         <div className="empty-hint">
-          1. 左侧「导入文件」选一段英语文本 / 音频 / 视频，或者点「粘贴文本」把文章直接贴进来<br />
-          2. 系统自动切句、翻译、生成配音（英音美音都能选）<br />
+          {tr('1. 左侧「导入文件」选一段英语文本 / 音频 / 视频，或者点「粘贴文本」把文章直接贴进来')}<br />
+          {tr('2. 系统自动切句、翻译、生成配音（英音美音都能选）')}<br />
           {tr('3. 逐句精听，点麦克风跟读打分，最后导出 MP3 随身听')}
         </div>
       </div>
@@ -448,7 +448,7 @@ export default function StudyView() {
             <div className="ab-bar">
               <span className="ab-title">
                 {tr('A/B 对比 · 第 {a} 句', { a: ab.idx + 1 })}
-                <span className="ab-step">{ab.step === 'ref' ? '原声' : ab.step === 'mine' ? '我的' : ab.step === 'both' ? '同时播放' : ab.step === 'done' ? tr('播完了，可以换个方式再听') : tr('准备中')}</span>
+                <span className="ab-step">{ab.step === 'ref' ? tr('原声') : ab.step === 'mine' ? tr('我的') : ab.step === 'both' ? tr('同时播放') : ab.step === 'done' ? tr('播完了，可以换个方式再听') : tr('准备中')}</span>
               </span>
               <div className="mode-switch ab-modes">
                 {AB_MODES.map((m) => (
@@ -522,8 +522,8 @@ export default function StudyView() {
                 ))}
               </div>
               <div className="split-preview">
-                <div><span>{tr('前一句')}</span>{a || '（空）'}</div>
-                <div><span>{tr('后一句')}</span>{b || '（空）'}</div>
+                <div><span>{tr('前一句')}</span>{a || tr('（空）')}</div>
+                <div><span>{tr('后一句')}</span>{b || tr('（空）')}</div>
               </div>
               <div className="modal-foot">
                 <button className="btn" onClick={() => setSplitModal(null)}>{tr('取消')}</button>
@@ -606,7 +606,7 @@ export default function StudyView() {
                       await useStore.getState().clipDoc(lo, hi);
                       setClipModal(null);
                     } catch (e) {
-                      notify(e.message || '截取失败', 'error');
+                      notify(e.message || tr('截取失败'), 'error');
                       setClipModal((m) => m && { ...m, saving: false });
                     }
                   }}
@@ -631,7 +631,7 @@ export default function StudyView() {
             <button className="icon-btn" title={tr('关闭')} onClick={() => setWordPop(null)}><IconClose size={13} /></button>
           </div>
           <div className="word-pop-body">
-            {!wordPop.detail ? '查词中…' : (wordPop.detail.zh || (wordPop.detail.defs || [])[0] || '没查到释义')}
+            {!wordPop.detail ? tr('查词中…') : (wordPop.detail.zh || (wordPop.detail.defs || [])[0] || tr('没查到释义'))}
           </div>
         </div>
       )}

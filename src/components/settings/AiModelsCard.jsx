@@ -66,7 +66,7 @@ export default function AiModelsCard({ notify }) {
       const r = await api.llmSave(edit.provider, key);
       setData(r);
       setEdit(null);
-      notify && notify('已保存');
+      notify && notify(tr('已保存'));
     } catch (e) {
       err(e);
     }
@@ -111,7 +111,7 @@ export default function AiModelsCard({ notify }) {
           '以及本机运行的 Ollama（免费、离线）和任何 OpenAI 兼容接口。不配置也能正常使用其它功能。 API Key 加密保存在本机',
         )}
         {data.secrets && data.secrets.encrypted ? tr('（Windows 凭据保护）') : ''}
-        ，不会写进设置文件；换电脑后需要重新填写。
+        {tr('，不会写进设置文件；换电脑后需要重新填写。')}
       </p>
       {data.secrets && !data.secrets.encrypted ? (
         <p className="setting-desc ai-warn">{tr('这台电脑上系统加密不可用，Key 只做了简单编码保存。')}</p>
@@ -127,15 +127,15 @@ export default function AiModelsCard({ notify }) {
                   <div className="ai-row-name">
                     {p.name}
                     <span className={'ai-key ' + (p.hasKey || !p.needsKey ? 'ok' : 'missing')}>
-                      {p.needsKey ? (p.hasKey ? tr('Key 已保存') : tr('缺 Key')) : '无需 Key'}
+                      {p.needsKey ? (p.hasKey ? tr('Key 已保存') : tr('缺 Key')) : tr('无需 Key')}
                     </span>
                   </div>
                   <div className="ai-row-sub">
-                    {p.model || '（未填模型名）'} · {p.baseUrl || '（未填接口地址）'}
+                    {p.model || tr('（未填模型名）')} · {p.baseUrl || tr('（未填接口地址）')}
                   </div>
                   {t ? (
                     <div className={'ai-test ' + (t.running ? '' : t.ok ? 'ok' : 'bad')}>
-                      {t.running ? '测试中…' : t.msg}
+                      {t.running ? tr('测试中…') : t.msg}
                     </div>
                   ) : null}
                 </div>
@@ -188,7 +188,7 @@ export default function AiModelsCard({ notify }) {
               value={edit.apiKey}
               placeholder={
                 !edit.isNew && providers.find((p) => p.id === edit.provider.id && p.hasKey)
-                  ? '已保存（留空表示不改）'
+                  ? tr('已保存（留空表示不改）')
                   : 'sk-…'
               }
               onChange={(e) => setEdit({ ...edit, apiKey: e.target.value })}
@@ -241,8 +241,12 @@ export default function AiModelsCard({ notify }) {
 
       {usage ? (
         <p className="setting-desc ai-usage">
-          用量：今天 {usage.today.requests} 次请求、约 {fmt(usage.today.prompt + usage.today.completion)} tokens；近 30
-          天 {usage.range.requests} 次、约 {fmt(usage.range.prompt + usage.range.completion)}{' '}
+          {tr('用量：今天 {a} 次请求、约 {b} tokens；近 30 天 {c} 次、约 {d}', {
+            a: usage.today.requests,
+            b: fmt(usage.today.prompt + usage.today.completion),
+            c: usage.range.requests,
+            d: fmt(usage.range.prompt + usage.range.completion),
+          })}{' '}
           {tr('tokens。费用以服务商账单为准。')}
         </p>
       ) : null}

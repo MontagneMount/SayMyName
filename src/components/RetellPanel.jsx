@@ -39,7 +39,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
       const a = await window.api.ttsOne({ text: source });
       player.play({ src: window.api.mediaUrl(a.file) });
     } catch (e) {
-      notify('配音失败：' + ((e && e.message) || e), 'error');
+      notify(tr('配音失败：') + ((e && e.message) || e), 'error');
     }
   }
 
@@ -51,7 +51,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
       await r.start();
     } catch (e) {
       recRef.current = null;
-      notify('无法使用麦克风：' + ((e && e.message) || e), 'error');
+      notify(tr('无法使用麦克风：') + ((e && e.message) || e), 'error');
       return;
     }
     setSecs(0);
@@ -73,7 +73,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
     const out = await r.stop();
     if (!out || out.duration < 1) {
       setPhase('pick');
-      notify('录音太短了', 'error');
+      notify(tr('录音太短了'), 'error');
       return;
     }
     setPhase('scoring');
@@ -93,7 +93,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
       setPhase('done');
     } catch (e) {
       setPhase('pick');
-      notify('复述评价失败：' + parseAiError(e).message, 'error');
+      notify(tr('复述评价失败：') + parseAiError(e).message, 'error');
     }
   }
 
@@ -120,11 +120,11 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
                 </option>
               ))}
             </select>
-            句
+            {tr('句')}
           </div>
         ) : null}
         <div className={`retell-source ${hidden ? 'hidden' : ''}`}>
-          {hidden ? '原文已隐藏，用自己的话复述听到的内容' : source}
+          {hidden ? tr('原文已隐藏，用自己的话复述听到的内容') : source}
         </div>
 
         {phase !== 'done' && (
@@ -134,7 +134,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
             </button>
             {phase === 'recording' ? (
               <button className="btn primary retell-rec on" onClick={stopRec}>
-                <IconStop size={13} /> 结束复述（{fmtTime(secs)} / {fmtTime(MAX_SEC)}）
+                <IconStop size={13} /> {tr('结束复述（{a} / {b}）', { a: fmtTime(secs), b: fmtTime(MAX_SEC) })}
               </button>
             ) : (
               <button className="btn primary retell-rec" onClick={startRec} disabled={phase === 'scoring'}>
@@ -210,7 +210,7 @@ function RetellResult({ r, onAgain }) {
       {!ai && r.aiError && <div className="phoneme-error">{tr('AI 评价没做成：{a}', { a: r.aiError })}</div>}
       <details className="exam-transcript">
         <summary>{tr('我的复述（{a} 词）', { a: local.words })}</summary>
-        <div className="exam-tr-a">{r.transcript || '（没识别到）'}</div>
+        <div className="exam-tr-a">{r.transcript || tr('（没识别到）')}</div>
       </details>
       <div className="exam-actions">
         <button className="btn primary" onClick={onAgain}>

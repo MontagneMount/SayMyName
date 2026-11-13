@@ -124,7 +124,7 @@ export default function SourcesModal({ onClose }) {
             {feed && (
               <div className="src-list">
                 <div className="src-list-title">
-                  {feed.title || '剧集'}（{feed.items.length}）
+                  {feed.title || tr('剧集')}（{feed.items.length}）
                 </div>
                 {feed.items.map((it) => (
                   <div className="src-item" key={it.audio}>

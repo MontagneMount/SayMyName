@@ -45,7 +45,7 @@ export default function MistakesView({ voice, rate = 1 }) {
       setItems(r.items || []);
       setStats(r.stats || null);
     } catch (e) {
-      notify(e.message || '读取错题本失败', 'error');
+      notify(e.message || tr('读取错题本失败'), 'error');
     }
   }
 
@@ -58,7 +58,7 @@ export default function MistakesView({ voice, rate = 1 }) {
       const r = await api.ttsOne({ text, voice, rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('配音失败：' + (e.message || ''), 'error');
+      notify(tr('配音失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -162,11 +162,12 @@ export default function MistakesView({ voice, rate = 1 }) {
             <div className={`mk-feedback ${practice.result.ok ? 'ok' : 'bad'}`}>
               {practice.result.ok
                 ? practice.result.removed
-                  ? '答对了，已连续答对 2 次，移出错题本'
+                  ? tr('答对了，已连续答对 2 次，移出错题本')
                   : tr('答对了，再对 1 次就移出（连对 {a}/2）', { a: practice.result.streak })
-                : '还是错了，连对清零'}
+                : tr('还是错了，连对清零')}
               <div className="mk-answer-line">
-                正确答案：<b>{item.target}</b>
+                {tr('正确答案：')}
+                <b>{item.target}</b>
               </div>
             </div>
           )}
@@ -211,10 +212,15 @@ export default function MistakesView({ voice, rate = 1 }) {
           ))}
         </select>
         <span className="mk-stats">
-          {stats ? `共 ${stats.total} 条${stats.cleared ? tr('，已练会移出 {a} 条', { a: stats.cleared }) : ''}` : ''}
+          {stats
+            ? tr('共 {a} 条{b}', {
+                a: stats.total,
+                b: stats.cleared ? tr('，已练会移出 {a} 条', { a: stats.cleared }) : '',
+              })
+            : ''}
         </span>
         <button className="btn sm primary mk-practice-start" disabled={!items.length} onClick={start}>
-          错题重练{items.length ? `（${Math.min(20, items.length)} 题）` : ''}
+          错题重练{items.length ? tr('（{a} 题）', { a: Math.min(20, items.length) }) : ''}
         </button>
       </div>
       {items.length ? (
@@ -238,12 +244,12 @@ export default function MistakesView({ voice, rate = 1 }) {
                       ))}
                     </>
                   ) : (
-                    '（没有作答 / 选择题选错）'
+                    tr('（没有作答 / 选择题选错）')
                   )}
                 </div>
               </div>
               <div className="mk-meta">
-                <span className="mk-tag">{VIEW_LABEL[x.source.view] || '听写'}</span>
+                <span className="mk-tag">{VIEW_LABEL[x.source.view] || tr('听写')}</span>
                 <span>{tr('错 {a} 次', { a: x.count })}</span>
                 <span>{fmtAt(x.lastAt)}</span>
                 {x.streak ? <span className="mk-streak">{tr('连对 {a}/2', { a: x.streak })}</span> : null}

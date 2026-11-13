@@ -277,7 +277,7 @@ export default function PlayerPanel() {
     const rec = new Recorder();
     rec.onLevel = (v) => setLevel(v);
     try { await rec.start(); } catch (e) {
-      notify('无法使用麦克风：' + (e.message || '请检查 Windows 的麦克风权限'), 'error');
+      notify(tr('无法使用麦克风：') + (e.message || tr('请检查 Windows 的麦克风权限')), 'error');
       return;
     }
     if (window.__rpTrace) window.__rpTrace.push({ i: s.idx, kind: 'record', playing: player.isPlaying() });
@@ -354,7 +354,7 @@ export default function PlayerPanel() {
       setSecs(0);
       setMode('recording');
     } catch (e) {
-      notify('无法使用麦克风：' + (e.message || '请检查 Windows 的麦克风权限'), 'error');
+      notify(tr('无法使用麦克风：') + (e.message || tr('请检查 Windows 的麦克风权限')), 'error');
       setMode('idle');
     }
   }
@@ -382,7 +382,7 @@ export default function PlayerPanel() {
     let payload = null;
     try { payload = await rec.stop(); } catch (_) { payload = null; }
     if (!payload || !payload.buffer || payload.buffer.byteLength < 2000) {
-      notify('没录到声音：录音太短，或麦克风被静音了', 'error');
+      notify(tr('没录到声音：录音太短，或麦克风被静音了'), 'error');
       setMode('idle');
       return;
     }
@@ -399,7 +399,7 @@ export default function PlayerPanel() {
       setMode('idle');
       refreshDoc(doc.id).catch(() => {});
     } catch (e) {
-      const msg = e && e.message ? e.message : '评分失败';
+      const msg = e && e.message ? e.message : tr('评分失败');
       setScoreError(msg);
       notify(msg, 'error');
       setMode('idle');
@@ -463,7 +463,7 @@ export default function PlayerPanel() {
         <div className="hint-inline loop-hint">
           {loopMode === 'single' && tr('单句重复 {a} 次（设置里可改）', { a: settings.singleLoopCount || 5 })}
           {loopMode === 'all' && tr('本篇从当前句起循环 {a} 遍（设置里可改）', { a: settings.allLoopCount || 5 })}
-          {loopMode === 'endless' && '读完本篇自动接下一篇，一直循环'}
+          {loopMode === 'endless' && tr('读完本篇自动接下一篇，一直循环')}
         </div>
       </div>
 
@@ -554,7 +554,7 @@ export default function PlayerPanel() {
           {curve.length ? (
             <div className="progress-curve" title={tr('按天统计：当天每句的最好分再求平均')}>
               <div className="pc-title">{tr('进步曲线')}</div>
-              <LineChart height={86} data={curve.map((c) => ({ label: c.day.slice(5), value: c.avg }))} unit=" 分" ariaLabel="这篇素材的进步曲线" />
+              <LineChart height={86} data={curve.map((c) => ({ label: c.day.slice(5), value: c.avg }))} unit={tr(' 分')} ariaLabel={tr('这篇素材的进步曲线')} />
             </div>
           ) : null}
           {paceDays.length ? (
@@ -563,7 +563,7 @@ export default function PlayerPanel() {
                 语速趋势 · 平均 <b className="pace-avg">{paceAvg}</b> 词/分{refWpm ? tr('（参考约 {a}）', { a: refWpm }) : ''}
               </div>
               {paceDays.length > 1 ? (
-                <LineChart height={70} data={paceDays.map((c) => ({ label: c.day.slice(5), value: c.wpm }))} unit=" 词/分" ariaLabel="这篇素材的语速趋势" />
+                <LineChart height={70} data={paceDays.map((c) => ({ label: c.day.slice(5), value: c.wpm }))} unit={tr(' 词/分')} ariaLabel={tr('这篇素材的语速趋势')} />
               ) : null}
             </div>
           ) : null}

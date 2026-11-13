@@ -85,7 +85,7 @@ export default function ScoreCard({ result, index = null }) {
                 </span>
               );
             if (w.type === 'sub') {
-              const tip = `应读 ${w.ref}${w.ipa ? ` /${w.ipa}/` : ''}，识别为 ${w.hyp}${w.hypIpa ? ` /${w.hypIpa}/` : ''}`;
+              const tip = tr('应读 {a}，识别为 {b}', { a: w.ref + (w.ipa ? ` /${w.ipa}/` : ''), b: w.hyp + (w.hypIpa ? ` /${w.hypIpa}/` : '') });
               return (
                 <span key={i} className="word-chip wrong" title={tip}>
                   <span className="word-text">{w.ref}</span>
@@ -114,7 +114,7 @@ export default function ScoreCard({ result, index = null }) {
           <b>{tr('读偏的词：')}</b>
           {issues.substitutions.map((s, i) => (
             <span key={i}>
-              {s.expected}（听成 {s.heard}
+              {tr('{a}（听成 {b}', { a: s.expected, b: s.heard })}
               {s.phones ? <span className="phone-issue">，{s.phones}</span> : null}）
               {i < issues.substitutions.length - 1 ? '，' : ''}
             </span>
@@ -135,20 +135,20 @@ export default function ScoreCard({ result, index = null }) {
           <div className="pace-head">
             <span className="pace-title">{tr('语速与停顿')}</span>
             <span className="pace-wpm">
-              你 <b>{pace.wpm}</b> 词/分
+              {tr('你')} <b>{pace.wpm}</b> {tr('词/分')}
               {pace.refWpm ? (
                 <>
                   {' '}
-                  · 参考 <b>{pace.refWpm}</b> 词/分
+                  · {tr('参考')} <b>{pace.refWpm}</b> {tr('词/分')}
                 </>
               ) : null}
               {pace.refWpm ? (
                 <span className="pace-hint">
                   {pace.wpm > pace.refWpm * 1.2
-                    ? '（偏快）'
+                    ? tr('（偏快）')
                     : pace.wpm < pace.refWpm * 0.8
-                      ? '（偏慢）'
-                      : '（接近参考）'}
+                      ? tr('（偏慢）')
+                      : tr('（接近参考）')}
                 </span>
               ) : null}
             </span>
@@ -173,8 +173,8 @@ export default function ScoreCard({ result, index = null }) {
           </div>
           <div className="pace-note">
             {pace.pauses.length
-              ? `停顿 ${pace.pauses.length} 处：合理 ${pace.okCount} 处，意群内部 ${pace.badCount} 处`
-              : '中间没有明显停顿'}
+              ? tr('停顿 {a} 处：合理 {b} 处，意群内部 {c} 处', { a: pace.pauses.length, b: pace.okCount, c: pace.badCount })
+              : tr('中间没有明显停顿')}
             {pace.estimated && pace.pauses.length ? tr('（停顿位置按时长比例估算，可能差一两个词）') : ''}
           </div>
         </div>
@@ -195,7 +195,7 @@ export default function ScoreCard({ result, index = null }) {
               <span
                 key={i}
                 className={`phoneme-word ${w.known ? '' : 'unknown'}`}
-                title={w.known ? `${w.word}：${w.score ?? '—'} 分` : '词典里没有这个词，不评分'}
+                title={w.known ? `${w.word}：${w.score ?? '—'} 分` : tr('词典里没有这个词，不评分')}
               >
                 <span className="phoneme-word-text">{w.word}</span>
                 <span className="phoneme-phones">
@@ -205,7 +205,7 @@ export default function ScoreCard({ result, index = null }) {
                       className={`ph ph-${p.level}`}
                       title={
                         p.level === 'skip'
-                          ? `/${p.ipa}/ 被吞掉了（不扣分）`
+                          ? tr('/{a}/ 被吞掉了（不扣分）', { a: p.ipa })
                           : `/${p.ipa}/ ${p.score} 分${p.heard ? tr('，听起来像 /{a}/', { a: p.heard }) : ''}`
                       }
                     >
@@ -222,7 +222,7 @@ export default function ScoreCard({ result, index = null }) {
 
       <div className="heard-line">
         <b>{tr('系统听到：')}</b>
-        {heard || '（没有识别到语音）'}
+        {heard || tr('（没有识别到语音）')}
       </div>
 
       {suggestions && suggestions.length > 0 && (

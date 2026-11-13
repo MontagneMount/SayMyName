@@ -109,3 +109,22 @@ test('2.6.4 「前半句：原因」拼接的提示，前半句都有英文', ()
   walk(new URL('../../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
   assert.deepEqual(missing, []);
 });
+
+// 故意保留中文的字面量：拿来和数据比较/排序的值，不是界面文字
+const KEEP_ZH = new Set(['英音', '爱尔兰音', '美音', '澳音', '加音', '新西兰音', '南非音', '印度音']);
+test('2.6.4 已接入组件里剩下的中文字符串字面量（模块级标签等，在用的地方翻译）也都有英文', () => {
+  const unesc = (s) => s.replace(/\\(.)/g, '$1');
+  const miss = [];
+  for (const f of DONE) {
+    for (const line of fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8').split('\n')) {
+      const st = line.trim();
+      if (/^(\/\/|\*|\/\*|import )/.test(st)) continue;
+      const code = line.split(' // ')[0];
+      for (const m of code.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
+        const v = unesc(m[1]);
+        if (/[\u4e00-\u9fa5]/.test(v) && !KEEP_ZH.has(v) && !en[v]) miss.push(f + ': ' + v);
+      }
+    }
+  }
+  assert.deepEqual(miss, []);
+});
