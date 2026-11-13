@@ -4,6 +4,7 @@ import { useStore } from '../store.js';
 import { IconPlay, IconCheck, IconClose, IconNext, IconEye, IconShuffle, IconList, IconVolume } from './Icons.jsx';
 import { wordDiff, tokenize } from '../lib/utils.js';
 import * as player from '../lib/player.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 
@@ -319,8 +320,8 @@ export default function SpellingView() {
   if (!doc && !(mode === 'word' && wordSource === 'mywords')) {
     return (
       <div className="empty">
-        <div className="empty-title">先导入素材，再从素材里听写</div>
-        <div className="empty-hint">听写词表来自当前素材：优先挑雅思/四级高频词、正文高频词，以及你跟读时读不准的词。</div>
+        <div className="empty-title">{tr('先导入素材，再从素材里听写')}</div>
+        <div className="empty-hint">{tr('听写词表来自当前素材：优先挑雅思/四级高频词、正文高频词，以及你跟读时读不准的词。')}</div>
       </div>
     );
   }
@@ -331,20 +332,20 @@ export default function SpellingView() {
     <div className="spell">
       <div className="spell-head">
         <div className="seg-tabs">
-          <button className={`seg-tab ${mode === 'word' ? 'active' : ''}`} onClick={() => setMode('word')}>单词听写</button>
-          <button className={`seg-tab ${mode === 'sentence' ? 'active' : ''}`} onClick={() => setMode('sentence')}>整句听写</button>
+          <button className={`seg-tab ${mode === 'word' ? 'active' : ''}`} onClick={() => setMode('word')}>{tr('单词听写')}</button>
+          <button className={`seg-tab ${mode === 'sentence' ? 'active' : ''}`} onClick={() => setMode('sentence')}>{tr('整句听写')}</button>
         </div>
         {mode === 'word' && (
           <div className="seg-tabs spell-source">
-            <button className={`seg-tab ${wordSource === 'doc' ? 'active' : ''}`} onClick={() => setWordSource('doc')} title="从当前素材里挑词">
-              本篇
+            <button className={`seg-tab ${wordSource === 'doc' ? 'active' : ''}`} onClick={() => setWordSource('doc')} title={tr('从当前素材里挑词')}>
+              {tr('本篇')}
             </button>
-            <button className={`seg-tab spell-source-mywords ${wordSource === 'mywords' ? 'active' : ''}`} onClick={() => setWordSource('mywords')} title="听写「我的难词」：跟读读错、查过、拼错的词，按出错热度排">
-              我的难词
+            <button className={`seg-tab spell-source-mywords ${wordSource === 'mywords' ? 'active' : ''}`} onClick={() => setWordSource('mywords')} title={tr('听写「我的难词」：跟读读错、查过、拼错的词，按出错热度排')}>
+              {tr('我的难词')}
             </button>
           </div>
         )}
-        <span className="ctrl-label">题量</span>
+        <span className="ctrl-label">{tr('题量')}</span>
         <select
           className="mini-select"
           value={count}
@@ -359,20 +360,20 @@ export default function SpellingView() {
           ))}
         </select>
         <div className="seg-tabs">
-          <button className={`seg-tab ${order === 'rank' ? 'active' : ''}`} onClick={() => setOrder('rank')} title="按词汇重要性顺序">
-            <IconList size={12} /> 顺序
+          <button className={`seg-tab ${order === 'rank' ? 'active' : ''}`} onClick={() => setOrder('rank')} title={tr('按词汇重要性顺序')}>
+            <IconList size={12} /> {tr('顺序')}
           </button>
-          <button className={`seg-tab ${order === 'shuffle' ? 'active' : ''}`} onClick={() => setOrder('shuffle')} title="随机出题">
-            <IconShuffle size={12} /> 随机
+          <button className={`seg-tab ${order === 'shuffle' ? 'active' : ''}`} onClick={() => setOrder('shuffle')} title={tr('随机出题')}>
+            <IconShuffle size={12} /> {tr('随机')}
           </button>
         </div>
-        <button className="btn sm" onClick={buildSet} title="重置本轮进度，重新出题">重置</button>
+        <button className="btn sm" onClick={buildSet} title={tr('重置本轮进度，重新出题')}>{tr('重置')}</button>
         <button
           className={`toggle ${settings && settings.autoSpeakSpell ? 'on' : ''}`}
           onClick={() => useStore.getState().patchSettings({ autoSpeakSpell: !(settings && settings.autoSpeakSpell) }).catch(() => {})}
-          title="打开后每换一题自动播报；关闭时点播放键或按快捷键才读"
+          title={tr('打开后每换一题自动播报；关闭时点播放键或按快捷键才读')}
         >
-          <IconPlay size={11} /> 自动播报 {settings && settings.autoSpeakSpell ? '开' : '关'}
+          <IconPlay size={11} /> 自动播报 {settings && settings.autoSpeakSpell ? tr('开') : tr('关')}
         </button>
         <div className="rate-chips small">
           {RATES.map((r) => (
@@ -384,13 +385,13 @@ export default function SpellingView() {
       </div>
 
       <div className="spell-keys">
-        <kbd>{keys.replay}</kbd> 再听 <kbd>{keys.meaning}</kbd> 中文 <kbd>{keys.hint}</kbd> 提示 <kbd>{keys.next}</kbd> 下一题
-        <span className="keys-tip">快捷键可在「设置」里改</span>
+        <kbd>{keys.replay}</kbd> {tr('再听')} <kbd>{keys.meaning}</kbd> {tr('中文')} <kbd>{keys.hint}</kbd> {tr('提示')} <kbd>{keys.next}</kbd> 下一题
+        <span className="keys-tip">{tr('快捷键可在「设置」里改')}</span>
       </div>
 
       {!cur ? (
         <div className="spell-card">
-          <div className="empty-hint">这组题目为空：换一个素材，或把题量调大。</div>
+          <div className="empty-hint">{tr('这组题目为空：换一个素材，或把题量调大。')}</div>
         </div>
       ) : (
         <div className="spell-card">
@@ -398,7 +399,7 @@ export default function SpellingView() {
             <span>第 {pos + 1} / {queue.length} 题</span>
             <div className="spell-progress"><div style={{ width: `${((pos + (checked ? 1 : 0)) / Math.max(1, queue.length)) * 100}%` }} /></div>
             <span>正确率 {accuracy}%</span>
-            {mode === 'word' && cur.weight >= 40 && <span className="tag-hf">雅思高频</span>}
+            {mode === 'word' && cur.weight >= 40 && <span className="tag-hf">{tr('雅思高频')}</span>}
           </div>
 
           <div className="spell-play">
@@ -406,14 +407,14 @@ export default function SpellingView() {
               <IconVolume size={22} />
             </button>
             <div className="spell-hint">
-              {mode === 'word' ? '听单词，写出拼写' : '听整句，写出完整句子'}
+              {mode === 'word' ? tr('听单词，写出拼写') : tr('听整句，写出完整句子')}
             </div>
             <div className="spell-tools">
               <button className="btn sm zh-btn" onClick={showMeaning} disabled={zhLoading} title={`中文意思（${keys.meaning}）`}>
-                <IconEye size={12} /> {zhLoading ? '查询中…' : '中文意思'}
+                <IconEye size={12} /> {zhLoading ? tr('查询中…') : tr('中文意思')}
               </button>
               <button className="btn sm zh-btn" onClick={showHint} title={`提示（${keys.hint}）`}>
-                提示
+                {tr('提示')}
               </button>
             </div>
           </div>
@@ -426,20 +427,20 @@ export default function SpellingView() {
           )}
           {hintText && (
             <div className="zh-reveal hint-reveal">
-              {mode === 'word' ? <>原句提示：<b>{hintText}</b></> : <>提示：{hintText}</>}
+              {mode === 'word' ? <>{tr('原句提示：')}<b>{hintText}</b></> : <>提示：{hintText}</>}
             </div>
           )}
           {peeked && mode === 'word' && (
-            <div className="peek-note">看过中文的词已加入生词库（查看提示不会加入）</div>
+            <div className="peek-note">{tr('看过中文的词已加入生词库（查看提示不会加入）')}</div>
           )}
           {checked && !checked.ok && mode === 'word' && !peeked && !viewedHint && (
-            <div className="peek-note">单词已加入生词库！</div>
+            <div className="peek-note">{tr('单词已加入生词库！')}</div>
           )}
 
           <div className="spell-input-row">
             <input
               className={`spell-input ${checked ? (checked.ok ? 'right' : 'wrong') : ''}`}
-              placeholder={mode === 'word' ? '输入你听到的单词…' : '输入你听到的整句…'}
+              placeholder={mode === 'word' ? tr('输入你听到的单词…') : tr('输入你听到的整句…')}
               value={input}
               ref={inputRef}
               autoFocus
@@ -450,10 +451,10 @@ export default function SpellingView() {
               disabled={!!checked}
             />
             {!checked ? (
-              <button className="btn primary" onClick={submit} disabled={!input.trim()}>检查</button>
+              <button className="btn primary" onClick={submit} disabled={!input.trim()}>{tr('检查')}</button>
             ) : (
               <button className="btn primary" onClick={nextQ}>
-                {pos >= queue.length - 1 ? '已完成' : '下一题'} <IconNext size={12} />
+                {pos >= queue.length - 1 ? tr('已完成') : tr('下一题')} <IconNext size={12} />
               </button>
             )}
           </div>
@@ -476,15 +477,15 @@ export default function SpellingView() {
                 </div>
               )}
 
-              <div className="answer-line">答案：<b>{checked.target}</b></div>
+              <div className="answer-line">{tr('答案：')}<b>{checked.target}</b></div>
 
               <div className="spell-foot">
                 <button className="btn sm" onClick={() => playCurrent()}>
-                  <IconPlay size={12} /> 再听一遍
+                  <IconPlay size={12} /> {tr('再听一遍')}
                 </button>
                 {!checked.ok && (
                   <button className="btn sm" onClick={() => { setInput(''); setChecked(null); }}>
-                    重写一遍
+                    {tr('重写一遍')}
                   </button>
                 )}
               </div>
@@ -496,15 +497,15 @@ export default function SpellingView() {
       <div className="spell-stats">
         <div className="stat-box">
           <div className="stat-num">{stats.total}</div>
-          <div className="stat-label">本轮已做</div>
+          <div className="stat-label">{tr('本轮已做')}</div>
         </div>
         <div className="stat-box">
           <div className="stat-num" style={{ color: '#15803d' }}>{stats.correct}</div>
-          <div className="stat-label">答对</div>
+          <div className="stat-label">{tr('答对')}</div>
         </div>
         <div className="stat-box">
           <div className="stat-num" style={{ color: accuracy >= 80 ? '#15803d' : '#b45309' }}>{accuracy}%</div>
-          <div className="stat-label">正确率</div>
+          <div className="stat-label">{tr('正确率')}</div>
         </div>
       </div>
 

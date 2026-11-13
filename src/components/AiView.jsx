@@ -4,6 +4,7 @@ import CorrectionView from './ai/CorrectionView.jsx';
 import ChatPanel from './ai/ChatPanel.jsx';
 import MockExamView from './ai/MockExamView.jsx';
 import { parseAiError } from '../lib/ai.js';
+import { t as tr } from '../i18n/index.js';
 
 const SAMPLE =
   'Yesterday I go to the park with my friend and we very enjoy it. He said me that the weather is good for play football.';
@@ -84,8 +85,8 @@ export default function AiView() {
   return (
     <div className="stats-wrap ai-wrap">
       <div className="stats-head">
-        <h2>AI 练习</h2>
-        <div className="mode-switch ai-tabs" role="tablist" aria-label="AI 练习">
+        <h2>{tr('AI 练习')}</h2>
+        <div className="mode-switch ai-tabs" role="tablist" aria-label={tr('AI 练习')}>
           {[
             ['chat', '对话陪练'],
             ['correct', '语法纠错'],
@@ -108,7 +109,7 @@ export default function AiView() {
         <div className="ai-banner">
           <span>{error || '还没有可用的 AI 模型。到「设置 → AI 模型」添加一个服务，并在「讲解和纠错」里选中它。'}</span>
           <button className="btn primary sm" onClick={() => setView('settings')}>
-            去设置
+            {tr('去设置')}
           </button>
         </div>
       )}
@@ -125,8 +126,8 @@ export default function AiView() {
       <div className={tab === 'correct' ? '' : 'view-hidden'}>
         <div className="ai-card corr-card">
           <div className="corr-input-head">
-            <div className="corr-title">语法与表达纠错</div>
-            <div className="mode-switch corr-modes" role="radiogroup" aria-label="文字类型">
+            <div className="corr-title">{tr('语法与表达纠错')}</div>
+            <div className="mode-switch corr-modes" role="radiogroup" aria-label={tr('文字类型')}>
               {[
                 ['written', '书面'],
                 ['spoken', '口语转写'],
@@ -147,7 +148,9 @@ export default function AiView() {
             className="corr-input"
             rows={5}
             value={text}
-            placeholder="输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。"
+            placeholder={tr(
+              '输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。',
+            )}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false);
@@ -157,7 +160,7 @@ export default function AiView() {
             <span className="corr-hint">{text.length} / 2000 · Ctrl+Enter 提交</span>
             {!text && (
               <button className="btn" onClick={() => setText(SAMPLE)}>
-                填入示例
+                {tr('填入示例')}
               </button>
             )}
             {state === 'loading' ? (
@@ -167,13 +170,13 @@ export default function AiView() {
                   window.api.aiCancel(reqRef.current);
                 }}
               >
-                停止
+                {tr('停止')}
               </button>
             ) : (
               <>
                 {result && (
                   <button className="btn" onClick={() => run(true)}>
-                    重新生成
+                    {tr('重新生成')}
                   </button>
                 )}
                 <button
@@ -181,12 +184,12 @@ export default function AiView() {
                   disabled={!text.trim() || text.length > 2000}
                   onClick={() => run(false)}
                 >
-                  开始纠错
+                  {tr('开始纠错')}
                 </button>
               </>
             )}
           </div>
-          {state === 'loading' && <div className="corr-loading">正在分析…</div>}
+          {state === 'loading' && <div className="corr-loading">{tr('正在分析…')}</div>}
           {state === 'error' && <div className="corr-error">纠错失败：{error}</div>}
         </div>
 
@@ -194,7 +197,7 @@ export default function AiView() {
           <div className="ai-card corr-result-card">
             <CorrectionView result={result} onAdd={addPhrase} onCopy={copy} />
             <div className="corr-foot">
-              {result.cached ? '来自缓存' : '刚刚生成'}
+              {result.cached ? tr('来自缓存') : tr('刚刚生成')}
               {result.model ? ` · ${result.model}` : ''} · AI 生成，仅供参考
             </div>
           </div>

@@ -10,6 +10,7 @@ import { QUIZ_TYPES, buildQuestion, pickType } from '../lib/quiz.js';
 import ChoiceCard from './quiz/ChoiceCard.jsx';
 import MistakesView from './MistakesView.jsx';
 import MyWordsView from './MyWordsView.jsx';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 
@@ -624,15 +625,15 @@ export default function VocabView() {
     <div className="vocab-page">
       <div className="spell-head vocab-head">
         <div className="seg-tabs">
-          <button className={`seg-tab ${tab === 'study' ? 'active' : ''}`} onClick={() => setTab('study')}>背单词</button>
+          <button className={`seg-tab ${tab === 'study' ? 'active' : ''}`} onClick={() => setTab('study')}>{tr('背单词')}</button>
           <button className={`seg-tab ${tab === 'library' ? 'active' : ''}`} onClick={() => setTab('library')}>
             生词库（{bankList.length}）
           </button>
           <button className={`seg-tab mistakes-tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>
-            错题本
+            {tr('错题本')}
           </button>
           <button className={`seg-tab mywords-tab ${tab === 'mywords' ? 'active' : ''}`} onClick={() => setTab('mywords')}>
-            我的难词
+            {tr('我的难词')}
           </button>
         </div>
         <div className="spell-head-right">
@@ -640,7 +641,7 @@ export default function VocabView() {
             className={`btn sm vocab-import-btn ${importTask.running ? 'running' : ''}`}
             onClick={importWords}
             disabled={busy}
-            title={importTask.running ? '正在导入并补全音标/释义，全部完成后才算导入完成' : '从文件导入生词'}
+            title={importTask.running ? tr('正在导入并补全音标/释义，全部完成后才算导入完成') : tr('从文件导入生词')}
           >
             {importTask.running ? (
               <>
@@ -648,14 +649,14 @@ export default function VocabView() {
                 <span className="vocab-import-label">导入中 {importTask.percent}%</span>
               </>
             ) : (
-              <><IconUpload size={12} /> 从文件导入生词</>
+              <><IconUpload size={12} /> {tr('从文件导入生词')}</>
             )}
           </button>
           <button
             className={`btn sm vocab-export-btn ${exportTask.running ? 'running' : ''}`}
             onClick={openExport}
             disabled={!libList.length || exportTask.running}
-            title={exportTask.running ? '正在后台导出，不影响使用其他功能' : '导出单词本'}
+            title={exportTask.running ? tr('正在后台导出，不影响使用其他功能') : tr('导出单词本')}
           >
             {exportTask.running ? (
               <>
@@ -663,7 +664,7 @@ export default function VocabView() {
                 <span className="vocab-export-label">导出中 {exportTask.percent}%</span>
               </>
             ) : (
-              <><IconDownload size={12} /> 导出单词本</>
+              <><IconDownload size={12} /> {tr('导出单词本')}</>
             )}
           </button>
         </div>
@@ -676,52 +677,52 @@ export default function VocabView() {
       ) : tab === 'study' ? (
         <>
           <div className="vocab-bar">
-            <span className="ctrl-label">词源</span>
-            <select className="mini-select wordlist-select" value={source} onChange={(e) => setSource(e.target.value)} title="背自己的生词库，或者按考试词表学新词">
+            <span className="ctrl-label">{tr('词源')}</span>
+            <select className="mini-select wordlist-select" value={source} onChange={(e) => setSource(e.target.value)} title={tr('背自己的生词库，或者按考试词表学新词')}>
               <option value="bank">我的生词库（{bankList.length}）</option>
               {lists.filter((l) => l.count).map((l) => (
                 <option key={l.tag} value={l.tag}>{l.name}（{l.count}）</option>
               ))}
             </select>
-            <span className="ctrl-label">背的顺序</span>
-            <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? '按词表学新词时按词频从常用到少用' : ''}>
+            <span className="ctrl-label">{tr('背的顺序')}</span>
+            <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? tr('按词表学新词时按词频从常用到少用') : ''}>
               {ORDERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
-            <span className="ctrl-label">题型</span>
+            <span className="ctrl-label">{tr('题型')}</span>
             <select
               className="mini-select quiz-type-select"
               value={quizType}
               onChange={(e) => useStore.getState().patchSettings({ quizType: e.target.value }).catch(() => {})}
-              title="认词 + 拼写是原来的玩法；选择题用数字键 1–4 作答"
+              title={tr('认词 + 拼写是原来的玩法；选择题用数字键 1–4 作答')}
             >
               {QUIZ_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
             </select>
-            <span className="ctrl-label">背几个</span>
+            <span className="ctrl-label">{tr('背几个')}</span>
             <input
               className="mini-num"
               type="number" min={1} max={9999}
               value={goal}
               onChange={(e) => setGoal(parseInt(e.target.value, 10) || 1)}
-              title="输入这次要背多少个单词"
+              title={tr('输入这次要背多少个单词')}
             />
             <button className="btn primary sm" onClick={buildSession}>
-              <IconShuffle size={12} /> 开始
+              <IconShuffle size={12} /> {tr('开始')}
             </button>
-            <button className="btn sm" onClick={cancelSession} disabled={!session.length} title="结束这次背单词，回到开始页">
-              取消
+            <button className="btn sm" onClick={cancelSession} disabled={!session.length} title={tr('结束这次背单词，回到开始页')}>
+              {tr('取消')}
             </button>
             {srsInfo ? (
-              <span className="srs-today" title="FSRS 间隔重复：今天到期要复习的词 / 今天还能学的新词">
-                今日待复习 <b>{srsInfo.dueNow}</b> · 新词 <b>{Math.min(srsInfo.newLeft, srsInfo.new)}</b>
+              <span className="srs-today" title={tr('FSRS 间隔重复：今天到期要复习的词 / 今天还能学的新词')}>
+                今日待复习 <b>{srsInfo.dueNow}</b> {tr('· 新词')} <b>{Math.min(srsInfo.newLeft, srsInfo.new)}</b>
               </span>
             ) : null}
             <span className="bar-sep" />
             <button
               className={`toggle ${settings && settings.autoSpeakVocab ? 'on' : ''}`}
               onClick={() => useStore.getState().patchSettings({ autoSpeakVocab: !(settings && settings.autoSpeakVocab) }).catch(() => {})}
-              title="打开后每换一个词自动播报；关闭时点播放键才读"
+              title={tr('打开后每换一个词自动播报；关闭时点播放键才读')}
             >
-              <IconPlay size={11} /> 自动播报 {settings && settings.autoSpeakVocab ? '开' : '关'}
+              <IconPlay size={11} /> 自动播报 {settings && settings.autoSpeakVocab ? tr('开') : tr('关')}
             </button>
             <div className="rate-chips small" style={{ marginLeft: 'auto' }}>
               {[0.5, 0.75, 1, 1.25, 1.5].map((r) => (
@@ -733,7 +734,7 @@ export default function VocabView() {
           </div>
 
           {listProgress ? (
-            <div className="wordlist-progress" title="词表收词口径来自 ECDICT，和官方大纲不完全一致">
+            <div className="wordlist-progress" title={tr('词表收词口径来自 ECDICT，和官方大纲不完全一致')}>
               <span className="wl-name">{(lists.find((l) => l.tag === source) || {}).name}</span>
               <div className="wl-bar">
                 <i className="wl-mastered" style={{ width: `${(listProgress.mastered / Math.max(1, listProgress.total)) * 100}%` }} />
@@ -745,22 +746,22 @@ export default function VocabView() {
 
           {finished ? (
             <div className="spell-card vocab-summary">
-              <div className="empty-title" style={{ fontSize: 17 }}>这一轮背完了</div>
+              <div className="empty-title" style={{ fontSize: 17 }}>{tr('这一轮背完了')}</div>
               <div className="summary-grid">
-                <div><div className="stat-num">{session.length}</div><div className="stat-label">本次目标</div></div>
-                <div><div className="stat-num" style={{ color: 'var(--green)' }}>{stats.correct}</div><div className="stat-label">拼对</div></div>
-                <div><div className="stat-num" style={{ color: 'var(--amber)' }}>{stats.unknown + stats.wrong}</div><div className="stat-label">不认识 / 拼错</div></div>
-                <div><div className="stat-num">{accuracy}%</div><div className="stat-label">正确率</div></div>
+                <div><div className="stat-num">{session.length}</div><div className="stat-label">{tr('本次目标')}</div></div>
+                <div><div className="stat-num" style={{ color: 'var(--green)' }}>{stats.correct}</div><div className="stat-label">{tr('拼对')}</div></div>
+                <div><div className="stat-num" style={{ color: 'var(--amber)' }}>{stats.unknown + stats.wrong}</div><div className="stat-label">{tr('不认识 / 拼错')}</div></div>
+                <div><div className="stat-num">{accuracy}%</div><div className="stat-label">{tr('正确率')}</div></div>
               </div>
               <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
-                <button className="btn primary" onClick={buildSession}>再背一轮</button>
-                <button className="btn" onClick={() => setTab('library')}>去生词库看看</button>
+                <button className="btn primary" onClick={buildSession}>{tr('再背一轮')}</button>
+                <button className="btn" onClick={() => setTab('library')}>{tr('去生词库看看')}</button>
               </div>
             </div>
           ) : !cur ? (
             <div className="spell-card">
               <div className="empty-title" style={{ fontSize: 15 }}>
-                {bankList.length ? '准备好了就开始' : '生词库还是空的'}
+                {bankList.length ? tr('准备好了就开始') : tr('生词库还是空的')}
               </div>
               <div className="empty-hint">
                 {bankList.length
@@ -769,11 +770,11 @@ export default function VocabView() {
               </div>
               <div style={{ marginTop: 16 }} className="inline empty-actions">
                 {bankList.length ? (
-                  <button className="btn primary" onClick={buildSession}>开始</button>
+                  <button className="btn primary" onClick={buildSession}>{tr('开始')}</button>
                 ) : (
-                  <button className="btn primary" onClick={importWords} disabled={busy}>从文件导入生词</button>
+                  <button className="btn primary" onClick={importWords} disabled={busy}>{tr('从文件导入生词')}</button>
                 )}
-                <button className="btn" onClick={() => setTab('library')}>打开生词库</button>
+                <button className="btn" onClick={() => setTab('library')}>{tr('打开生词库')}</button>
               </div>
             </div>
           ) : (
@@ -782,7 +783,7 @@ export default function VocabView() {
                 <span>第 {pos + 1} / {session.length} 个</span>
                 <div className="spell-progress"><div style={{ width: `${(progress / Math.max(1, session.length)) * 100}%` }} /></div>
                 <span>已背 {progress}</span>
-                {cur.fsrs ? <span className="tag-srs" title="FSRS 间隔重复：这是一个到期复习的词">复习</span> : <span className="tag-srs new" title="第一次学的新词">新词</span>}
+                {cur.fsrs ? <span className="tag-srs" title={tr('FSRS 间隔重复：这是一个到期复习的词')}>{tr('复习')}</span> : <span className="tag-srs new" title={tr('第一次学的新词')}>{tr('新词')}</span>}
                 {cur.wrong ? <span className="tag-bank">不认识 {cur.wrong} 次</span> : null}
               </div>
 
@@ -790,12 +791,12 @@ export default function VocabView() {
                 question ? (
                   <ChoiceCard question={question} onPick={onQuizPick} onPlay={() => playWord(cur.word)} />
                 ) : (
-                  <div className="quiz-card"><div className="quiz-title">出题中…</div></div>
+                  <div className="quiz-card"><div className="quiz-title">{tr('出题中…')}</div></div>
                 )
               ) : (
               <div className={`vocab-ask ${phase === 'ask' ? 'ask' : ''}`}>
                 <div className="vocab-ask-row">
-                  <button className="spell-btn vocab-play" onClick={() => playWord(cur.word)} title="点一下听发音">
+                  <button className="spell-btn vocab-play" onClick={() => playWord(cur.word)} title={tr('点一下听发音')}>
                     <IconVolume size={18} />
                   </button>
                   {phase === 'ask' ? (
@@ -806,7 +807,7 @@ export default function VocabView() {
                       <button
                         className="icon-btn peek-eye"
                         onClick={() => setAskShowDef((v) => !v)}
-                        title={askShowDef ? '遮住释义' : '提示：先看一个中文意思'}
+                        title={askShowDef ? tr('遮住释义') : tr('提示：先看一个中文意思')}
                       >
                         <IconEye size={13} />
                       </button>
@@ -815,13 +816,13 @@ export default function VocabView() {
                 </div>
                 {phase === 'ask' ? (
                   <>
-                    <div className="vocab-ask-title">你认识这个单词吗？</div>
+                    <div className="vocab-ask-title">{tr('你认识这个单词吗？')}</div>
                     <div className="known-split">
                       <button className="known-half known" onClick={markKnown} title={`认识，去拼写（${keys.known}）`}>
-                        认识
+                        {tr('认识')}
                       </button>
                       <button className="known-half unknown" onClick={() => openAnswer('unknown')} title={`不认识，直接看释义（${keys.unknown}）`}>
-                        不认识
+                        {tr('不认识')}
                       </button>
                     </div>
                   </>
@@ -832,19 +833,19 @@ export default function VocabView() {
               {phase === 'spell' ? (
                 <>
                   <div className="vocab-spell-hint">
-                    <div>听发音，把这个单词拼出来</div>
+                    <div>{tr('听发音，把这个单词拼出来')}</div>
                     <div className="wrong-left">还可以再试 {Math.max(0, wrongLimit - attempts)} 次</div>
                   </div>
                   <div className="spell-input-row">
                     <input
                       ref={inputRef}
                       className="spell-input"
-                      placeholder="输入你听到的单词…"
+                      placeholder={tr('输入你听到的单词…')}
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') submitSpell(); }}
                     />
-                    <button className="btn primary" onClick={submitSpell} disabled={!input.trim()}>检查</button>
+                    <button className="btn primary" onClick={submitSpell} disabled={!input.trim()}>{tr('检查')}</button>
                   </div>
                 </>
               ) : null}
@@ -854,47 +855,47 @@ export default function VocabView() {
                   {result && result.ok && (
                     <div className="easy-actions">
                       <button className="easy-btn" onClick={markEasy} disabled={result.easy} title={`标为简单，隔更久再出现（${keys.tooEasy}）`}>
-                        {result.easy ? '已标为简单' : '太简单了！'}
+                        {result.easy ? tr('已标为简单') : tr('太简单了！')}
                       </button>
-                      <button className="btn ghost sm" onClick={deleteCurrent} title="从生词库移除，以后不再出现">
-                        移出生词本
+                      <button className="btn ghost sm" onClick={deleteCurrent} title={tr('从生词库移除，以后不再出现')}>
+                        {tr('移出生词本')}
                       </button>
                     </div>
                   )}
                   <div className={`result-banner ${result && result.ok ? 'right' : 'wrong'}`}>
                     {result && result.ok ? <IconCheck size={16} /> : <IconClose size={16} />}
                     {result && result.quiz
-                      ? (result.ok ? '选对了，记住它' : '选错了，看看正确答案')
+                      ? (result.ok ? tr('选对了，记住它') : tr('选错了，看看正确答案'))
                       : result && result.ok
                       ? '拼写正确，记住它'
-                      : (result && result.reason === 'unknown' ? '不认识没关系，看看怎么记' : '这个词还没拼对，看看怎么记')}
+                      : (result && result.reason === 'unknown' ? tr('不认识没关系，看看怎么记') : tr('这个词还没拼对，看看怎么记'))}
                   </div>
 
                   <div className="vocab-word">
                     <span className="vocab-main">{cur.word}</span>
                     {detail && detail.phonetic ? <span className="vocab-ph">{detail.phonetic}</span> : null}
-                    <button className="icon-btn" onClick={() => playWord(cur.word)} title="再听一遍单词"><IconVolume size={14} /></button>
+                    <button className="icon-btn" onClick={() => playWord(cur.word)} title={tr('再听一遍单词')}><IconVolume size={14} /></button>
                   </div>
 
                   <div className="vocab-block">
-                    <div className="vocab-label">词性 + 中文意思</div>
+                    <div className="vocab-label">{tr('词性 + 中文意思')}</div>
                     <div className="vocab-text">
                       {detail && detail.defs && detail.defs.length
                         ? detail.defs.slice(0, 2).map((x, i) => <div key={i}>{x}</div>)
-                        : (detail && detail.zh ? detail.zh : (loadingDetail ? '查词典中…' : '（词典没查到，检查网络）'))}
+                        : (detail && detail.zh ? detail.zh : (loadingDetail ? tr('查词典中…') : tr('（词典没查到，检查网络）')))}
                     </div>
                   </div>
 
                   {detail && detail.mnemonic && (
                     <div className="vocab-block">
-                      <div className="vocab-label">联想记忆</div>
+                      <div className="vocab-label">{tr('联想记忆')}</div>
                       <div className="vocab-text">{detail.mnemonic}</div>
                     </div>
                   )}
 
                   {detail && detail.family && detail.family.length > 0 && (
                     <div className="vocab-block">
-                      <div className="vocab-label">单词派生</div>
+                      <div className="vocab-label">{tr('单词派生')}</div>
                       <div className="word-diff">
                         {detail.family.map((w) => <span className="word-chip ok" key={w}>{w}</span>)}
                       </div>
@@ -903,10 +904,10 @@ export default function VocabView() {
 
                   {detail && detail.example && (
                     <div className="vocab-block">
-                      <div className="vocab-label">例句</div>
+                      <div className="vocab-label">{tr('例句')}</div>
                       <div className="vocab-text en">
                         {detail.example}
-                        <button className="icon-btn inline-audio" onClick={() => playExample(detail.example)} title="播放例句">
+                        <button className="icon-btn inline-audio" onClick={() => playExample(detail.example)} title={tr('播放例句')}>
                           <IconPlay size={11} />
                         </button>
                       </div>
@@ -916,7 +917,7 @@ export default function VocabView() {
 
                   {detail && detail.sentence && (
                     <div className="vocab-block">
-                      <div className="vocab-label">导入原文</div>
+                      <div className="vocab-label">{tr('导入原文')}</div>
                       <div className="vocab-text en">{detail.sentence}</div>
                       {detail.senZh ? <div className="vocab-sub">{detail.senZh}</div> : null}
                     </div>
@@ -928,10 +929,10 @@ export default function VocabView() {
                       onClick={() => { setPhase('spell'); setInput(''); setTimeout(() => inputRef.current && inputRef.current.focus(), 30); }}
                       title={`重写一遍（${keys.rewrite}）`}
                     >
-                      重写一遍
+                      {tr('重写一遍')}
                     </button>
                     <button className="btn primary sm" onClick={nextWord}>
-                      {pos + 1 >= session.length ? '完成' : '下一个'} <IconNext size={12} />
+                      {pos + 1 >= session.length ? tr('完成') : tr('下一个')} <IconNext size={12} />
                     </button>
                   </div>
                 </div>
@@ -945,23 +946,23 @@ export default function VocabView() {
             <div className="vocab-search">
               <IconSearch size={12} />
               <input
-                placeholder="搜索生词"
+                placeholder={tr('搜索生词')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
             <select className="mini-select" value={libKind} onChange={(e) => { setLibKind(e.target.value); setPage(1); }}>
-              <option value="all">全部内容</option>
-              <option value="word">全单词</option>
-              <option value="phrase">全短语</option>
+              <option value="all">{tr('全部内容')}</option>
+              <option value="word">{tr('全单词')}</option>
+              <option value="phrase">{tr('全短语')}</option>
             </select>
             <select className="mini-select" value={libSort} onChange={(e) => { setLibSort(e.target.value); setPage(1); }}>
               {LIB_SORTS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
             </select>
             <div className="seg-tabs">
-              <button className={`seg-tab ${mask === 'word' ? 'active' : ''}`} onClick={() => setMask('word')}>遮挡单词</button>
-              <button className={`seg-tab ${mask === 'meaning' ? 'active' : ''}`} onClick={() => setMask('meaning')}>遮挡释义</button>
-              <button className={`seg-tab ${mask === 'none' ? 'active' : ''}`} onClick={() => setMask('none')}>不遮挡</button>
+              <button className={`seg-tab ${mask === 'word' ? 'active' : ''}`} onClick={() => setMask('word')}>{tr('遮挡单词')}</button>
+              <button className={`seg-tab ${mask === 'meaning' ? 'active' : ''}`} onClick={() => setMask('meaning')}>{tr('遮挡释义')}</button>
+              <button className={`seg-tab ${mask === 'none' ? 'active' : ''}`} onClick={() => setMask('none')}>{tr('不遮挡')}</button>
             </div>
             <button className="btn sm" onClick={removeSelected} disabled={!selected.length}>
               <IconTrash size={12} /> 删除 {selected.length ? `(${selected.length})` : ''}
@@ -977,7 +978,7 @@ export default function VocabView() {
                 <span className="bank-th" key={label}>
                   {label}
                   {idx < 4 && (
-                    <span className="col-resize" onMouseDown={(e) => startResize(idx + 1, e)} title="拖动调整列宽" />
+                    <span className="col-resize" onMouseDown={(e) => startResize(idx + 1, e)} title={tr('拖动调整列宽')} />
                   )}
                 </span>
               ))}
@@ -998,7 +999,7 @@ export default function VocabView() {
                   </span>
                   <div
                     className={`bank-word ${showWord ? '' : 'masked'}`}
-                    title={showWord ? '点击发音' : '点击显示单词'}
+                    title={showWord ? tr('点击发音') : tr('点击显示单词')}
                     onClick={() => {
                       if (!showWord) setRevealed((m) => ({ ...m, [w.word]: true }));
                       else playWord(w.word);
@@ -1016,7 +1017,7 @@ export default function VocabView() {
                     onClick={() => setRevealed((m) => ({ ...m, [w.word]: true }))}
                   >
                     <div className="bank-zh">{full}</div>
-                    {long ? <button className="zh-more" title="展开完整释义" onClick={(e) => { e.stopPropagation(); setZhTip(w.word); }}>…</button> : null}
+                    {long ? <button className="zh-more" title={tr('展开完整释义')} onClick={(e) => { e.stopPropagation(); setZhTip(w.word); }}>…</button> : null}
                     {showMeaning && zhTip === w.word && long ? (
                       <div className="bank-zh-pop">{full}</div>
                     ) : null}
@@ -1031,7 +1032,7 @@ export default function VocabView() {
             })}
             {!libList.length && (
               <div className="bank-empty">
-                {search ? '没有匹配的生词' : '生词本还是空的，先导入一些单词吧！'}
+                {search ? tr('没有匹配的生词') : tr('生词本还是空的，先导入一些单词吧！')}
               </div>
             )}
           </div>
@@ -1042,9 +1043,9 @@ export default function VocabView() {
             </div>
           ) : (
             <div className="pager">
-              <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
+              <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr('上一页')}</button>
               <span>{page} / {pageCount} 页 · 共 {libList.length} 词</span>
-              <button className="btn sm" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>下一页</button>
+              <button className="btn sm" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>{tr('下一页')}</button>
               <span className="hint-inline">每页 {pageSize} 词（设置里可改）</span>
             </div>
           )}
@@ -1054,44 +1055,44 @@ export default function VocabView() {
       {exportOpen && (
         <div className="modal-mask" onClick={() => setExportOpen(false)}>
           <div className="modal export-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">导出设置</div>
+            <div className="modal-title">{tr('导出设置')}</div>
             <div className="export-row">
-              <div className="export-label">导出格式</div>
+              <div className="export-label">{tr('导出格式')}</div>
               <div className="export-choices">
                 <button className={`choice ${exportFormat === 'csv' ? 'on' : ''}`} onClick={() => setExportFormat('csv')}>CSV</button>
                 <button className={`choice ${exportFormat === 'txt' ? 'on' : ''}`} onClick={() => setExportFormat('txt')}>TXT</button>
-                <button className={`choice export-anki ${exportFormat === 'anki' ? 'on' : ''}`} onClick={() => setExportFormat('anki')} title="Anki 2.1.55 及以上可以直接导入：正面单词 + 音标 + 发音，背面释义 + 例句">Anki</button>
+                <button className={`choice export-anki ${exportFormat === 'anki' ? 'on' : ''}`} onClick={() => setExportFormat('anki')} title={tr('Anki 2.1.55 及以上可以直接导入：正面单词 + 音标 + 发音，背面释义 + 例句')}>Anki</button>
               </div>
             </div>
             <div className="export-row export-path-row">
-              <div className="export-label">导出路径</div>
+              <div className="export-label">{tr('导出路径')}</div>
               <div className="export-path">
                 <input
                   className="export-path-input"
                   value={exportPath}
-                  placeholder="选择或直接输入导出目录"
+                  placeholder={tr('选择或直接输入导出目录')}
                   onChange={(e) => { setExportPath(e.target.value); setExportError(''); }}
                 />
-                <button className="btn sm" onClick={pickExportDir}>选择目录</button>
+                <button className="btn sm" onClick={pickExportDir}>{tr('选择目录')}</button>
               </div>
             </div>
             <div className="export-row">
-              <div className="export-label">导出项</div>
+              <div className="export-label">{tr('导出项')}</div>
               <div className="export-checks">
-                <label className="ck"><input type="checkbox" checked disabled /> 英文单词（必选）</label>
-                <label className="ck"><input type="checkbox" checked={exportPhonetic} onChange={(e) => setExportPhonetic(e.target.checked)} /> 音标</label>
-                <label className="ck"><input type="checkbox" checked={exportMeaning} onChange={(e) => setExportMeaning(e.target.checked)} /> 中文意思</label>
+                <label className="ck"><input type="checkbox" checked disabled /> {tr('英文单词（必选）')}</label>
+                <label className="ck"><input type="checkbox" checked={exportPhonetic} onChange={(e) => setExportPhonetic(e.target.checked)} /> {tr('音标')}</label>
+                <label className="ck"><input type="checkbox" checked={exportMeaning} onChange={(e) => setExportMeaning(e.target.checked)} /> {tr('中文意思')}</label>
                 {exportFormat === 'anki' && (
-                  <label className="ck export-audio"><input type="checkbox" checked={exportAudio} onChange={(e) => setExportAudio(e.target.checked)} /> 单词发音（mp3，需联网合成）</label>
+                  <label className="ck export-audio"><input type="checkbox" checked={exportAudio} onChange={(e) => setExportAudio(e.target.checked)} /> {tr('单词发音（mp3，需联网合成）')}</label>
                 )}
               </div>
             </div>
             <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? '生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）' : `生词本-日期.${exportFormat === 'txt' ? 'txt' : 'csv'}`}。音标和中文缺失时会在导出前自动补齐。</div>
             {exportError ? <div className="export-error">{exportError}</div> : null}
             <div className="modal-foot">
-              <button className="btn" onClick={startExport} title="关闭弹窗，导出放到后台继续，不影响其他操作">后台导出</button>
-              <button className="btn" onClick={() => setExportOpen(false)}>取消</button>
-              <button className="btn primary" onClick={startExport} disabled={exportTask.running}>导出</button>
+              <button className="btn" onClick={startExport} title={tr('关闭弹窗，导出放到后台继续，不影响其他操作')}>{tr('后台导出')}</button>
+              <button className="btn" onClick={() => setExportOpen(false)}>{tr('取消')}</button>
+              <button className="btn primary" onClick={startExport} disabled={exportTask.running}>{tr('导出')}</button>
             </div>
           </div>
         </div>

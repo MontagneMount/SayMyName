@@ -6,6 +6,7 @@ import { useStore } from '../store.js';
 import { computeStreak, dayKey, ruleFromSettings } from '../lib/streak.js';
 import BadgeWall from './stats/BadgeWall.jsx';
 import ReportCard from './stats/ReportCard.jsx';
+import { t as tr } from '../i18n/index.js';
 
 const RANGES = [7, 30, 90];
 const SRS_PARTS = [
@@ -57,7 +58,7 @@ export default function StatsView() {
   if (!data)
     return (
       <div className="stats-wrap">
-        <div className="chart-empty">正在统计…</div>
+        <div className="chart-empty">{tr('正在统计…')}</div>
       </div>
     );
 
@@ -81,8 +82,8 @@ export default function StatsView() {
     <div className="stats-wrap">
       <div className="stats-inner">
         <div className="stats-head">
-          <h2>学习统计</h2>
-          <div className="mode-switch stats-range" role="group" aria-label="统计范围">
+          <h2>{tr('学习统计')}</h2>
+          <div className="mode-switch stats-range" role="group" aria-label={tr('统计范围')}>
             {RANGES.map((r) => (
               <button key={r} className={`mode-btn ${days === r ? 'on' : ''}`} onClick={() => setDays(r)}>
                 近 {r} 天
@@ -93,22 +94,22 @@ export default function StatsView() {
 
         <div className="stat-cards">
           <StatCard
-            label="今天学习"
+            label={tr('今天学习')}
             value={fmtMin(today.minutes)}
             sub={`近 ${days} 天共 ${fmtMin(sumRange.minutes)}`}
           />
           <StatCard
-            label="今天跟读"
+            label={tr('今天跟读')}
             value={`${today.attempts} 次`}
             sub={today.avgScore != null ? `平均 ${today.avgScore} 分` : '还没跟读'}
           />
           <StatCard
-            label="今天复习单词"
+            label={tr('今天复习单词')}
             value={`${today.reviews} 个`}
             sub={`其中新词 ${today.newWords} 个，忘记 ${today.again} 次`}
           />
           <StatCard
-            label="今天听写"
+            label={tr('今天听写')}
             value={`${today.dictation} 题`}
             sub={today.dictation ? `正确率 ${pct(today.dictationOk, today.dictation)}%` : '还没听写'}
           />
@@ -118,15 +119,15 @@ export default function StatsView() {
           <div className="streak-head">
             <div className="streak-nums">
               <div>
-                <div className="stat-label">当前连续打卡</div>
+                <div className="stat-label">{tr('当前连续打卡')}</div>
                 <div className="stat-value streak-current">{streak.current} 天</div>
               </div>
               <div>
-                <div className="stat-label">最长连续</div>
+                <div className="stat-label">{tr('最长连续')}</div>
                 <div className="stat-value">{streak.longest} 天</div>
               </div>
               <div>
-                <div className="stat-label">累计打卡</div>
+                <div className="stat-label">{tr('累计打卡')}</div>
                 <div className="stat-value">{streak.checked} 天</div>
               </div>
             </div>
@@ -138,7 +139,7 @@ export default function StatsView() {
           </div>
           <Heatmap days={allDays} today={today_} rule={rule} frozen={streak.frozen} />
           <p className="setting-desc streak-rule">
-            打卡标准：
+            {tr('打卡标准：')}
             {[
               rule.minutes && `学习满 ${rule.minutes} 分钟`,
               rule.attempts && `跟读满 ${rule.attempts} 句`,
@@ -155,8 +156,8 @@ export default function StatsView() {
         <BadgeWall />
 
         <section className="setting-card">
-          <h3>每天学习时长（分钟）</h3>
-          <p className="setting-desc">有键盘鼠标操作或正在播放时才计时，离开超过 2 分钟的时间不算。</p>
+          <h3>{tr('每天学习时长（分钟）')}</h3>
+          <p className="setting-desc">{tr('有键盘鼠标操作或正在播放时才计时，离开超过 2 分钟的时间不算。')}</p>
           <BarChart
             data={daily.map((d) => ({ label: shortDay(d.day), value: d.minutes }))}
             unit=" 分钟"
@@ -167,7 +168,7 @@ export default function StatsView() {
 
         <div className="stats-two">
           <section className="setting-card">
-            <h3>跟读平均分</h3>
+            <h3>{tr('跟读平均分')}</h3>
             <p className="setting-desc">
               近 {days} 天跟读 {sumRange.attempts} 次。
             </p>
@@ -178,7 +179,7 @@ export default function StatsView() {
             />
           </section>
           <section className="setting-card">
-            <h3>每天复习单词</h3>
+            <h3>{tr('每天复习单词')}</h3>
             <p className="setting-desc">
               近 {days} 天复习 {sumRange.reviews} 次，听写 {sumRange.dictation} 题。
             </p>
@@ -192,10 +193,10 @@ export default function StatsView() {
         </div>
 
         <section className="setting-card">
-          <h3>生词本记忆状态</h3>
+          <h3>{tr('生词本记忆状态')}</h3>
           {srsTotal ? (
             <>
-              <div className="srs-bar" role="img" aria-label="生词本记忆状态分布">
+              <div className="srs-bar" role="img" aria-label={tr('生词本记忆状态分布')}>
                 {SRS_PARTS.map((p) =>
                   vocab[p.key] ? (
                     <span
@@ -219,7 +220,7 @@ export default function StatsView() {
               </div>
             </>
           ) : (
-            <div className="chart-empty">生词本还是空的</div>
+            <div className="chart-empty">{tr('生词本还是空的')}</div>
           )}
         </section>
 

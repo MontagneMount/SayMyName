@@ -1,6 +1,7 @@
 import React from 'react';
 import useWidth from '../charts/useWidth.js';
 import { addDays, levelOf, parseDay } from '../../lib/streak.js';
+import { t as tr } from '../../i18n/index.js';
 
 const WEEKS = 53;
 const WD = ['一', '', '三', '', '五', '', '日'];
@@ -39,7 +40,7 @@ export default function Heatmap({ days = {}, today, rule, frozen = [] }) {
 
   return (
     <div ref={boxRef} className="heatmap-box">
-      <svg className="heatmap" width={left + step * WEEKS} height={H} role="img" aria-label="近一年打卡热力图">
+      <svg className="heatmap" width={left + step * WEEKS} height={H} role="img" aria-label={tr('近一年打卡热力图')}>
         {months.map((m) => (
           <text key={m.w} className="hm-label" x={left + m.w * step} y={10}>
             {m.label}
@@ -68,13 +69,13 @@ export default function Heatmap({ days = {}, today, rule, frozen = [] }) {
         ))}
       </svg>
       <div className="hm-legend">
-        <span>少</span>
+        <span>{tr('少')}</span>
         {[0, 1, 2, 3, 4].map((l) => (
           <i key={l} className={`hm-l${l}`} title={LEVEL_TEXT[l]} />
         ))}
-        <span>多</span>
+        <span>{tr('多')}</span>
         <i className="hm-l0 hm-frozen" />
-        <span>补签</span>
+        <span>{tr('补签')}</span>
       </div>
     </div>
   );

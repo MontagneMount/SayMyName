@@ -1357,4 +1357,31 @@ module.exports = [
     expect: `window.__qtKinds === 'translate,tts' && ((window.__qtRes === '已取消' || /已取消/.test(window.__qtRes)) && window.__qtState === 'canceled' || window.__qtRes === 'done') && window.__qtLimits.tts === 2 && window.__qtLimits.translate === 2`,
     after: `(async () => { if (window.__qtId) await window.api.removeDoc(window.__qtId).catch(() => {}); await window.api.queueClear(); delete window.__qtId; delete window.__qtKinds; delete window.__qtRes; delete window.__qtState; delete window.__qtLimits; })()`,
   },
+  // 2.6.4 英文界面（第二批）：设置页、学习统计切到英文后基本没有中文（统计页里中文占比 < 15%，素材标题等用户内容除外）
+  {
+    name: 'i18n-en-pages',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      await S.getState().patchSettings({ uiLang: 'en' });
+      S.getState().setView('stats');
+      await sleep(800);
+      const txt = (document.querySelector('.main') || document.body).innerText;
+      const cjk = (txt.match(/[\u4e00-\u9fa5]/g) || []).length;
+      window.__enRatio = cjk / Math.max(1, txt.replace(/\\s/g, '').length);
+      S.getState().setView('settings');
+      await sleep(500);
+      window.__enSettings = document.body.innerText.includes('Interface language') && document.body.innerText.includes('Daily goals');
+    })()`,
+    wait: 300,
+    check: ['.tab'],
+    expect: `window.__enSettings === true && window.__enRatio < 0.15`,
+    after: `(async () => {
+      const S = window.__msStore;
+      await S.getState().patchSettings({ uiLang: 'zh-CN' });
+      S.getState().setView('study');
+      delete window.__enRatio; delete window.__enSettings;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];

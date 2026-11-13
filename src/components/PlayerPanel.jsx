@@ -7,6 +7,7 @@ import ScoreCard from './ScoreCard.jsx';
 import { IconPlay, IconMic, IconRepeat, IconStop, IconPause } from './Icons.jsx';
 import LineChart from './charts/LineChart.jsx';
 import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 
@@ -135,10 +136,10 @@ export default function PlayerPanel() {
     return (
       <div className="side-panel">
         <div className="panel-block">
-          <div className="panel-title">还没有素材</div>
+          <div className="panel-title">{tr('还没有素材')}</div>
           <div className="card-note" style={{ marginTop: 8 }}>
-            从左侧导入英语素材（TXT / PDF / Word / MP3 / MP4 / 视频链接），也可以直接粘贴一段英文。
-            系统会自动断句、翻译并生成配音。
+            {tr('从左侧导入英语素材（TXT / PDF / Word / MP3 / MP4 / 视频链接），也可以直接粘贴一段英文。')}
+            {tr('系统会自动断句、翻译并生成配音。')}
           </div>
         </div>
       </div>
@@ -422,11 +423,11 @@ export default function PlayerPanel() {
         </div>
 
         <div className="voice-row">
-          <span className="ctrl-label">音色</span>
+          <span className="ctrl-label">{tr('音色')}</span>
           <select className="voice-select" value={currentVoice} onChange={(e) => changeVoice(e.target.value)}>
             {doc.playbackPath ? (
-              <optgroup label="素材原声">
-                <option value="original">原声（素材里的原始人声）</option>
+              <optgroup label={tr('素材原声')}>
+                <option value="original">{tr('原声（素材里的原始人声）')}</option>
               </optgroup>
             ) : null}
             {voiceGroups.map((g) => (
@@ -440,7 +441,7 @@ export default function PlayerPanel() {
         </div>
 
         <div className="ctrl-line">
-          <span className="ctrl-label">语速</span>
+          <span className="ctrl-label">{tr('语速')}</span>
           <div className="rate-chips">
             {RATES.map((r) => (
               <button key={r} className={`rate-chip ${Math.abs(rate - r) < 0.001 ? 'on' : ''}`} onClick={() => changeRate(r)}>
@@ -451,11 +452,11 @@ export default function PlayerPanel() {
         </div>
 
         <div className="transport-line">
-          <button className={`transport-btn ${playing ? 'on' : ''}`} onClick={toggleTransport} title="从当前选中的句子开始播放；再点一下停止">
+          <button className={`transport-btn ${playing ? 'on' : ''}`} onClick={toggleTransport} title={tr('从当前选中的句子开始播放；再点一下停止')}>
             {playing ? <IconStop size={14} /> : <IconPlay size={14} />}
-            {playing ? '停止' : '播放'}
+            {playing ? tr('停止') : tr('播放')}
           </button>
-          <button className={`toggle loop-btn ${loopMode !== 'off' ? 'on' : ''}`} onClick={cycleLoop} title="切换循环方式">
+          <button className={`toggle loop-btn ${loopMode !== 'off' ? 'on' : ''}`} onClick={cycleLoop} title={tr('切换循环方式')}>
             <IconRepeat size={12} /> {loopMeta.short}
           </button>
         </div>
@@ -468,18 +469,18 @@ export default function PlayerPanel() {
 
       {speakers.length >= 2 && (
         <div className="panel-block rp-block">
-          <div className="panel-title">角色扮演</div>
+          <div className="panel-title">{tr('角色扮演')}</div>
           <div className="ctrl-line">
-            <span className="ctrl-label">我演</span>
+            <span className="ctrl-label">{tr('我演')}</span>
             <select className="mini-select rp-select" value={rpMe} disabled={mode === 'roleplay'} onChange={(e) => setRpMe(e.target.value)}>
-              <option value="">不扮演（全部播放）</option>
+              <option value="">{tr('不扮演（全部播放）')}</option>
               {speakers.map((sp) => (
                 <option key={sp} value={sp}>{sp}</option>
               ))}
             </select>
             <button className={`btn ${mode === 'roleplay' ? '' : 'primary'} rp-start`} disabled={!rpMe && mode !== 'roleplay'} onClick={toggleRoleplay}>
               {mode === 'roleplay' ? <IconStop size={13} /> : <IconPlay size={13} />}
-              {mode === 'roleplay' ? '停止' : '开始'}
+              {mode === 'roleplay' ? tr('停止') : tr('开始')}
             </button>
           </div>
           {rpTurn ? (
@@ -488,21 +489,21 @@ export default function PlayerPanel() {
                 <span className="rec-dot" /> 轮到你（{rpMe}）：<span className="rec-timer">{Math.max(0, rpTurn.limit - rpTurn.secs).toFixed(0)}s</span>
               </div>
               <div className="rp-turn-text">{rpTurn.text}</div>
-              <button className="btn primary rp-done" onClick={() => rpDoneRef.current && rpDoneRef.current()}>我说完了</button>
+              <button className="btn primary rp-done" onClick={() => rpDoneRef.current && rpDoneRef.current()}>{tr('我说完了')}</button>
             </div>
           ) : (
-            <div className="hint-inline">从当前句开始：别人的台词自动播放，轮到你的那句不播放，直接录音评分，然后接着往下。</div>
+            <div className="hint-inline">{tr('从当前句开始：别人的台词自动播放，轮到你的那句不播放，直接录音评分，然后接着往下。')}</div>
           )}
         </div>
       )}
 
       <div className="panel-block">
-        <div className="panel-title">影子跟读</div>
+        <div className="panel-title">{tr('影子跟读')}</div>
         {mode === 'recording' ? (
           <div className="rec-live">
             <div className="rec-head">
               <span className="rec-dot" />
-              <span>正在录音</span>
+              <span>{tr('正在录音')}</span>
               <span className="rec-timer">{secs.toFixed(1)}s</span>
             </div>
             <div className="level-meter">
@@ -513,8 +514,8 @@ export default function PlayerPanel() {
               })}
             </div>
             <div className="rec-actions" style={{ marginTop: 10 }}>
-              <button className="btn primary" onClick={stopAndScore}><IconStop size={13} /> 停止并评分</button>
-              <button className="btn" onClick={cancelRecord}>取消</button>
+              <button className="btn primary" onClick={stopAndScore}><IconStop size={13} /> {tr('停止并评分')}</button>
+              <button className="btn" onClick={cancelRecord}>{tr('取消')}</button>
             </div>
           </div>
         ) : (
@@ -522,9 +523,9 @@ export default function PlayerPanel() {
             <div className="rec-actions">
               <button className="btn primary shadow-btn" onClick={startShadow} disabled={mode === 'scoring' || mode === 'roleplay'}>
                 {preListen ? <IconPlay size={13} /> : <IconMic size={13} />}
-                {preListen ? '先听后读' : '直接朗读'}
+                {preListen ? tr('先听后读') : tr('直接朗读')}
               </button>
-              {mode === 'scoring' && <span style={{ color: 'var(--accent)', fontWeight: 600 }}>正在评分…</span>}
+              {mode === 'scoring' && <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{tr('正在评分…')}</span>}
             </div>
             <div className="ctrl-line" style={{ marginTop: 10 }}>
               <button
@@ -534,30 +535,30 @@ export default function PlayerPanel() {
                   setPreListen(v);
                   patchSettings({ preListen: v }).catch(() => {});
                 }}
-                title="开着＝先播一遍再录；关掉＝点一下直接开始录"
+                title={tr('开着＝先播一遍再录；关掉＝点一下直接开始录')}
               >
-                先播一遍再录
+                {tr('先播一遍再录')}
               </button>
-              <span className="hint-inline">录音最长 30 秒</span>
+              <span className="hint-inline">{tr('录音最长 30 秒')}</span>
             </div>
           </>
         )}
 
       <div className="panel-sub">
-        <div className="panel-subtitle">评分与建议</div>
+        <div className="panel-subtitle">{tr('评分与建议')}</div>
 
         <div className="avg-card">
-          <div className="avg-score">平均得分：<b>{avg}</b></div>
+          <div className="avg-score">{tr('平均得分：')}<b>{avg}</b></div>
           <div className="avg-comment">{avgComment(avg, allDone)}</div>
           <div className="avg-meta">{scoredSegs.length} / {total} 句参与评分</div>
           {curve.length ? (
-            <div className="progress-curve" title="按天统计：当天每句的最好分再求平均">
-              <div className="pc-title">进步曲线</div>
+            <div className="progress-curve" title={tr('按天统计：当天每句的最好分再求平均')}>
+              <div className="pc-title">{tr('进步曲线')}</div>
               <LineChart height={86} data={curve.map((c) => ({ label: c.day.slice(5), value: c.avg }))} unit=" 分" ariaLabel="这篇素材的进步曲线" />
             </div>
           ) : null}
           {paceDays.length ? (
-            <div className="progress-curve pace-curve" title="按天统计：当天每次跟读的语速（每分钟词数）求平均">
+            <div className="progress-curve pace-curve" title={tr('按天统计：当天每次跟读的语速（每分钟词数）求平均')}>
               <div className="pc-title">
                 语速趋势 · 平均 <b className="pace-avg">{paceAvg}</b> 词/分{refWpm ? `（参考约 ${refWpm}）` : ''}
               </div>
@@ -573,7 +574,7 @@ export default function PlayerPanel() {
         ) : scoreError ? (
           <div className="card-note error-note">
             {scoreError}
-            <div style={{ marginTop: 8 }}><button className="btn sm" onClick={startShadow}>重试</button></div>
+            <div style={{ marginTop: 8 }}><button className="btn sm" onClick={startShadow}>{tr('重试')}</button></div>
           </div>
         ) : seg.lastScore ? (
           <div className="card-note">
@@ -581,7 +582,7 @@ export default function PlayerPanel() {
           </div>
         ) : (
           <div className="card-note">
-            跟读后这里会显示总分、准确度、流利度、音量，以及哪些词漏读或读偏了。
+            {tr('跟读后这里会显示总分、准确度、流利度、音量，以及哪些词漏读或读偏了。')}
           </div>
         )}
       </div>

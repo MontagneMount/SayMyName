@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
-import { useT, LANGS } from '../i18n/index.js';
+import { t as tr, useT, LANGS } from '../i18n/index.js';
 import BRAND from '../brand.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { THEMES, ACCENTS } from '../lib/theme.js';
@@ -18,7 +18,7 @@ function HotkeyInput({ label, value, onSet }) {
         className="hotkey-input"
         readOnly
         value={value}
-        placeholder="按一个键"
+        placeholder={tr('按一个键')}
         onKeyDown={(e) => {
           e.preventDefault();
           if (e.key === 'Escape') return;
@@ -114,14 +114,14 @@ export default function SettingsView() {
     <div className="settings-wrap" ref={wrapRef}>
       <div className="settings-inner">
 
-        <div className="settings-section-title">一、学习与跟读</div>
-        <div className="settings-section-hint">跟读播放、循环次数，改了立刻生效。</div>
+        <div className="settings-section-title">{tr('一、学习与跟读')}</div>
+        <div className="settings-section-hint">{tr('跟读播放、循环次数，改了立刻生效。')}</div>
 
         <div className="setting-card">
-          <h3>跟读循环</h3>
-          <p className="setting-desc">控制跟读页面「单句循环 / 全篇循环」每一轮重复多少次。</p>
+          <h3>{tr('跟读循环')}</h3>
+          <p className="setting-desc">{tr('控制跟读页面「单句循环 / 全篇循环」每一轮重复多少次。')}</p>
 
-          <Field label="单句循环次数" help="循环方式选「单句循环」时，每句重复多少遍">
+          <Field label={tr('单句循环次数')} help={tr('循环方式选「单句循环」时，每句重复多少遍')}>
             <input
               type="number" min={1} max={50} style={{ width: 100 }}
               value={settings.singleLoopCount}
@@ -129,7 +129,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="全篇循环次数" help="循环方式选「全篇循环」时，从当前句读到最后重复多少遍">
+          <Field label={tr('全篇循环次数')} help={tr('循环方式选「全篇循环」时，从当前句读到最后重复多少遍')}>
             <input
               type="number" min={1} max={50} style={{ width: 100 }}
               value={settings.allLoopCount}
@@ -137,15 +137,15 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="A/B 对比默认方式" help="句子右侧「A/B」按钮：交替＝原声 → 我的 → 原声；循环交替＝原声 → 我的重复几遍；叠加＝同时播放（我的录音会先去掉开头静音）">
+          <Field label={tr('A/B 对比默认方式')} help={tr('句子右侧「A/B」按钮：交替＝原声 → 我的 → 原声；循环交替＝原声 → 我的重复几遍；叠加＝同时播放（我的录音会先去掉开头静音）')}>
             <select className="ab-mode-select" value={settings.abMode || 'alternate'} onChange={(e) => save({ abMode: e.target.value })}>
-              <option value="alternate">交替</option>
-              <option value="loop">循环交替</option>
-              <option value="overlay">叠加</option>
+              <option value="alternate">{tr('交替')}</option>
+              <option value="loop">{tr('循环交替')}</option>
+              <option value="overlay">{tr('叠加')}</option>
             </select>
           </Field>
 
-          <Field label="循环交替次数" help="「循环交替」时原声和我的各播几遍">
+          <Field label={tr('循环交替次数')} help={tr('「循环交替」时原声和我的各播几遍')}>
             <input
               type="number" min={1} max={10} style={{ width: 100 }}
               value={settings.abLoops || 3}
@@ -153,7 +153,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="叠加时我的录音音量" help="往左原声更响，往右我的录音更响">
+          <Field label={tr('叠加时我的录音音量')} help={tr('往左原声更响，往右我的录音更响')}>
             <input
               type="range" min={0} max={1} step={0.1} style={{ width: 160 }}
               value={settings.abBalance ?? 0.5}
@@ -164,10 +164,10 @@ export default function SettingsView() {
         </div>
 
         <div className="setting-card">
-          <h3>听写与背词</h3>
-          <p className="setting-desc">题量、挖空、取词难度、音标体系和生词库分页都在这里。</p>
+          <h3>{tr('听写与背词')}</h3>
+          <p className="setting-desc">{tr('题量、挖空、取词难度、音标体系和生词库分页都在这里。')}</p>
 
-          <Field label="听写题量上限" help="最小值 100，可调到 9999；听写页的下拉选项会跟着变长">
+          <Field label={tr('听写题量上限')} help={tr('最小值 100，可调到 9999；听写页的下拉选项会跟着变长')}>
             <input
               type="number" min={100} max={9999} style={{ width: 120 }}
               value={settings.spellMax}
@@ -178,7 +178,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="背单词拼错几次后显示答案" help="默认 1 次；改成 5 就是第 5 次拼错才亮出中文和例句">
+          <Field label={tr('背单词拼错几次后显示答案')} help={tr('默认 1 次；改成 5 就是第 5 次拼错才亮出中文和例句')}>
             <input
               type="number" min={1} max={9} style={{ width: 100 }}
               value={settings.spellWrongLimit}
@@ -186,7 +186,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field top label="外观" help="护眼是暖色低对比，适合长时间看；高对比是纯黑白、边框更清楚。主题色只在白天 / 夜晚模式下生效。跟随系统时按 Windows 的深浅色自动切换白天 / 夜晚。">
+          <Field top label={tr('外观')} help={tr('护眼是暖色低对比，适合长时间看；高对比是纯黑白、边框更清楚。主题色只在白天 / 夜晚模式下生效。跟随系统时按 Windows 的深浅色自动切换白天 / 夜晚。')}>
             <div className="goal-inputs">
               <select className="mini-select theme-select" value={settings.theme || 'light'} onChange={(e) => useStore.getState().setTheme(e.target.value)}>
                 {THEMES.map((t) => (
@@ -199,12 +199,12 @@ export default function SettingsView() {
                 ))}
               </select>
               <label className="goal-input">
-                <input type="checkbox" className="theme-system" checked={!!settings.themeFollowSystem} onChange={(e) => useStore.getState().setAppearance({ themeFollowSystem: e.target.checked })} /> 跟随系统
+                <input type="checkbox" className="theme-system" checked={!!settings.themeFollowSystem} onChange={(e) => useStore.getState().setAppearance({ themeFollowSystem: e.target.checked })} /> {tr('跟随系统')}
               </label>
             </div>
           </Field>
 
-          <Field top label={tr('界面语言')} help={tr('切换后立即生效。目前英文覆盖顶栏、素材栏、导入弹窗、关于和新手引导，其它页面陆续补齐；缺译的地方显示中文。')}>
+          <Field top label={tr('界面语言')} help={tr('切换后立即生效；个别还没翻译的地方显示中文。')}>
             <div className="goal-inputs">
               <select className="mini-select ui-lang" aria-label="Language" value={settings.uiLang || 'zh-CN'} onChange={(e) => save({ uiLang: e.target.value })}>
                 {LANGS.map((l) => (
@@ -214,24 +214,24 @@ export default function SettingsView() {
             </div>
           </Field>
 
-          <Field top label="字号与缩放" help="句子区的英文字号（5 档）、行距和字体；阅读障碍友好字体需要系统装有 OpenDyslexic 或 Lexend，没装时用 Verdana。界面缩放影响整个窗口（80%–150%，也可以用 Ctrl + / Ctrl -）。">
+          <Field top label={tr('字号与缩放')} help={tr('句子区的英文字号（5 档）、行距和字体；阅读障碍友好字体需要系统装有 OpenDyslexic 或 Lexend，没装时用 Verdana。界面缩放影响整个窗口（80%–150%，也可以用 Ctrl + / Ctrl -）。')}>
             <div className="goal-inputs">
-              <select className="mini-select reading-size" aria-label="句子字号" value={settings.readingSize || 3} onChange={(e) => save({ readingSize: Number(e.target.value) })}>
+              <select className="mini-select reading-size" aria-label={tr('句子字号')} value={settings.readingSize || 3} onChange={(e) => save({ readingSize: Number(e.target.value) })}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n} value={n}>{['特小', '小', '标准', '大', '特大'][n - 1]}字号</option>
                 ))}
               </select>
-              <select className="mini-select reading-leading" aria-label="行距" value={settings.readingLeading || 'normal'} onChange={(e) => save({ readingLeading: e.target.value })}>
-                <option value="normal">标准行距</option>
-                <option value="relaxed">宽松行距</option>
-                <option value="loose">很宽行距</option>
+              <select className="mini-select reading-leading" aria-label={tr('行距')} value={settings.readingLeading || 'normal'} onChange={(e) => save({ readingLeading: e.target.value })}>
+                <option value="normal">{tr('标准行距')}</option>
+                <option value="relaxed">{tr('宽松行距')}</option>
+                <option value="loose">{tr('很宽行距')}</option>
               </select>
-              <select className="mini-select reading-font" aria-label="英文字体" value={settings.readingFont || 'sans'} onChange={(e) => save({ readingFont: e.target.value })}>
-                <option value="sans">无衬线体</option>
-                <option value="serif">衬线体</option>
-                <option value="dyslexic">阅读障碍友好</option>
+              <select className="mini-select reading-font" aria-label={tr('英文字体')} value={settings.readingFont || 'sans'} onChange={(e) => save({ readingFont: e.target.value })}>
+                <option value="sans">{tr('无衬线体')}</option>
+                <option value="serif">{tr('衬线体')}</option>
+                <option value="dyslexic">{tr('阅读障碍友好')}</option>
               </select>
-              <select className="mini-select ui-zoom" aria-label="界面缩放" value={settings.uiZoom || 100} onChange={(e) => save({ uiZoom: Number(e.target.value) })}>
+              <select className="mini-select ui-zoom" aria-label={tr('界面缩放')} value={settings.uiZoom || 100} onChange={(e) => save({ uiZoom: Number(e.target.value) })}>
                 {[80, 90, 100, 110, 125, 150].map((n) => (
                   <option key={n} value={n}>界面 {n}%</option>
                 ))}
@@ -242,24 +242,24 @@ export default function SettingsView() {
 
           <GlobalHotkeys settings={settings} save={save} notify={notify} />
 
-          <Field top label="视频画面" help="本地视频导入后在学习页显示原画面（不能直接播的格式会转成 mp4）；链接导入默认只下载音频，勾选后下载 ≤720p 的画面，文件会大很多。">
+          <Field top label={tr('视频画面')} help={tr('本地视频导入后在学习页显示原画面（不能直接播的格式会转成 mp4）；链接导入默认只下载音频，勾选后下载 ≤720p 的画面，文件会大很多。')}>
             <div className="goal-inputs">
               <label className="goal-input">
-                <input type="checkbox" className="video-local" checked={settings.videoPanel !== false} onChange={(e) => save({ videoPanel: e.target.checked })} /> 本地视频保留画面
+                <input type="checkbox" className="video-local" checked={settings.videoPanel !== false} onChange={(e) => save({ videoPanel: e.target.checked })} /> {tr('本地视频保留画面')}
               </label>
               <label className="goal-input">
-                <input type="checkbox" className="video-url" checked={!!settings.urlVideo} onChange={(e) => save({ urlVideo: e.target.checked })} /> 链接导入带画面（≤720p）
+                <input type="checkbox" className="video-url" checked={!!settings.urlVideo} onChange={(e) => save({ urlVideo: e.target.checked })} /> {tr('链接导入带画面（≤720p）')}
               </label>
             </div>
           </Field>
 
-          <Field label="周报月报" help="每周一打开时弹出上周的周报，每月 1 号弹出上个月的月报（同一周期只弹一次，没有学习记录就不弹）。随时可以在「学习统计」里看。">
+          <Field label={tr('周报月报')} help={tr('每周一打开时弹出上周的周报，每月 1 号弹出上个月的月报（同一周期只弹一次，没有学习记录就不弹）。随时可以在「学习统计」里看。')}>
             <label className="goal-input">
-              <input type="checkbox" className="report-auto" checked={settings.reportAuto !== false} onChange={(e) => save({ reportAuto: e.target.checked })} /> 自动弹出
+              <input type="checkbox" className="report-auto" checked={settings.reportAuto !== false} onChange={(e) => save({ reportAuto: e.target.checked })} /> {tr('自动弹出')}
             </label>
           </Field>
 
-          <Field label="每日目标" help="顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项">
+          <Field label={tr('每日目标')} help={tr('顶栏的进度环按这几项的平均完成度画；当天全部达成时提示一次。填 0 表示不设这一项')}>
             <div className="goal-inputs">
               {[
                 ['attempts', '跟读', '句'],
@@ -281,10 +281,10 @@ export default function SettingsView() {
             </div>
           </Field>
 
-          <Field label="考试倒计时" help="填了日期后顶栏显示“距××还有几天”；清空日期就不显示">
+          <Field label={tr('考试倒计时')} help={tr('填了日期后顶栏显示“距××还有几天”；清空日期就不显示')}>
             <div className="goal-inputs">
               <input
-                className="exam-name" placeholder="考试名称，如 雅思" style={{ width: 140 }}
+                className="exam-name" placeholder={tr('考试名称，如 雅思')} style={{ width: 140 }}
                 value={settings.examName || ''}
                 onChange={(e) => save({ examName: e.target.value.slice(0, 20) })}
               />
@@ -296,20 +296,20 @@ export default function SettingsView() {
             </div>
           </Field>
 
-          <Field label="桌面提醒" help="到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30。需要程序开着（托盘常驻以后再做）">
+          <Field label={tr('桌面提醒')} help={tr('到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30。需要程序开着（托盘常驻以后再做）')}>
             <div className="goal-inputs">
               <label className="goal-input">
                 <input type="checkbox" className="reminder-on" checked={!!settings.reminderEnabled} onChange={(e) => save({ reminderEnabled: e.target.checked })} />
-                开启
+                {tr('开启')}
               </label>
               <ReminderTimes value={settings.reminderTimes} onSave={(v) => save({ reminderTimes: v })} />
               <button className="btn sm reminder-test" onClick={() => window.api.reminderTest().then((ok) => !ok && notify('这台电脑不支持系统通知', 'error'))}>
-                试一下
+                {tr('试一下')}
               </button>
             </div>
           </Field>
 
-          <Field label="打卡：每天学习几分钟" help="学习统计里的打卡标准，三项任意一项达标就算当天打卡；填 0 表示不看这一项。默认 10 分钟">
+          <Field label={tr('打卡：每天学习几分钟')} help={tr('学习统计里的打卡标准，三项任意一项达标就算当天打卡；填 0 表示不看这一项。默认 10 分钟')}>
             <input
               type="number" min={0} max={600} style={{ width: 100 }}
               value={settings.checkinMinutes ?? 10}
@@ -317,7 +317,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="打卡：或者跟读几句" help="默认 20 句；填 0 表示不看这一项">
+          <Field label={tr('打卡：或者跟读几句')} help={tr('默认 20 句；填 0 表示不看这一项')}>
             <input
               type="number" min={0} max={1000} style={{ width: 100 }}
               value={settings.checkinAttempts ?? 20}
@@ -325,7 +325,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="打卡：或者复习几个单词" help="默认 30 个；填 0 表示不看这一项">
+          <Field label={tr('打卡：或者复习几个单词')} help={tr('默认 30 个；填 0 表示不看这一项')}>
             <input
               type="number" min={0} max={1000} style={{ width: 100 }}
               value={settings.checkinReviews ?? 30}
@@ -333,7 +333,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="每月几张补签卡" help="漏打卡一天时自动用掉一张，连续天数不清零；每个自然月重新发。默认 1，填 0 关闭">
+          <Field label={tr('每月几张补签卡')} help={tr('漏打卡一天时自动用掉一张，连续天数不清零；每个自然月重新发。默认 1，填 0 关闭')}>
             <input
               type="number" min={0} max={10} style={{ width: 100 }}
               value={settings.streakFreezePerMonth ?? 1}
@@ -341,7 +341,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="每句保留几条跟读录音" help="跟读历史里每句只留最近这么多条录音，更旧的自动删除，省磁盘空间。默认 10">
+          <Field label={tr('每句保留几条跟读录音')} help={tr('跟读历史里每句只留最近这么多条录音，更旧的自动删除，省磁盘空间。默认 10')}>
             <input
               type="number" min={1} max={100} style={{ width: 100 }}
               value={settings.historyKeep || 10}
@@ -349,7 +349,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="每天最多学几个新词" help="背单词的「今日到期 + 新词」模式里，每天新加入复习的词数上限（FSRS 间隔重复）">
+          <Field label={tr('每天最多学几个新词')} help={tr('背单词的「今日到期 + 新词」模式里，每天新加入复习的词数上限（FSRS 间隔重复）')}>
             <input
               type="number" min={1} max={500} style={{ width: 100 }}
               value={settings.srsNewPerDay || 20}
@@ -357,7 +357,7 @@ export default function SettingsView() {
             />
           </Field>
 
-          <Field label="目标记忆保持率" help="FSRS 按这个概率安排复习：越高越不容易忘，但每天要复习的词更多。默认 90%">
+          <Field label={tr('目标记忆保持率')} help={tr('FSRS 按这个概率安排复习：越高越不容易忘，但每天要复习的词更多。默认 90%')}>
             <div className="range-row" style={{ minWidth: 300 }}>
               <input
                 type="range" min={70} max={97} step={1}
@@ -368,7 +368,7 @@ export default function SettingsView() {
             </div>
           </Field>
 
-          <Field label="单词拼写取词策略" help="0 = 0 基础（约 1000–2000 词量）；9 = 英语专业（约 20000–26000 词量）。只作用于单词听写从文章里取词。">
+          <Field label={tr('单词拼写取词策略')} help={tr('0 = 0 基础（约 1000–2000 词量）；9 = 英语专业（约 20000–26000 词量）。只作用于单词听写从文章里取词。')}>
             <div className="range-row" style={{ minWidth: 300 }}>
               <input
                 type="range" min={0} max={9} step={1}
@@ -379,18 +379,18 @@ export default function SettingsView() {
             </div>
           </Field>
 
-          <Field label="音标体系" help="全局生效：DJ 为英式音标（默认），KK 为美式音标；改了之后生词库和背单词页一起换">
+          <Field label={tr('音标体系')} help={tr('全局生效：DJ 为英式音标（默认），KK 为美式音标；改了之后生词库和背单词页一起换')}>
             <select
               className="mini-select"
               value={settings.phoneticStyle || 'dj'}
               onChange={(e) => save({ phoneticStyle: e.target.value })}
             >
-              <option value="dj">DJ 音标（英式）</option>
-              <option value="kk">KK 音标（美式）</option>
+              <option value="dj">{tr('DJ 音标（英式）')}</option>
+              <option value="kk">{tr('KK 音标（美式）')}</option>
             </select>
           </Field>
 
-          <Field label="整句拼写提示百分比" help="越高挖空的词越少；默认 60，即挖掉约 40% 的词">
+          <Field label={tr('整句拼写提示百分比')} help={tr('越高挖空的词越少；默认 60，即挖掉约 40% 的词')}>
             <div className="range-row" style={{ minWidth: 300 }}>
               <input
                 type="range" min={10} max={95} step={5}
@@ -401,7 +401,7 @@ export default function SettingsView() {
             </div>
           </Field>
 
-          <Field label="生词库每页词数" help="生词库列表一页展示多少个词；选「全部」后不分页，一张表滚轮看到底">
+          <Field label={tr('生词库每页词数')} help={tr('生词库列表一页展示多少个词；选「全部」后不分页，一张表滚轮看到底')}>
             <div className="inline">
               {[10, 20, 50, 100].map((n) => (
                 <button
@@ -416,24 +416,24 @@ export default function SettingsView() {
                 className={`seg-tab ${Number(settings.vocabPageSize) === 0 ? 'active' : ''}`}
                 onClick={() => save({ vocabPageSize: 0 })}
               >
-                全部
+                {tr('全部')}
               </button>
             </div>
           </Field>
         </div>
 
-        <div className="settings-section-title">二、听写与背诵</div>
-        <div className="settings-section-hint">这两个页面各自的快捷键，互不影响。</div>
+        <div className="settings-section-title">{tr('二、听写与背诵')}</div>
+        <div className="settings-section-hint">{tr('这两个页面各自的快捷键，互不影响。')}</div>
 
         <div className="setting-card">
-          <h3>快捷键</h3>
+          <h3>{tr('快捷键')}</h3>
           <p className="setting-desc">
-            听写拼写和生词背诵各有自己的快捷键。点一下输入框，再按下你想用的键（数字键、单字母、方向键、F1–F12 都可以）。
+            {tr('听写拼写和生词背诵各有自己的快捷键。点一下输入框，再按下你想用的键（数字键、单字母、方向键、F1–F12 都可以）。')}
           </p>
 
           <div className="hotkey-block">
-            <div className="hotkey-block-title">听写拼写</div>
-            <div className="hotkey-block-hint">在听写页面按这些键：再听一遍、显示中文意思、提示、下一题。</div>
+            <div className="hotkey-block-title">{tr('听写拼写')}</div>
+            <div className="hotkey-block-hint">{tr('在听写页面按这些键：再听一遍、显示中文意思、提示、下一题。')}</div>
             <div className="hotkey-grid">
               {[
                 ['replay', '再听一遍'],
@@ -452,8 +452,8 @@ export default function SettingsView() {
           </div>
 
           <div className="hotkey-block">
-            <div className="hotkey-block-title">生词背诵</div>
-            <div className="hotkey-block-hint">在生词背诵页面按这些键：认识 / 不认识 / 太简单 / 重写，以及常规的再听、释义和切换。</div>
+            <div className="hotkey-block-title">{tr('生词背诵')}</div>
+            <div className="hotkey-block-hint">{tr('在生词背诵页面按这些键：认识 / 不认识 / 太简单 / 重写，以及常规的再听、释义和切换。')}</div>
             <div className="hotkey-grid">
               {[
                 ['replay', '再听一遍'],
@@ -476,38 +476,38 @@ export default function SettingsView() {
           </div>
         </div>
 
-        <div className="settings-section-title">三、声音与导出</div>
-        <div className="settings-section-hint">换音色后的试听行为，以及导出 MP3 的节奏。</div>
+        <div className="settings-section-title">{tr('三、声音与导出')}</div>
+        <div className="settings-section-hint">{tr('换音色后的试听行为，以及导出 MP3 的节奏。')}</div>
 
         <div className="setting-card">
-          <h3>试听</h3>
-          <p className="setting-desc">双击句子里的单词直接查词；想翻译短语或长句时，用鼠标左键拖选，再单击右键即可。</p>
+          <h3>{tr('试听')}</h3>
+          <p className="setting-desc">{tr('双击句子里的单词直接查词；想翻译短语或长句时，用鼠标左键拖选，再单击右键即可。')}</p>
 
-          <Field label="切换音色后自动试听" help="关闭后，换音色只保存设置，不再自动朗读当前句">
+          <Field label={tr('切换音色后自动试听')} help={tr('关闭后，换音色只保存设置，不再自动朗读当前句')}>
             <button
               className={`toggle ${settings.autoPreviewVoice !== false ? 'on' : ''}`}
               onClick={() => save({ autoPreviewVoice: settings.autoPreviewVoice === false })}
             >
-              {settings.autoPreviewVoice !== false ? '开' : '关'}
+              {settings.autoPreviewVoice !== false ? tr('开') : tr('关')}
             </button>
           </Field>
         </div>
 
         <div className="setting-card">
-          <h3>朗读与导出</h3>
-          <p className="setting-desc">句间停顿只影响导出的 MP3。</p>
+          <h3>{tr('朗读与导出')}</h3>
+          <p className="setting-desc">{tr('句间停顿只影响导出的 MP3。')}</p>
 
-          <Field label="缺省语速（纯文本）" help="给没有真实音频的文本估算每句时间轴时使用">
+          <Field label={tr('缺省语速（纯文本）')} help={tr('给没有真实音频的文本估算每句时间轴时使用')}>
             <div className="inline">
               <input
                 type="number" min={80} max={240} style={{ width: 100 }}
                 value={settings.wpm}
                 onChange={(e) => save({ wpm: parseInt(e.target.value, 10) || 150 })}
               />
-              <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>词 / 分钟</span>
+              <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{tr('词 / 分钟')}</span>
             </div>
           </Field>
-          <Field label="句间停顿" help="导出 MP3 时句与句之间的基本停顿（会按标点自动微调）">
+          <Field label={tr('句间停顿')} help={tr('导出 MP3 时句与句之间的基本停顿（会按标点自动微调）')}>
             <div className="range-row">
               <input
                 type="range" min={0} max={1.2} step={0.05}
@@ -519,34 +519,34 @@ export default function SettingsView() {
           </Field>
         </div>
 
-        <div className="settings-section-title">四、翻译、识别与导入</div>
-        <div className="settings-section-hint">这些需要联网或依赖外部程序，平时不用改；出问题时再动。</div>
+        <div className="settings-section-title">{tr('四、翻译、识别与导入')}</div>
+        <div className="settings-section-hint">{tr('这些需要联网或依赖外部程序，平时不用改；出问题时再动。')}</div>
 
         <div className="setting-card">
-          <h3>翻译通道</h3>
+          <h3>{tr('翻译通道')}</h3>
           <p className="setting-desc">
-            默认使用免费通道（MyMemory，国内可直连，无需配置）。如果你有大模型 Key，可切到大模型，整篇翻译质量更高、语气更自然。
+            {tr('默认使用免费通道（MyMemory，国内可直连，无需配置）。如果你有大模型 Key，可切到大模型，整篇翻译质量更高、语气更自然。')}
           </p>
 
-          <Field label="通道">
+          <Field label={tr('通道')}>
             <select
               value={settings.translateProvider}
               onChange={(e) => save({ translateProvider: e.target.value })}
             >
-              <option value="auto">自动（配好了 AI 模型就用大模型）</option>
-              <option value="mymemory">MyMemory（免费，国内直连）</option>
-              <option value="google">Google 免费端点（质量好，需能访问）</option>
-              <option value="llm">大模型（OpenAI 兼容接口）</option>
+              <option value="auto">{tr('自动（配好了 AI 模型就用大模型）')}</option>
+              <option value="mymemory">{tr('MyMemory（免费，国内直连）')}</option>
+              <option value="google">{tr('Google 免费端点（质量好，需能访问）')}</option>
+              <option value="llm">{tr('大模型（OpenAI 兼容接口）')}</option>
             </select>
           </Field>
 
           {settings.translateProvider === 'llm' || settings.translateProvider === 'auto' ? (
-            <p className="setting-desc">大模型翻译使用下面「AI 模型」里为「翻译」指定的服务；还没配置时自动用免费通道。</p>
+            <p className="setting-desc">{tr('大模型翻译使用下面「AI 模型」里为「翻译」指定的服务；还没配置时自动用免费通道。')}</p>
           ) : null}
 
-          <Field label="连通性测试">
+          <Field label={tr('连通性测试')}>
             <div className="inline">
-              <button className="btn sm" onClick={testTranslate}>测试翻译</button>
+              <button className="btn sm" onClick={testTranslate}>{tr('测试翻译')}</button>
               {testResult ? <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{testResult}</span> : null}
             </div>
           </Field>
@@ -555,48 +555,48 @@ export default function SettingsView() {
         <AiModelsCard notify={notify} />
 
         <div className="setting-card">
-          <h3>语音识别（跟读评分 / 音频素材转文字）</h3>
+          <h3>{tr('语音识别（跟读评分 / 音频素材转文字）')}</h3>
           <p className="setting-desc">
-            内置 small.en（推荐，最准）和 tiny.en（最快），装好就能离线识别，不需要 Python、不需要联网。
-            也可以自己下载别的 Whisper 模型包，放进程序目录的「userdata\models\Xenova\模型文件夹」，
-            回到这里点开下拉就能选中。
+            {tr('内置 small.en（推荐，最准）和 tiny.en（最快），装好就能离线识别，不需要 Python、不需要联网。')}
+            {tr('也可以自己下载别的 Whisper 模型包，放进程序目录的「userdata\\models\\Xenova\\模型文件夹」，')}
+            {tr('回到这里点开下拉就能选中。')}
           </p>
 
-          <Field label="识别模型" help="内置的可以直接用；列表里的「自定义」是你自己放进模型目录的">
+          <Field label={tr('识别模型')} help={tr('内置的可以直接用；列表里的「自定义」是你自己放进模型目录的')}>
             <select value={settings.asrModel} onChange={(e) => save({ asrModel: e.target.value })}>
               {asrOptions.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {String(m.name).replace(/^whisper-/, '')}{m.builtin ? '（内置' : '（自定义'}
+                  {String(m.name).replace(/^whisper-/, '')}{m.builtin ? tr('（内置') : tr('（自定义')}
                   {m.size ? `，约 ${Math.max(1, Math.round(m.size / 1024 / 1024))}MB` : ''}）
-                  {m.id === 'Xenova/whisper-small.en' ? ' · 推荐' : ''}
+                  {m.id === 'Xenova/whisper-small.en' ? tr(' · 推荐') : ''}
                 </option>
               ))}
             </select>
           </Field>
 
           <Field
-            label="音素级评分（实验）"
-            help="打开后跟读评分会多给每个音的得分，指出具体哪个音没读准。第一次用要下载约 320 MB 的音素识别模型，每句评分多花几秒"
+            label={tr('音素级评分（实验）')}
+            help={tr('打开后跟读评分会多给每个音的得分，指出具体哪个音没读准。第一次用要下载约 320 MB 的音素识别模型，每句评分多花几秒')}
           >
             <button
               className={`toggle phoneme-toggle ${settings.phonemeScoring ? 'on' : ''}`}
               onClick={() => save({ phonemeScoring: !settings.phonemeScoring })}
             >
-              {settings.phonemeScoring ? '开' : '关'}
+              {settings.phonemeScoring ? tr('开') : tr('关')}
             </button>
           </Field>
 
-          <Field label="模型下载源" help="内置模型可直接用；只有选中的模型本地没有、需要联网下载时才会用到">
+          <Field label={tr('模型下载源')} help={tr('内置模型可直接用；只有选中的模型本地没有、需要联网下载时才会用到')}>
             <select value={settings.modelHost} onChange={(e) => save({ modelHost: e.target.value })}>
-              <option value="https://hf-mirror.com">hf-mirror.com（国内镜像）</option>
-              <option value="https://huggingface.co">huggingface.co（官方）</option>
+              <option value="https://hf-mirror.com">{tr('hf-mirror.com（国内镜像）')}</option>
+              <option value="https://huggingface.co">{tr('huggingface.co（官方）')}</option>
             </select>
           </Field>
 
-          <Field label="环境自检" help="跟读评分报错时，先跑一次这个，能直接看出是哪一环的问题">
+          <Field label={tr('环境自检')} help={tr('跟读评分报错时，先跑一次这个，能直接看出是哪一环的问题')}>
             <div>
               <button className="btn sm" onClick={runDiagnose} disabled={diagRunning}>
-                {diagRunning ? '检测中…' : '运行自检'}
+                {diagRunning ? tr('检测中…') : tr('运行自检')}
               </button>
               {diag && diag.length > 0 && (
                 <div className="diag-list">
@@ -614,30 +614,30 @@ export default function SettingsView() {
         </div>
 
         <div className="setting-card">
-          <h3>视频链接导入</h3>
+          <h3>{tr('视频链接导入')}</h3>
           <p className="setting-desc">
-            链接导入依赖 yt-dlp（开源下载器），软件已经内置一份，路径留空就自动用内置的；
-            只有你手动删掉了 resources\\bin\\yt-dlp.exe 时，才需要在这里指定一个新的。
-            本地 MP3 / MP4 导入不需要它。YouTube 等站点在国内需要代理。
+            {tr('链接导入依赖 yt-dlp（开源下载器），软件已经内置一份，路径留空就自动用内置的；')}
+            {tr('只有你手动删掉了 resources\\\\bin\\\\yt-dlp.exe 时，才需要在这里指定一个新的。')}
+            {tr('本地 MP3 / MP4 导入不需要它。YouTube 等站点在国内需要代理。')}
           </p>
 
-          <Field label="yt-dlp 路径" help="Windows 一般填 yt-dlp.exe 的完整路径">
+          <Field label={tr('yt-dlp 路径')} help={tr('Windows 一般填 yt-dlp.exe 的完整路径')}>
             <div className="inline">
               <input
                 type="text"
                 value={settings.ytdlpPath}
-                placeholder="留空自动用内置 yt-dlp；需要时填 C:\\tools\\yt-dlp.exe"
+                placeholder={tr('留空自动用内置 yt-dlp；需要时填 C:\\\\tools\\\\yt-dlp.exe')}
                 onChange={(e) => save({ ytdlpPath: e.target.value })}
               />
               <button className="btn sm" onClick={() => api.openExternal('https://github.com/yt-dlp/yt-dlp/releases')}>
-                下载页
+                {tr('下载页')}
               </button>
             </div>
           </Field>
 
           <QueueLimits />
 
-          <Field label="代理（可选）" help="例如 http://127.0.0.1:7890">
+          <Field label={tr('代理（可选）')} help={tr('例如 http://127.0.0.1:7890')}>
             <input
               type="text"
               value={settings.proxy}
@@ -647,14 +647,14 @@ export default function SettingsView() {
           </Field>
         </div>
 
-        <div className="settings-section-title">五、数据与版本</div>
-        <div className="settings-section-hint">数据存在哪里、当前版本和运行环境。</div>
+        <div className="settings-section-title">{tr('五、数据与版本')}</div>
+        <div className="settings-section-hint">{tr('数据存在哪里、当前版本和运行环境。')}</div>
 
         <div className="setting-card">
-          <h3>数据与版本</h3>
-          <Field label="数据目录">
+          <h3>{tr('数据与版本')}</h3>
+          <Field label={tr('数据目录')}>
             <div>
-              <button className="btn sm" onClick={() => api.reveal(null)}>打开数据目录</button>
+              <button className="btn sm" onClick={() => api.reveal(null)}>{tr('打开数据目录')}</button>
               <div className="path-line">{info ? info.dataDir : ''}</div>
             </div>
           </Field>
@@ -663,7 +663,7 @@ export default function SettingsView() {
 
           <StoragePanel notify={notify} />
 
-          <Field label="版本">
+          <Field label={tr('版本')}>
             <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
               {BRAND.name} {info ? info.version : ''} · {info ? info.platform : ''}
             </div>
@@ -736,42 +736,42 @@ function BackupPanel({ notify }) {
     setBusy(false);
   }
   return (
-    <Field label="备份与恢复" help="备份包含素材列表、设置、生词本、错题本、我的难词、学习记录；API Key 不备份。每天第一次启动会自动做一份轻量备份，保留最近 7 份。">
+    <Field label={tr('备份与恢复')} help={tr('备份包含素材列表、设置、生词本、错题本、我的难词、学习记录；API Key 不备份。每天第一次启动会自动做一份轻量备份，保留最近 7 份。')}>
       <div className="backup-panel">
         <div className="goal-inputs">
           <label className="goal-input">
-            <input type="checkbox" className="backup-rec" checked={rec} onChange={(e) => setRec(e.target.checked)} /> 带跟读录音
+            <input type="checkbox" className="backup-rec" checked={rec} onChange={(e) => setRec(e.target.checked)} /> {tr('带跟读录音')}
           </label>
           <label className="goal-input">
-            <input type="checkbox" className="backup-media" checked={media} onChange={(e) => setMedia(e.target.checked)} /> 带原声媒体和配音缓存（文件会很大）
+            <input type="checkbox" className="backup-media" checked={media} onChange={(e) => setMedia(e.target.checked)} /> {tr('带原声媒体和配音缓存（文件会很大）')}
           </label>
         </div>
         <div className="goal-inputs">
           <button className="btn sm primary backup-create" disabled={busy} onClick={doBackup}>
-            备份全部数据…
+            {tr('备份全部数据…')}
           </button>
           <button className="btn sm backup-restore" disabled={busy} onClick={() => setConfirm({ name: '选择的备份文件' })}>
-            从备份恢复…
+            {tr('从备份恢复…')}
           </button>
         </div>
         <div className="goal-inputs restore-mode">
-          恢复方式：
+          {tr('恢复方式：')}
           <label className="goal-input">
-            <input type="radio" name="restore-mode" className="restore-merge" checked={mode === 'merge'} onChange={() => setMode('merge')} /> 合并（保留当前数据，补上备份里多的）
+            <input type="radio" name="restore-mode" className="restore-merge" checked={mode === 'merge'} onChange={() => setMode('merge')} /> {tr('合并（保留当前数据，补上备份里多的）')}
           </label>
           <label className="goal-input">
-            <input type="radio" name="restore-mode" className="restore-overwrite" checked={mode === 'overwrite'} onChange={() => setMode('overwrite')} /> 覆盖
+            <input type="radio" name="restore-mode" className="restore-overwrite" checked={mode === 'overwrite'} onChange={() => setMode('overwrite')} /> {tr('覆盖')}
           </label>
         </div>
         {list.length > 0 && (
           <div className="backup-list">
-            <div className="backup-list-title">最近的备份</div>
+            <div className="backup-list-title">{tr('最近的备份')}</div>
             {list.slice(0, 8).map((b) => (
               <div key={b.name} className="backup-item">
-                <span className="backup-name">{b.auto ? '自动 ' : ''}{b.name}</span>
+                <span className="backup-name">{b.auto ? tr('自动 ') : ''}{b.name}</span>
                 <span className="backup-size">{mb(b.bytes)}</span>
                 <button className="btn sm backup-item-restore" disabled={busy} onClick={() => setConfirm({ file: b.file, name: b.name })}>
-                  恢复
+                  {tr('恢复')}
                 </button>
               </div>
             ))}
@@ -780,13 +780,13 @@ function BackupPanel({ notify }) {
       </div>
       {confirm && (
         <ConfirmDialog
-          title="从备份恢复"
+          title={tr('从备份恢复')}
           message={
             mode === 'merge'
               ? `把「${confirm.name}」合并进当前数据吗？生词本按词合并（较新的释义、复习次数多的记忆状态），素材按 id 合并，设置保持当前。合并前会先自动备份当前数据，完成后程序会重启。`
               : `用「${confirm.name}」覆盖当前的学习数据吗？恢复前会先把当前数据自动备份一份，恢复后程序会重启。`
           }
-          confirmText="恢复"
+          confirmText={tr('恢复')}
           danger
           onCancel={() => setConfirm(null)}
           onConfirm={() => doRestore(confirm.file || '')}
@@ -810,7 +810,7 @@ function StoragePanel({ notify }) {
   const groups = u.cleanup.groups || [];
   const chosen = groups.filter((g) => pick[g.kind]);
   return (
-    <Field label="磁盘占用" help="各目录占用的空间；可以清理已删除素材留下的媒体和录音、没有素材在用的配音缓存和临时文件，素材和学习记录不会动。">
+    <Field label={tr('磁盘占用')} help={tr('各目录占用的空间；可以清理已删除素材留下的媒体和录音、没有素材在用的配音缓存和临时文件，素材和学习记录不会动。')}>
       <div className="storage-panel">
         <div className="storage-total">
           共 <b>{mb(u.total)}</b>
@@ -856,7 +856,7 @@ function StoragePanel({ notify }) {
             </button>
           </div>
         ) : (
-          <div className="storage-none">没有可以清理的孤立文件。</div>
+          <div className="storage-none">{tr('没有可以清理的孤立文件。')}</div>
         )}
       </div>
     </Field>
@@ -881,10 +881,10 @@ function GlobalHotkeys({ settings, save, notify }) {
     } catch (_) {}
   }
   return (
-    <Field top label="全局快捷键" help="开启后，程序在后台（比如你在看视频、读网页）也能用这些组合键控制跟读；单键不能当全局快捷键。默认关闭。">
+    <Field top label={tr('全局快捷键')} help={tr('开启后，程序在后台（比如你在看视频、读网页）也能用这些组合键控制跟读；单键不能当全局快捷键。默认关闭。')}>
       <div className="ghk">
         <label className="goal-input">
-          <input type="checkbox" className="ghk-on" checked={!!settings.globalHotkeysEnabled} onChange={(e) => apply({ globalHotkeysEnabled: e.target.checked })} /> 开启全局快捷键
+          <input type="checkbox" className="ghk-on" checked={!!settings.globalHotkeysEnabled} onChange={(e) => apply({ globalHotkeysEnabled: e.target.checked })} /> {tr('开启全局快捷键')}
         </label>
         <div className="ghk-list">
           {Object.keys(GLOBAL_DEFAULTS).map((k) => {
@@ -899,7 +899,7 @@ function GlobalHotkeys({ settings, save, notify }) {
                   onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                   onBlur={() => draft[k] !== cur[k] && apply({ hotkeys: { ...(settings.hotkeys || {}), global: { ...cur, [k]: draft[k] } } })}
                 />
-                {bad && <span className="ghk-bad">被占用</span>}
+                {bad && <span className="ghk-bad">{tr('被占用')}</span>}
               </label>
             );
           })}
@@ -918,22 +918,22 @@ function QueueLimits() {
   if (!l) return null;
   const set = (kind, v) => window.api.queueLimit(kind, v).then(setL).catch(() => {});
   return (
-    <Field label="后台任务并发数" help="导入时识别语音很吃 CPU，默认一次只做 1 个；下载链接等联网任务默认同时 3 个；翻译和配音默认各 2 个。">
+    <Field label={tr('后台任务并发数')} help={tr('导入时识别语音很吃 CPU，默认一次只做 1 个；下载链接等联网任务默认同时 3 个；翻译和配音默认各 2 个。')}>
       <div className="goal-inputs">
         <label className="goal-input">
-          识别
+          {tr('识别')}
           <input type="number" className="queue-limit-asr" min={1} max={8} style={{ width: 60 }} value={l.asr} onChange={(e) => set('asr', e.target.value)} />个
         </label>
         <label className="goal-input">
-          联网
+          {tr('联网')}
           <input type="number" className="queue-limit-net" min={1} max={8} style={{ width: 60 }} value={l.net} onChange={(e) => set('net', e.target.value)} />个
         </label>
         <label className="goal-input">
-          翻译
+          {tr('翻译')}
           <input type="number" className="queue-limit-translate" min={1} max={8} style={{ width: 60 }} value={l.translate || 2} onChange={(e) => set('translate', e.target.value)} />个
         </label>
         <label className="goal-input">
-          配音
+          {tr('配音')}
           <input type="number" className="queue-limit-tts" min={1} max={8} style={{ width: 60 }} value={l.tts || 2} onChange={(e) => set('tts', e.target.value)} />个
         </label>
       </div>

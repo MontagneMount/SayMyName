@@ -3,6 +3,7 @@ import Markdown from './Markdown.jsx';
 import { IconClose } from './Icons.jsx';
 import { useStore } from '../store.js';
 import { parseAiError } from '../lib/ai.js';
+import { t as tr } from '../i18n/index.js';
 
 let seq = 0;
 
@@ -77,10 +78,10 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
   return (
     <>
       <div className="drawer-mask" onClick={onClose} />
-      <aside className="explain-drawer" role="dialog" aria-label="AI 讲解" data-state={state}>
+      <aside className="explain-drawer" role="dialog" aria-label={tr('AI 讲解')} data-state={state}>
         <div className="explain-head">
-          <div className="explain-title">AI 讲解</div>
-          <button className="iconb" title="关闭" onClick={onClose}>
+          <div className="explain-title">{tr('AI 讲解')}</div>
+          <button className="iconb" title={tr('关闭')} onClick={onClose}>
             <IconClose size={16} />
           </button>
         </div>
@@ -89,7 +90,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
         <div className="explain-body">
           {state === 'nollm' && (
             <div className="explain-empty">
-              <div className="explain-empty-title">还没有可用的 AI 模型</div>
+              <div className="explain-empty-title">{tr('还没有可用的 AI 模型')}</div>
               <div className="explain-empty-hint">
                 {error ||
                   '到「设置 → AI 模型」添加一个服务（推荐免费的本机 Ollama，或者 DeepSeek 等），并在「讲解和纠错」里选中它。'}
@@ -101,7 +102,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
                   setView('settings');
                 }}
               >
-                去设置
+                {tr('去设置')}
               </button>
             </div>
           )}
@@ -109,17 +110,17 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
             <div className="explain-error">
               <div>讲解失败：{error}</div>
               <button className="btn" onClick={() => run(true)}>
-                重试
+                {tr('重试')}
               </button>
             </div>
           )}
-          {state === 'loading' && <div className="explain-loading">正在思考…</div>}
+          {state === 'loading' && <div className="explain-loading">{tr('正在思考…')}</div>}
           {text && <Markdown text={text} className="explain-md" />}
           {state === 'streaming' && <span className="explain-caret" aria-hidden="true" />}
         </div>
         <div className="explain-foot">
           <span className="explain-meta">
-            {state === 'done' && (info.cached ? '来自缓存' : '刚刚生成')}
+            {state === 'done' && (info.cached ? tr('来自缓存') : tr('刚刚生成'))}
             {state === 'done' && info.provider ? ` · ${info.provider}` : ''}
             {state === 'done' && info.model ? ` · ${info.model}` : ''}
             {state === 'done' && ' · AI 生成，仅供参考'}
@@ -135,16 +136,16 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
                   if (!text) setError('已取消');
                 }}
               >
-                停止
+                {tr('停止')}
               </button>
             )}
             {state === 'done' && (
               <>
                 <button className="btn" onClick={copy}>
-                  复制
+                  {tr('复制')}
                 </button>
                 <button className="btn" onClick={() => run(true)}>
-                  重新生成
+                  {tr('重新生成')}
                 </button>
               </>
             )}

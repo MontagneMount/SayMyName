@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
+import { t as tr } from '../i18n/index.js';
 
 const api = window.api;
 const KIND = { asr: '识别', net: '联网', cpu: '处理', translate: '翻译', tts: '配音' };
@@ -39,7 +40,7 @@ export default function QueuePanel() {
         <span>处理队列{waiting ? `（${waiting} 个排队）` : ''}</span>
         {jobs.some((j) => ['failed', 'canceled'].includes(j.state)) && (
           <button className="queue-clear" onClick={() => api.queueClear()}>
-            清除已结束
+            {tr('清除已结束')}
           </button>
         )}
       </div>
@@ -66,12 +67,12 @@ export default function QueuePanel() {
           <div className="queue-actions">
             {['queued', 'running'].includes(j.state) && (
               <button className="queue-cancel" onClick={() => api.queueCancel(j.id)}>
-                取消
+                {tr('取消')}
               </button>
             )}
             {['failed', 'canceled'].includes(j.state) && (
               <button className="queue-retry" onClick={() => retry(j)}>
-                重试
+                {tr('重试')}
               </button>
             )}
           </div>

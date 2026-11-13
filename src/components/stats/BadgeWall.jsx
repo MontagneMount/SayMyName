@@ -3,6 +3,7 @@ import { useStore } from '../../store.js';
 import BADGES from '../../../content/badges.json';
 import { buildMetrics, evaluateBadges, newlyUnlocked } from '../../lib/badges.js';
 import { dayKey } from '../../lib/streak.js';
+import { t as tr } from '../../i18n/index.js';
 
 const api = window.api;
 const DEFS = BADGES.badges || [];
@@ -77,7 +78,7 @@ export default function BadgeWall() {
   return (
     <section className="setting-card badge-wall">
       <div className="badge-head">
-        <h3>成就徽章</h3>
+        <h3>{tr('成就徽章')}</h3>
         <span className="badge-count">
           已解锁 <b>{got}</b> / {list.length}
         </span>

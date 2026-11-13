@@ -3,6 +3,7 @@ import LineChart from './charts/LineChart.jsx';
 import { IconPlay } from './Icons.jsx';
 import { scoreColor } from '../lib/utils.js';
 import * as player from '../lib/player.js';
+import { t as tr } from '../i18n/index.js';
 
 const fmt = (iso) => {
   const d = new Date(iso);
@@ -33,12 +34,12 @@ export default function HistoryPanel({ docId, seg, onClose }) {
   return (
     <div className="modal-mask" onClick={onClose}>
       <div className="modal history-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">跟读历史</div>
+        <div className="modal-title">{tr('跟读历史')}</div>
         <div className="history-sentence">{seg.text}</div>
         {list == null ? (
-          <div className="modal-hint">读取中…</div>
+          <div className="modal-hint">{tr('读取中…')}</div>
         ) : !list.length ? (
-          <div className="modal-hint">这句还没有保存的跟读录音。</div>
+          <div className="modal-hint">{tr('这句还没有保存的跟读录音。')}</div>
         ) : (
           <>
             <LineChart
@@ -55,14 +56,14 @@ export default function HistoryPanel({ docId, seg, onClose }) {
                   <div key={r.id} className="history-item">
                     <button
                       className="icon-btn"
-                      title="回放这次录音"
+                      title={tr('回放这次录音')}
                       disabled={!r.wavPath}
                       onClick={() => player.play({ src: window.api.mediaUrl(r.wavPath) })}
                     >
                       <IconPlay size={12} />
                     </button>
                     <span className="hi-time">{fmt(r.at)}</span>
-                    {i === 0 ? <span className="hi-tag">最近</span> : null}
+                    {i === 0 ? <span className="hi-tag">{tr('最近')}</span> : null}
                     <span className="hi-score" style={{ color: scoreColor(r.score) }}>
                       {r.score}
                     </span>
@@ -76,9 +77,9 @@ export default function HistoryPanel({ docId, seg, onClose }) {
           </>
         )}
         <div className="modal-foot">
-          <span className="modal-tip">每句保留最近几条录音可以在「设置」里改</span>
+          <span className="modal-tip">{tr('每句保留最近几条录音可以在「设置」里改')}</span>
           <button className="btn" onClick={onClose}>
-            关闭
+            {tr('关闭')}
           </button>
         </div>
       </div>

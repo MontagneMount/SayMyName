@@ -5,6 +5,7 @@ import CorrectionView from './CorrectionView.jsx';
 import { Recorder, warmupMic } from '../../lib/recorder.js';
 import * as player from '../../lib/player.js';
 import { createAudioQueue } from '../../lib/audioQueue.js';
+import { t as tr } from '../../i18n/index.js';
 
 const LEVELS = ['A2', 'B1', 'B2', 'C1'];
 let seq = 0;
@@ -312,9 +313,9 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   if (!role) {
     return (
       <div className="ai-card chat-pick">
-        <div className="corr-title">选一个角色开始对话</div>
+        <div className="corr-title">{tr('选一个角色开始对话')}</div>
         <div className="chat-pick-hint">
-          AI 每轮只说 1–3 句并用问题收尾。可以打字，也可以打开「语音模式」按住空格说话，AI 会用语音回复。
+          {tr('AI 每轮只说 1–3 句并用问题收尾。可以打字，也可以打开「语音模式」按住空格说话，AI 会用语音回复。')}
         </div>
         <div className="chat-roles">
           {roles.map((r) => (
@@ -329,16 +330,21 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
           ))}
         </div>
         <div className="chat-custom">
-          <div className="corr-label">自定义场景</div>
+          <div className="corr-label">{tr('自定义场景')}</div>
           <textarea
             className="corr-input chat-scene"
             rows={2}
             value={scene}
-            placeholder="例如：我在机场办理登机，行李超重了，和地勤商量怎么办"
+            placeholder={tr('例如：我在机场办理登机，行李超重了，和地勤商量怎么办')}
             onChange={(e) => setScene(e.target.value)}
           />
           <div className="corr-actions">
-            <select className="chat-level" value={level} onChange={(e) => setLevel(e.target.value)} aria-label="难度">
+            <select
+              className="chat-level"
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              aria-label={tr('难度')}
+            >
               {LEVELS.map((l) => (
                 <option key={l} value={l}>
                   难度 {l}
@@ -350,7 +356,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
               disabled={!scene.trim()}
               onClick={() => start({ id: 'custom', nameZh: '自定义场景', name: 'Custom', level, opening: '' })}
             >
-              开始
+              {tr('开始')}
             </button>
           </div>
         </div>
@@ -373,20 +379,20 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
             aria-pressed={voice}
             onClick={toggleVoice}
           >
-            {voice ? '语音模式：开' : '语音模式'}
+            {voice ? tr('语音模式：开') : tr('语音模式')}
           </button>
           <button className="btn sm" disabled={!userTurns.length || streaming != null} onClick={saveAsDoc}>
-            保存为素材
+            {tr('保存为素材')}
           </button>
           <button
             className="btn sm"
             disabled={!userTurns.length || streaming != null || reporting}
             onClick={correctMine}
           >
-            {reporting ? '分析中…' : '纠错我的发言'}
+            {reporting ? tr('分析中…') : tr('纠错我的发言')}
           </button>
           <button className="btn sm" onClick={leave}>
-            换个角色
+            {tr('换个角色')}
           </button>
         </div>
       </div>
@@ -395,7 +401,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
           <div key={i} className={`chat-msg ${m.role === 'user' ? 'me' : 'ai'}`}>
             <div className="chat-bubble">
               {m.voice && (
-                <span className="chat-voice-mark" title="语音输入">
+                <span className="chat-voice-mark" title={tr('语音输入')}>
                   🎙{' '}
                 </span>
               )}
@@ -417,7 +423,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
         <div className="chat-voice-bar" data-phase={phase}>
           <button
             className={`chat-mic ${phase === 'recording' ? 'rec' : ''}`}
-            aria-label="按住说话"
+            aria-label={tr('按住说话')}
             disabled={streaming != null || phase === 'recognizing'}
             onPointerDown={(e) => {
               e.preventDefault();
@@ -427,7 +433,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
             onPointerLeave={() => phase === 'recording' && endTalk()}
           >
             <span className="chat-mic-level" style={{ transform: `scale(${1 + micLevel * 0.6})` }} />
-            <span className="chat-mic-label">{phase === 'recording' ? '松开发送' : '按住说话'}</span>
+            <span className="chat-mic-label">{phase === 'recording' ? tr('松开发送') : tr('按住说话')}</span>
           </button>
           <div className="chat-voice-info">
             <div className="chat-voice-phase">{PHASE_TEXT[phase]}</div>
@@ -445,7 +451,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
           className="corr-input chat-input"
           rows={2}
           value={draft}
-          placeholder="用英文回复…（Enter 发送，Shift+Enter 换行）"
+          placeholder={tr('用英文回复…（Enter 发送，Shift+Enter 换行）')}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -456,17 +462,17 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
         />
         {streaming != null ? (
           <button className="btn" onClick={stop}>
-            停止
+            {tr('停止')}
           </button>
         ) : (
           <button className="btn primary" disabled={!draft.trim()} onClick={send}>
-            发送
+            {tr('发送')}
           </button>
         )}
       </div>
       {report && (
         <div className="chat-report">
-          <div className="corr-label">我的发言 · 纠错报告</div>
+          <div className="corr-label">{tr('我的发言 · 纠错报告')}</div>
           <CorrectionView result={report} onAdd={addPhrase} />
         </div>
       )}

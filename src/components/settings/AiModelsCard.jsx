@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../ConfirmDialog.jsx';
+import { t as tr } from '../../i18n/index.js';
 
 /**
  * 设置页「AI 模型」卡片（规划 2.2.5）：添加多个 OpenAI 兼容服务、按用途指定、测试连通、看用量。
@@ -101,14 +102,19 @@ export default function AiModelsCard({ notify }) {
 
   return (
     <div className="setting-card ai-models">
-      <h3>AI 模型</h3>
+      <h3>{tr('AI 模型')}</h3>
       <p className="setting-desc">
-        AI 讲解、纠错、对话陪练、生成素材和「大模型翻译」都走这里。支持 DeepSeek、通义千问、豆包、Kimi、智谱、OpenAI，
-        以及本机运行的 Ollama（免费、离线）和任何 OpenAI 兼容接口。不配置也能正常使用其它功能。 API Key 加密保存在本机
-        {data.secrets && data.secrets.encrypted ? '（Windows 凭据保护）' : ''}，不会写进设置文件；换电脑后需要重新填写。
+        {tr(
+          'AI 讲解、纠错、对话陪练、生成素材和「大模型翻译」都走这里。支持 DeepSeek、通义千问、豆包、Kimi、智谱、OpenAI，',
+        )}
+        {tr(
+          '以及本机运行的 Ollama（免费、离线）和任何 OpenAI 兼容接口。不配置也能正常使用其它功能。 API Key 加密保存在本机',
+        )}
+        {data.secrets && data.secrets.encrypted ? tr('（Windows 凭据保护）') : ''}
+        ，不会写进设置文件；换电脑后需要重新填写。
       </p>
       {data.secrets && !data.secrets.encrypted ? (
-        <p className="setting-desc ai-warn">这台电脑上系统加密不可用，Key 只做了简单编码保存。</p>
+        <p className="setting-desc ai-warn">{tr('这台电脑上系统加密不可用，Key 只做了简单编码保存。')}</p>
       ) : null}
 
       {providers.length ? (
@@ -121,7 +127,7 @@ export default function AiModelsCard({ notify }) {
                   <div className="ai-row-name">
                     {p.name}
                     <span className={'ai-key ' + (p.hasKey || !p.needsKey ? 'ok' : 'missing')}>
-                      {p.needsKey ? (p.hasKey ? 'Key 已保存' : '缺 Key') : '无需 Key'}
+                      {p.needsKey ? (p.hasKey ? tr('Key 已保存') : tr('缺 Key')) : '无需 Key'}
                     </span>
                   </div>
                   <div className="ai-row-sub">
@@ -135,13 +141,13 @@ export default function AiModelsCard({ notify }) {
                 </div>
                 <div className="ai-row-actions">
                   <button className="btn sm" onClick={() => test(p.id)} disabled={t && t.running}>
-                    测试
+                    {tr('测试')}
                   </button>
                   <button className="btn sm" onClick={() => setEdit({ isNew: false, apiKey: '', provider: { ...p } })}>
-                    编辑
+                    {tr('编辑')}
                   </button>
                   <button className="btn sm ai-del" onClick={() => setConfirmDel(p)}>
-                    删除
+                    {tr('删除')}
                   </button>
                 </div>
               </div>
@@ -149,19 +155,19 @@ export default function AiModelsCard({ notify }) {
           })}
         </div>
       ) : (
-        <p className="setting-desc ai-empty">还没有添加模型服务。</p>
+        <p className="setting-desc ai-empty">{tr('还没有添加模型服务。')}</p>
       )}
 
       {edit ? (
         <div className="ai-edit">
-          <Field label="名称">
+          <Field label={tr('名称')}>
             <input
               type="text"
               value={edit.provider.name}
               onChange={(e) => setEdit({ ...edit, provider: { ...edit.provider, name: e.target.value } })}
             />
           </Field>
-          <Field label="接口地址" help="OpenAI 兼容地址，一般以 /v1 结尾">
+          <Field label={tr('接口地址')} help={tr('OpenAI 兼容地址，一般以 /v1 结尾')}>
             <input
               type="text"
               value={edit.provider.baseUrl}
@@ -169,14 +175,14 @@ export default function AiModelsCard({ notify }) {
               onChange={(e) => setEdit({ ...edit, provider: { ...edit.provider, baseUrl: e.target.value } })}
             />
           </Field>
-          <Field label="模型名" help={presetOf(edit.provider.preset).hint || ''}>
+          <Field label={tr('模型名')} help={presetOf(edit.provider.preset).hint || ''}>
             <input
               type="text"
               value={edit.provider.model}
               onChange={(e) => setEdit({ ...edit, provider: { ...edit.provider, model: e.target.value } })}
             />
           </Field>
-          <Field label="API Key" help={edit.provider.needsKey ? '' : '本机 Ollama 不需要 Key，可以留空'}>
+          <Field label="API Key" help={edit.provider.needsKey ? '' : tr('本机 Ollama 不需要 Key，可以留空')}>
             <input
               type="password"
               value={edit.apiKey}
@@ -190,15 +196,15 @@ export default function AiModelsCard({ notify }) {
           </Field>
           <div className="ai-edit-foot">
             <button className="btn" onClick={() => setEdit(null)}>
-              取消
+              {tr('取消')}
             </button>
             <button className="btn primary" onClick={saveEdit}>
-              保存
+              {tr('保存')}
             </button>
           </div>
         </div>
       ) : (
-        <Field label="添加服务">
+        <Field label={tr('添加服务')}>
           <div className="inline">
             <select value={adding} onChange={(e) => setAdding(e.target.value)}>
               {presets.map((p) => (
@@ -208,7 +214,7 @@ export default function AiModelsCard({ notify }) {
               ))}
             </select>
             <button className="btn sm primary" onClick={startAdd}>
-              添加
+              {tr('添加')}
             </button>
           </div>
         </Field>
@@ -216,7 +222,7 @@ export default function AiModelsCard({ notify }) {
 
       {providers.length ? (
         <>
-          <div className="ai-sub-title">按用途指定</div>
+          <div className="ai-sub-title">{tr('按用途指定')}</div>
           {routeEntries.map(([route, name]) => (
             <Field key={route} label={name}>
               <select value={data.routes[route] || ''} onChange={(e) => setRoute(route, e.target.value)}>
@@ -226,7 +232,7 @@ export default function AiModelsCard({ notify }) {
                     {p.name}
                   </option>
                 ))}
-                <option value="off">不使用 AI</option>
+                <option value="off">{tr('不使用 AI')}</option>
               </select>
             </Field>
           ))}
@@ -237,15 +243,15 @@ export default function AiModelsCard({ notify }) {
         <p className="setting-desc ai-usage">
           用量：今天 {usage.today.requests} 次请求、约 {fmt(usage.today.prompt + usage.today.completion)} tokens；近 30
           天 {usage.range.requests} 次、约 {fmt(usage.range.prompt + usage.range.completion)}{' '}
-          tokens。费用以服务商账单为准。
+          {tr('tokens。费用以服务商账单为准。')}
         </p>
       ) : null}
 
       {confirmDel ? (
         <ConfirmDialog
-          title="删除模型服务"
+          title={tr('删除模型服务')}
           message={`确定删除「${confirmDel.name}」吗？保存的 API Key 也会一起删除。`}
-          confirmText="删除"
+          confirmText={tr('删除')}
           danger
           onCancel={() => setConfirmDel(null)}
           onConfirm={async () => {

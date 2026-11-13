@@ -12,6 +12,36 @@ const DONE = [
   'src/components/AboutModal.jsx',
   'src/components/SourcesModal.jsx',
   'src/components/Tour.jsx',
+  'src/components/SettingsView.jsx',
+  'src/components/settings/AiModelsCard.jsx',
+  'src/components/StudyView.jsx',
+  'src/components/SentenceRow.jsx',
+  'src/components/PlayerPanel.jsx',
+  'src/components/ScoreCard.jsx',
+  'src/components/HistoryPanel.jsx',
+  'src/components/RetellPanel.jsx',
+  'src/components/SpellingView.jsx',
+  'src/components/VocabView.jsx',
+  'src/components/MyWordsView.jsx',
+  'src/components/MistakesView.jsx',
+  'src/components/StatsView.jsx',
+  'src/components/stats/BadgeWall.jsx',
+  'src/components/stats/Heatmap.jsx',
+  'src/components/stats/ReportCard.jsx',
+  'src/components/stats/ReportModal.jsx',
+  'src/components/AiView.jsx',
+  'src/components/ai/ChatPanel.jsx',
+  'src/components/ai/CorrectionView.jsx',
+  'src/components/ai/MockExamView.jsx',
+  'src/components/PronunciationView.jsx',
+  'src/components/pron/ConnectedSpeech.jsx',
+  'src/components/pron/MinimalPairs.jsx',
+  'src/components/QueuePanel.jsx',
+  'src/components/VideoPanel.jsx',
+  'src/components/LibraryView.jsx',
+  'src/components/GenerateModal.jsx',
+  'src/components/ExplainDrawer.jsx',
+  'src/components/ConfirmDialog.jsx',
 ];
 
 test('2.6.4 translate：命中返回译文，缺译返回原文，参数替换', () => {
@@ -26,7 +56,10 @@ test('2.6.4 已接入的组件里每个 t() 都有英文；顶栏标签和引导
   const missing = [];
   for (const f of DONE) {
     const src = fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-    for (const m of src.matchAll(/\btr?\('([^']+)'/g)) if (!en[m[1]]) missing.push(`${f}: ${m[1]}`);
+    for (const m of src.matchAll(/\btr?\('((?:[^'\\]|\\.)+)'/g)) {
+      const k = m[1].replace(/\\(.)/g, '$1');
+      if (!en[k]) missing.push(`${f}: ${k}`);
+    }
   }
   const app = fs.readFileSync(new URL('../../src/App.jsx', import.meta.url), 'utf8');
   for (const m of app.matchAll(/label: '([^']+)'/g)) if (!en[m[1]]) missing.push(`TABS: ${m[1]}`);
@@ -39,4 +72,24 @@ test('2.6.4 英文词条不含中文、不为空，占位符和中文一致', ()
     assert.ok(v && !/[\u4e00-\u9fa5]/.test(v), k);
     assert.deepEqual((v.match(/\{\w+\}/g) || []).sort(), (k.match(/\{\w+\}/g) || []).sort(), k);
   }
+});
+
+test('2.6.4 主进程抛出的中文错误、notify 里的中文提示都有英文', () => {
+  const missing = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (/\.(js|jsx)$/.test(e.name)) {
+        const src = fs.readFileSync(p, 'utf8');
+        for (const m of src.matchAll(/(?:throw new Error|notify)\(\s*'([^']*[\u4e00-\u9fa5][^']*)'(?=\s*[,)])/g)) {
+          if (!/^(ERROR|EMPTY)\|/.test(m[1]) && !en[m[1]]) missing.push(`${p}: ${m[1]}`);
+        }
+      }
+    }
+  };
+  const root = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+  walk(root + 'electron');
+  walk(root + 'src');
+  assert.deepEqual(missing, []);
 });
