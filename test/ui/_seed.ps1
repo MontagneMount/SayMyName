@@ -34,12 +34,25 @@ function New-SeedDataDir {
     @('benefit', 'n. 好处 v. 有益于', 'Exercise will benefit your health.'),
     @('curious', 'adj. 好奇的', 'Children are curious about everything.'),
     @('decline', 'v. 下降；拒绝', 'Sales declined last year.'),
-    @('efficient', 'adj. 高效的', 'This is an efficient method.')
+    @('efficient', 'adj. 高效的', 'This is an efficient method.'),
+    # 多放几个词：明暗两轮都要有“新词”可背（第一轮复习过的词这时还没到期）
+    @('gather', 'v. 聚集；收集', 'People gather in the square.'),
+    @('honest', 'adj. 诚实的', 'Please give me an honest answer.'),
+    @('improve', 'v. 改进；提高', 'Reading will improve your English.'),
+    @('journey', 'n. 旅程', 'The journey took three hours.'),
+    @('narrow', 'adj. 狭窄的', 'The street is very narrow.'),
+    @('observe', 'v. 观察', 'Scientists observe the stars.'),
+    @('prefer', 'v. 更喜欢', 'I prefer tea to coffee.'),
+    @('rapid', 'adj. 快速的', 'The city saw rapid growth.'),
+    @('silent', 'adj. 沉默的', 'The room was silent.'),
+    @('tidy', 'adj. 整洁的', 'Keep your desk tidy.'),
+    @('valuable', 'adj. 宝贵的', 'Time is valuable.'),
+    @('wander', 'v. 漫步；闲逛', 'We wander around the old town.')
   )
   $i = 0
   foreach ($w in $list) {
     $i++
-    $words[$w[0]] = @{ word = $w[0]; zh = $w[1]; sentence = $w[2]; wrong = 1; peek = 0; seen = 1; correct = 0; createdAt = ('2026-11-0' + $i + 'T08:00:00Z') }
+    $words[$w[0]] = @{ word = $w[0]; zh = $w[1]; sentence = $w[2]; wrong = 1; peek = 0; seen = 1; correct = 0; createdAt = ('2026-11-{0:D2}T08:00:00Z' -f [Math]::Min($i, 12)) }
   }
   $vocab = @{ words = $words }
   [IO.File]::WriteAllText("$data\vocab.json", ($vocab | ConvertTo-Json -Depth 8), $utf8)
