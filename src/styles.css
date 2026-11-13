@@ -1641,3 +1641,11 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .clip-row input { width: 64px; }
 .clip-preview { font-size: 12px; color: var(--ink-2); background: var(--panel-2); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; }
 .clip-first, .clip-last { color: var(--ink); }
+
+/* 2.7.1 备份与恢复 */
+.backup-panel { display: grid; gap: 8px; }
+.backup-list { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; display: grid; gap: 4px; max-width: 520px; }
+.backup-list-title { font-size: 12px; color: var(--ink-3); }
+.backup-item { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.backup-name { flex: 1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backup-size { color: var(--ink-2); font-variant-numeric: tabular-nums; }

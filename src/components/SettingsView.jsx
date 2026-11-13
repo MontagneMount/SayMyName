@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import BRAND from '../brand.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 import * as player from '../lib/player.js';
 import AiModelsCard from './settings/AiModelsCard.jsx';
 
@@ -580,6 +581,8 @@ export default function SettingsView() {
             </div>
           </Field>
 
+          <BackupPanel notify={notify} />
+
           <Field label="版本">
             <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
               {BRAND.name} {info ? info.version : ''} · {info ? info.platform : ''}
@@ -614,5 +617,87 @@ function ReminderTimes({ value, onSave }) {
         setText(out.join(', '));
       }}
     />
+  );
+}
+
+/** 2.7.1 备份与恢复：手动备份（可选带录音 / 媒体）、从备份恢复（先自动备份当前数据，恢复后重启）、最近的备份列表 */
+function BackupPanel({ notify }) {
+  const [rec, setRec] = React.useState(true);
+  const [media, setMedia] = React.useState(false);
+  const [list, setList] = React.useState([]);
+  const [busy, setBusy] = React.useState(false);
+  const [confirm, setConfirm] = React.useState(null); // { file?, name }
+  const reload = () => window.api.backupList().then(setList).catch(() => {});
+  React.useEffect(() => {
+    reload();
+  }, []);
+  const mb = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  async function doBackup() {
+    setBusy(true);
+    try {
+      const r = await window.api.backupCreate({ recordings: rec, media });
+      if (r) notify(`已备份 ${r.files} 个文件（${mb(r.bytes)}）`, 'success');
+      reload();
+    } catch (e) {
+      notify(e.message || '备份失败', 'error');
+    }
+    setBusy(false);
+  }
+  async function doRestore(file) {
+    setConfirm(null);
+    setBusy(true);
+    try {
+      const r = await window.api.backupRestore({ file });
+      if (r) notify(`已恢复 ${r.restored} 个文件，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。`, 'success');
+    } catch (e) {
+      notify(e.message || '恢复失败', 'error');
+    }
+    setBusy(false);
+  }
+  return (
+    <Field label="备份与恢复" help="备份包含素材列表、设置、生词本、错题本、我的难词、学习记录；API Key 不备份。每天第一次启动会自动做一份轻量备份，保留最近 7 份。">
+      <div className="backup-panel">
+        <div className="goal-inputs">
+          <label className="goal-input">
+            <input type="checkbox" className="backup-rec" checked={rec} onChange={(e) => setRec(e.target.checked)} /> 带跟读录音
+          </label>
+          <label className="goal-input">
+            <input type="checkbox" className="backup-media" checked={media} onChange={(e) => setMedia(e.target.checked)} /> 带原声媒体和配音缓存（文件会很大）
+          </label>
+        </div>
+        <div className="goal-inputs">
+          <button className="btn sm primary backup-create" disabled={busy} onClick={doBackup}>
+            备份全部数据…
+          </button>
+          <button className="btn sm backup-restore" disabled={busy} onClick={() => setConfirm({ name: '选择的备份文件' })}>
+            从备份恢复…
+          </button>
+        </div>
+        {list.length > 0 && (
+          <div className="backup-list">
+            <div className="backup-list-title">最近的备份</div>
+            {list.slice(0, 8).map((b) => (
+              <div key={b.name} className="backup-item">
+                <span className="backup-name">{b.auto ? '自动 ' : ''}{b.name}</span>
+                <span className="backup-size">{mb(b.bytes)}</span>
+                <button className="btn sm backup-item-restore" disabled={busy} onClick={() => setConfirm({ file: b.file, name: b.name })}>
+                  恢复
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {confirm && (
+        <ConfirmDialog
+          title="从备份恢复"
+          message={`用「${confirm.name}」覆盖当前的学习数据吗？恢复前会先把当前数据自动备份一份，恢复后程序会重启。`}
+          confirmText="恢复"
+          danger
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => doRestore(confirm.file || '')}
+        />
+      )}
+    </Field>
   );
 }

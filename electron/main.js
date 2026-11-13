@@ -7,6 +7,7 @@ const { ensureDirs, DIRS } = require('./lib/paths');
 const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx, clipDoc } = require('./lib/import');
 const { parseRange } = require('./lib/clip');
+const backup = require('./lib/backup');
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
 const { createLlm, migrateLegacy } = require('./lib/llm');
@@ -422,6 +423,17 @@ app.whenReady().then(() => {
   };
   if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) createReminder({ getSettings: () => store.getSettings(), getGoalDone: goalDoneNow, notify: showReminder });
   ipcMain.handle('reminder:test', () => showReminder(''));
+  // 2.7.1：每天第一次启动做一份轻量备份（不带录音和媒体），保留最近 7 份；冒烟测试不做
+  if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) {
+    setTimeout(() => {
+      try {
+        const r = backup.autoBackup(dirs.base, dirs.backups || path.join(dirs.base, 'backups'), { meta: { app: app.getVersion() } });
+        if (r.made) console.log(`[backup] 已自动备份 ${r.made.files} 个文件`);
+      } catch (err) {
+        console.error('[backup] 自动备份失败：', err && err.message);
+      }
+    }, 5000).unref();
+  }
   // 1.2.4：我的难词；第一次启动时把跟读历史里读错的词回填进来
   mywords = createMyWords(path.join(dirs.base, 'mywords.json'));
   try {
@@ -650,6 +662,47 @@ function registerIpc() {
       removeDocFiles(dirs, doc, store.getDocs()).catch(() => {});
     }
     return true;
+  });
+
+  // ---------------------------------------------------------------- 备份与恢复 2.7.1
+  const backupsDir = () => dirs.backups || path.join(dirs.base, 'backups');
+  ipcMain.handle('backup:list', () => backup.listBackups(backupsDir()));
+  ipcMain.handle('backup:create', async (e, { recordings = true, media = false, out = '' } = {}) => {
+    let file = out;
+    if (!file) {
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      const r = await dialog.showSaveDialog(win, {
+        title: '备份全部学习数据',
+        defaultPath: path.join(dirs['export'] || dirs.base, `${BRAND.name}-备份-${stamp}.msbackup`),
+        filters: [{ name: '备份', extensions: ['msbackup'] }],
+      });
+      if (r.canceled || !r.filePath) return null;
+      file = r.filePath;
+    }
+    if (activity) activity.flush();
+    return backup.createBackup(dirs.base, file, { recordings, media }, { app: app.getVersion() });
+  });
+  ipcMain.handle('backup:restore', async (e, { file = '' } = {}) => {
+    let f = file;
+    if (!f) {
+      const r = await dialog.showOpenDialog(win, { title: '从备份恢复', properties: ['openFile'], filters: [{ name: '备份', extensions: ['msbackup'] }] });
+      if (r.canceled || !r.filePaths.length) return null;
+      f = r.filePaths[0];
+    }
+    backup.readBackup(f); // 先校验，坏文件不动当前数据
+    if (activity) activity.flush();
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const res = backup.restoreBackup(dirs.base, f, {
+      // 恢复前先把当前数据（含录音，不含媒体）备份一份，失败就不恢复
+      before: () => backup.createBackup(dirs.base, path.join(backupsDir(), `before-restore-${stamp}.msbackup`), { recordings: true, media: false }, { app: app.getVersion() }).file,
+    });
+    // 内存里的数据都是旧的，直接重启（app.exit 不触发 before-quit，旧数据不会写回去）
+    setTimeout(() => {
+      app.relaunch();
+      app.exit(0);
+    }, 800);
+    return res;
   });
 
   ipcMain.handle('import:pickFiles', async () => {

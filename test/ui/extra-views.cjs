@@ -834,4 +834,19 @@ module.exports = [
     expect: `window.__clipCheck === true && /共 2 句/.test(document.querySelector('.clip-preview').textContent)`,
     after: `(async () => { document.querySelector('.clip-modal .modal-foot .btn').click(); delete window.__clipCheck; })()`,
   },
+  // 2.7.1 备份与恢复：先直接备份一份到 backups 目录（不弹保存框），再打开设置看「最近的备份」列表；恢复会重启程序，不在这里点
+  {
+    name: 'backup',
+    go: `(async () => {
+      const info = await window.api.info();
+      window.__bk = await window.api.backupCreate({ recordings: false, out: info.dataDir + '/backups/ui-test.msbackup' });
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.backup-item'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.backup-panel').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.backup-panel', '.backup-rec', '.backup-media', '.backup-create', '.backup-restore', '.backup-list', '.backup-item', '.backup-item-restore'],
+    expect: `window.__bk && window.__bk.files > 0 && !document.querySelector('.backup-media').checked && [...document.querySelectorAll('.backup-name')].some((x) => x.textContent.includes('ui-test.msbackup'))`,
+    after: `(async () => { delete window.__bk; ${clickText('.tab', '学习跟读')}; })()`,
+  },
 ];
