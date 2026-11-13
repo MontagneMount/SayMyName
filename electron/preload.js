@@ -69,6 +69,13 @@ contextBridge.exposeInMainWorld('api', {
   asrWarm: () => invoke('asr:warm'),
   asrStatus: () => invoke('asr:status'),
   chatTurn: (req) => invoke('chat:turn', req),
+  chatListen: (req) => invoke('chat:listen', req),
+  chatWarm: () => invoke('chat:warm'),
+  onChatAudio: (cb) => {
+    const handler = (e, d) => cb(d);
+    ipcRenderer.on('chat-audio', handler);
+    return () => ipcRenderer.removeListener('chat-audio', handler);
+  },
 
   voices: () => invoke('tts:voices'),
   allVoices: () => invoke('tts:allVoices'),

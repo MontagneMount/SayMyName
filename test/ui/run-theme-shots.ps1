@@ -11,13 +11,14 @@ $env:APP_DATA_DIR = $data
 $env:SMOKE_TEST = '1'
 $env:SMOKE_SCRIPT = (Join-Path $PSScriptRoot 'theme-shots.cjs')
 $env:SHOT_DIR = $shots
+$env:SMOKE_FAKE_ASR = 'Can I have a large iced latte, please?'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $argv = @{}
 if ($Dev) { $Exe = Join-Path $root 'node_modules\electron\dist\electron.exe'; $argv = @{ ArgumentList = '"' + $root + '"' } }
 Start-Process -FilePath $Exe @argv -PassThru -Wait -RedirectStandardOutput "$data\out.txt" -RedirectStandardError "$data\err.txt" | Out-Null
 $line = Get-Content "$data\out.txt" -Encoding UTF8 | Select-String 'SMOKE_SCRIPT_(RESULT|ERROR)' | Select-Object -Last 1
 Remove-Item -Recurse -Force $data
-Remove-Item Env:SMOKE_SCRIPT, Env:SHOT_DIR
+Remove-Item Env:SMOKE_SCRIPT, Env:SHOT_DIR, Env:SMOKE_FAKE_ASR
 if (-not $line) { 'FAIL 没有拿到自检结果'; exit 1 }
 $json = ($line.Line -replace '^.*?SMOKE_SCRIPT_RESULT\s*', '')
 if ($line.Line -match 'SMOKE_SCRIPT_ERROR') { $line.Line; exit 1 }

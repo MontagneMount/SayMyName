@@ -341,7 +341,12 @@ if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT && !app.requestSingleIn
 }
 
 // 界面自检时窗口可能被挡住，关掉 Windows 原生遮挡检测，保证截图是当前画面
-if (process.env.SMOKE_SCRIPT) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+if (process.env.SMOKE_SCRIPT) {
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+  // 界面自检：用假的麦克风（Chromium 自带的测试音），不弹权限框
+  app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+  app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+}
 
 app.whenReady().then(() => {
   installNoMenu();
@@ -420,6 +425,46 @@ function registerIpc() {
     getLlm: () => llm,
     getSecrets: () => secrets,
     setSettings: (patch) => store.setSettings(patch),
+    // 2.2.1 语音对话：短录音 → 文字（常驻识别，默认用更快的 base.en）；一句话 → 配音文件
+    speechToText: async ({ bytes, mime = 'audio/webm', signal }) => {
+      // 界面自检专用：假麦克风只有测试音，直接返回预设文字（只在 SMOKE_SCRIPT 下生效）
+      if (process.env.SMOKE_SCRIPT && process.env.SMOKE_FAKE_ASR) return { text: process.env.SMOKE_FAKE_ASR, duration: 1 };
+      const s = store.getSettings();
+      const model = s.chatAsrModel || 'Xenova/whisper-base.en';
+      const stamp = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+      const ext = mime.includes('wav') ? '.wav' : mime.includes('ogg') ? '.ogg' : '.webm';
+      fs.mkdirSync(dirs.tmp, { recursive: true });
+      const raw = path.join(dirs.tmp, `chat-${stamp}${ext}`);
+      const wav = path.join(dirs.tmp, `chat-${stamp}.wav`);
+      fs.writeFileSync(raw, Buffer.from(bytes));
+      try {
+        await ff.normalizeWav(raw, wav);
+        return await transcribe(wav, {
+          model,
+          remoteHost: s.modelHost,
+          cacheDir: dirs.models,
+          localDir: modelLocalDir(model),
+          timestamps: false,
+          signal,
+        });
+      } finally {
+        for (const f of [raw, wav]) {
+          try {
+            fs.unlinkSync(f);
+          } catch (_) {}
+        }
+      }
+    },
+    warmChatAsr: () => {
+      const s = store.getSettings();
+      const model = s.chatAsrModel || 'Xenova/whisper-base.en';
+      return warmAsr({ model, remoteHost: s.modelHost, cacheDir: dirs.models, localDir: modelLocalDir(model) });
+    },
+    ttsEnsure: (text, { voice, rate } = {}) => {
+      const s = store.getSettings();
+      const v = voice || (s.voice === 'original' ? s.lastVoice || tts.DEFAULT_VOICE : s.voice);
+      return tts.ensure(text, { voice: v, rate: rate || s.rate || 1 }, dirs.tts);
+    },
     onImported: (doc) => {
       store.upsertDoc(doc);
       activity.log('doc.import', { docId: doc.id, sourceType: 'pack', packId: doc.pack && doc.pack.id });

@@ -142,3 +142,91 @@ test('对话 IPC：chat 路由、流式片段推送、找不到角色报错、�
   await assert.rejects(p, /^Error: ABORTED\|/);
   assert.equal(aiRunning.size, 0);
 });
+
+test('分句播放队列：乱序到达按顺序播，失败的跳过，播完触发 onIdle，reset 停止', async () => {
+  const { createAudioQueue } = await import('../../src/lib/audioQueue.js');
+  const played = [];
+  let done = null;
+  let idle = 0;
+  let stopped = 0;
+  const q = createAudioQueue({
+    play: (src, cb) => {
+      played.push(src);
+      done = cb;
+    },
+    stop: () => stopped++,
+    onIdle: () => idle++,
+  });
+  q.add(1, 'b');
+  assert.deepEqual(played, [], '第 0 句没到，先不播');
+  q.add(0, 'a');
+  assert.deepEqual(played, ['a']);
+  q.add(2, '');
+  q.add(3, 'd');
+  done();
+  assert.deepEqual(played, ['a', 'b']);
+  q.finish(4);
+  done();
+  assert.deepEqual(played, ['a', 'b', 'd'], '第 2 句配音失败被跳过');
+  assert.equal(idle, 0);
+  done();
+  assert.equal(idle, 1);
+  q.reset(); // 新的一轮从第 0 句重新计数
+  assert.equal(stopped, 0, '没在播时 reset 不调用 stop');
+  q.add(0, 'x');
+  assert.equal(q.playing, true);
+  q.reset();
+  assert.equal(stopped, 1);
+  assert.equal(q.playing, false);
+  done(); // 旧回调不再生效
+  assert.deepEqual(played, ['a', 'b', 'd', 'x']);
+});
+
+test('对话 IPC：speak 时按句配音并按顺序推送 chat-audio；chat:listen 走识别', async () => {
+  const handlers = {};
+  const sent = [];
+  const llm = {
+    async chat(o) {
+      for (const p of ['Hello Mr. Li! How', ' are you today? I', ' am fine.']) {
+        o.onDelta(p);
+        await new Promise((r) => setImmediate(r));
+      }
+      return { text: 'Hello Mr. Li! How are you today? I am fine.', model: 'm' };
+    },
+  };
+  const tts = [];
+  chatIpc.register(
+    { handle: (c, f) => (handlers[c] = f) },
+    {
+      getLlm: () => llm,
+      aiRunning: new Map(),
+      roleDirs: [ROLES],
+      ttsEnsure: async (text, opt) => {
+        tts.push([text, opt.voice]);
+        await new Promise((r) => setTimeout(r, text.length % 3)); // 合成耗时不同
+        if (text.startsWith('I am')) throw new Error('tts down');
+        return { file: `/tts/${tts.length}.mp3` };
+      },
+      speechToText: async ({ bytes }) => ({ text: ` heard ${bytes.length} bytes `, duration: 1.2 }),
+    },
+  );
+  const sender = { isDestroyed: () => false, send: (c, d) => sent.push([c, d]) };
+  const r = await handlers['chat:turn'](
+    { sender },
+    { reqId: 's1', roleId: 'barista', history: [{ role: 'user', content: 'Hi' }], speak: {} },
+  );
+  assert.equal(r.audios, 3);
+  const audio = sent.filter(([c]) => c === 'chat-audio').map(([, d]) => d);
+  assert.deepEqual(
+    audio.map((a) => [a.idx, a.text, !!a.file, !!a.error]),
+    [
+      [0, 'Hello Mr. Li!', true, false],
+      [1, 'How are you today?', true, false],
+      [2, 'I am fine.', false, true],
+    ],
+  );
+  assert.equal(tts[0][1], 'en-US-JennyNeural', '用角色的音色');
+  const heard = await handlers['chat:listen']({}, { bytes: new Uint8Array(10), mime: 'audio/webm' });
+  assert.equal(heard.text, 'heard 10 bytes');
+  await assert.rejects(handlers['chat:listen']({}, { bytes: new Uint8Array(0) }), /没有录到声音/);
+});

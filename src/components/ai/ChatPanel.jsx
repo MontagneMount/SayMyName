@@ -2,11 +2,24 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../store.js';
 import { parseAiError } from '../../lib/ai.js';
 import CorrectionView from './CorrectionView.jsx';
+import { Recorder, warmupMic } from '../../lib/recorder.js';
+import * as player from '../../lib/player.js';
+import { createAudioQueue } from '../../lib/audioQueue.js';
 
 const LEVELS = ['A2', 'B1', 'B2', 'C1'];
 let seq = 0;
+const PHASE_TEXT = {
+  idle: '按住空格或麦克风说英文，松开后自动识别并发送',
+  recording: '正在听…',
+  recognizing: '识别中…',
+  thinking: 'AI 正在思考…',
+  speaking: 'AI 正在说话（按住空格可以打断）',
+};
 
-/** 对话陪练（规划 2.2.1 第一版：文字对话）。选角色 → 打字对话（流式回复）→ 结束后保存为素材、给我的发言纠错 */
+/**
+ * 对话陪练（规划 2.2.1）。选角色 → 打字或按住空格说话 → AI 流式回复（语音模式下边生成边分句配音播放）
+ * → 结束后保存为素材、给我的发言纠错
+ */
 export default function ChatPanel({ onNoLlm, onLlmOk }) {
   const notify = useStore((s) => s.notify);
   const importText = useStore((s) => s.importText);
@@ -22,15 +35,47 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   const [reporting, setReporting] = useState(false);
   const reqRef = useRef(null);
   const listRef = useRef(null);
+  // 语音模式（2.2.1 第二步）
+  const [voice, setVoice] = useState(false);
+  const [phase, setPhase] = useState('idle'); // idle | recording | recognizing | thinking | speaking
+  const [micLevel, setMicLevel] = useState(0);
+  const [latency, setLatency] = useState(null); // { asr, first }：识别耗时、松开到 AI 开口
+  const recRef = useRef(null);
+  const releaseAt = useRef(0);
+  const voiceRef = useRef(false);
+  voiceRef.current = voice;
+  const queueRef = useRef(null);
+  if (!queueRef.current) {
+    queueRef.current = createAudioQueue({
+      play: (src, done) => player.play({ src, onEnd: done, onError: done }),
+      stop: () => player.stop(),
+      onStart: (idx) => {
+        setPhase((p) => (p === 'recording' || p === 'recognizing' ? p : 'speaking'));
+        if (idx === 0 && releaseAt.current) {
+          const first = (performance.now() - releaseAt.current) / 1000;
+          setLatency((l) => ({ ...(l || {}), first }));
+          releaseAt.current = 0;
+        }
+      },
+      onIdle: () => setPhase('idle'),
+    });
+  }
 
   useEffect(() => {
     window.api.chatRoles().then(setRoles, () => setRoles([]));
     const off = window.api.onAiDelta(({ reqId, delta }) => {
       if (reqId === reqRef.current) setStreaming((t) => (t == null ? delta : t + delta));
     });
+    const offAudio = window.api.onChatAudio(({ reqId, idx, file }) => {
+      if (reqId === reqRef.current && voiceRef.current)
+        queueRef.current.add(idx, file ? window.api.mediaUrl(file) : '');
+    });
     return () => {
       off();
+      offAudio();
       if (reqRef.current) window.api.aiCancel(reqRef.current);
+      queueRef.current.reset();
+      if (recRef.current) recRef.current.cancel();
     };
   }, []);
 
@@ -43,6 +88,11 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     reqRef.current = reqId;
     setStreaming('');
     setError('');
+    const speak = voiceRef.current ? { voice: r.voice || undefined } : undefined;
+    if (speak) {
+      queueRef.current.reset();
+      setPhase('thinking');
+    }
     try {
       const out = await window.api.chatTurn({
         reqId,
@@ -50,13 +100,16 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
         scene: r.id === 'custom' ? scene : '',
         level,
         history: hist,
+        speak,
       });
       if (reqRef.current !== reqId) return;
       setHistory((h) => [...h, { role: 'assistant', content: out.text }]);
+      if (speak) queueRef.current.finish(out.audios || 0);
       if (onLlmOk) onLlmOk();
     } catch (e) {
       if (reqRef.current !== reqId) return;
       const err = parseAiError(e);
+      setPhase('idle');
       if (err.code !== 'ABORTED') {
         setError(err.message);
         if (['NO_PROVIDER', 'NO_KEY', 'NO_MODEL'].includes(err.code) && onNoLlm) onNoLlm(err.message);
@@ -97,10 +150,120 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
 
   function stop() {
     if (reqRef.current) window.api.aiCancel(reqRef.current);
+    queueRef.current.reset();
+    setPhase('idle');
   }
+
+  // ---------- 语音模式：按住空格（或按住麦克风按钮）说话，松开后识别并发送 ----------
+  async function toggleVoice() {
+    if (voice) {
+      setVoice(false);
+      queueRef.current.reset();
+      if (recRef.current) recRef.current.cancel();
+      recRef.current = null;
+      setPhase('idle');
+      return;
+    }
+    const ok = await warmupMic();
+    if (!ok) {
+      notify('打不开麦克风：请在系统设置里允许本程序使用麦克风', 'error');
+      return;
+    }
+    setVoice(true);
+    window.api.chatWarm().catch(() => {}); // 预热识别模型，第一句不用等加载
+    // 把最后一句 AI 的话读出来（通常是开场白）
+    const last = history[history.length - 1];
+    if (last && last.role === 'assistant' && streaming == null) {
+      try {
+        const a = await window.api.ttsOne({ text: last.content, voice: role.voice || undefined });
+        // 配音回来前用户已经开始说话或者 AI 已经在回复了，就不再播开场白
+        if (recRef.current || reqRef.current || !voiceRef.current) return;
+        queueRef.current.reset();
+        queueRef.current.add(0, window.api.mediaUrl(a.file));
+        queueRef.current.finish(1);
+      } catch (_) {}
+    }
+  }
+
+  async function startTalk() {
+    if (!voiceRef.current || recRef.current || streaming != null || phase === 'recognizing') return;
+    queueRef.current.reset(); // 打断 AI 正在说的话
+    setPhase('recording');
+    setError('');
+    const rec = new Recorder();
+    rec.onLevel = (v) => setMicLevel(v);
+    recRef.current = rec;
+    try {
+      await rec.start();
+    } catch (e) {
+      recRef.current = null;
+      setPhase('idle');
+      notify('录音失败：' + ((e && e.message) || e), 'error');
+    }
+  }
+
+  async function endTalk() {
+    const rec = recRef.current;
+    if (!rec) return;
+    recRef.current = null;
+    setMicLevel(0);
+    const out = await rec.stop();
+    releaseAt.current = performance.now();
+    if (!out || out.duration < 0.5) {
+      setPhase('idle');
+      notify('按住说话的时间太短了', 'error');
+      return;
+    }
+    setPhase('recognizing');
+    try {
+      const r = await window.api.chatListen({
+        reqId: `li-${Date.now()}`,
+        bytes: new Uint8Array(out.buffer),
+        mime: out.mime,
+      });
+      setLatency({ asr: r.ms / 1000 });
+      if (!r.text) {
+        setPhase('idle');
+        notify('没听清，再说一次试试', 'error');
+        return;
+      }
+      const next = [...history, { role: 'user', content: r.text, voice: true }];
+      setHistory(next);
+      setReport(null);
+      ask(next);
+    } catch (e) {
+      setPhase('idle');
+      setError('识别失败：' + parseAiError(e).message);
+    }
+  }
+
+  useEffect(() => {
+    if (!voice || !role) return undefined;
+    const typing = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT');
+    const down = (e) => {
+      if (e.code !== 'Space' || e.repeat || typing(document.activeElement)) return;
+      e.preventDefault();
+      startTalk();
+    };
+    const up = (e) => {
+      if (e.code !== 'Space' || typing(document.activeElement)) return;
+      e.preventDefault();
+      endTalk();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  });
 
   function leave() {
     stop();
+    if (recRef.current) recRef.current.cancel();
+    recRef.current = null;
+    setVoice(false);
+
     setRole(null);
     setHistory([]);
     setReport(null);
@@ -151,7 +314,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       <div className="ai-card chat-pick">
         <div className="corr-title">选一个角色开始对话</div>
         <div className="chat-pick-hint">
-          AI 每轮只说 1–3 句并用问题收尾，你用英文打字回复。语音对话（按住说话、AI 语音回复）会在下一版加上。
+          AI 每轮只说 1–3 句并用问题收尾。可以打字，也可以打开「语音模式」按住空格说话，AI 会用语音回复。
         </div>
         <div className="chat-roles">
           {roles.map((r) => (
@@ -205,6 +368,13 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
           </span>
         </div>
         <div className="chat-head-actions">
+          <button
+            className={`btn sm chat-voice-toggle ${voice ? 'on' : ''}`}
+            aria-pressed={voice}
+            onClick={toggleVoice}
+          >
+            {voice ? '语音模式：开' : '语音模式'}
+          </button>
           <button className="btn sm" disabled={!userTurns.length || streaming != null} onClick={saveAsDoc}>
             保存为素材
           </button>
@@ -223,7 +393,14 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       <div className="chat-list" ref={listRef}>
         {history.map((m, i) => (
           <div key={i} className={`chat-msg ${m.role === 'user' ? 'me' : 'ai'}`}>
-            <div className="chat-bubble">{m.content}</div>
+            <div className="chat-bubble">
+              {m.voice && (
+                <span className="chat-voice-mark" title="语音输入">
+                  🎙{' '}
+                </span>
+              )}
+              {m.content}
+            </div>
           </div>
         ))}
         {streaming != null && (
@@ -236,6 +413,33 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
         )}
         {error && <div className="corr-error">{error}</div>}
       </div>
+      {voice && (
+        <div className="chat-voice-bar" data-phase={phase}>
+          <button
+            className={`chat-mic ${phase === 'recording' ? 'rec' : ''}`}
+            aria-label="按住说话"
+            disabled={streaming != null || phase === 'recognizing'}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startTalk();
+            }}
+            onPointerUp={endTalk}
+            onPointerLeave={() => phase === 'recording' && endTalk()}
+          >
+            <span className="chat-mic-level" style={{ transform: `scale(${1 + micLevel * 0.6})` }} />
+            <span className="chat-mic-label">{phase === 'recording' ? '松开发送' : '按住说话'}</span>
+          </button>
+          <div className="chat-voice-info">
+            <div className="chat-voice-phase">{PHASE_TEXT[phase]}</div>
+            {latency && (
+              <div className="chat-latency">
+                识别 {latency.asr != null ? latency.asr.toFixed(1) : '—'} 秒
+                {latency.first != null && ` · 松开到 AI 开口 ${latency.first.toFixed(1)} 秒`}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <div className="chat-input-row">
         <textarea
           className="corr-input chat-input"
