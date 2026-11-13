@@ -755,4 +755,26 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // 1.2.4 我的难词 → 单词听写：在「我的难词」页点「去听写」，跳到听写页并切到「我的难词」题源
+  {
+    name: 'mywords-dictation',
+    go: `(async () => {
+      await window.api.mistakesAdd({ kind: 'word', target: 'journey', answer: 'jurney', source: { view: 'spelling' } });
+      ${clickText('.tab', '生词背诵')};
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('.mywords-tab').click();
+      for (let i = 0; i < 30 && !(document.querySelector('.mw-dictate') && !document.querySelector('.mw-dictate').disabled); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.mw-dictate').click();
+      for (let i = 0; i < 30 && !document.querySelector('.spell-source-mywords.active'); i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 600));
+    })()`,
+    wait: 300,
+    check: ['.spell', '.spell-head', '.spell-source', '.spell-source-mywords.active'],
+    expect: `!document.querySelector('.empty-title')`,
+    after: `(async () => {
+      for (const x of (await window.api.mistakesList({})).items) await window.api.mistakesRemove({ id: x.id });
+      ${clickText('.spell-source .seg-tab', '本篇')};
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
 ];

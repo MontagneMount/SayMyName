@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { myWordsToSpellItems } from '../lib/spellSource.js';
 import { useStore } from '../store.js';
 import { IconPlay, IconCheck, IconClose, IconNext, IconEye, IconShuffle, IconList, IconVolume } from './Icons.jsx';
 import { wordDiff, tokenize } from '../lib/utils.js';
@@ -64,6 +65,9 @@ export default function SpellingView() {
   const doc = useStore((s) => s.doc);
   const settings = useStore((s) => s.settings);
   const notify = useStore((s) => s.notify);
+  // 1.2.4：单词听写的题源，doc＝当前素材，mywords＝我的难词（从「我的难词」页一键过来）
+  const wordSource = useStore((s) => s.spellingSource || 'doc');
+  const setWordSource = (v) => useStore.setState({ spellingSource: v });
 
   const [mode, setMode] = useState('word');       // word | sentence
   const [count, setCount] = useState((settings && settings.spellCount) || 10);
@@ -99,12 +103,21 @@ export default function SpellingView() {
   }, [settings && settings.rate, settings && settings.spellCount]);
 
   // 重建题库
-  useEffect(() => { buildSet(); }, [doc && doc.id, mode, count, order]);
+  useEffect(() => { buildSet(); }, [doc && doc.id, mode, count, order, wordSource]);
 
   async function buildSet() {
-    if (!doc) return;
+    const fromMyWords = mode === 'word' && wordSource === 'mywords';
+    if (!doc && !fromMyWords) return;
     let list = [];
-    if (mode === 'word') {
+    if (fromMyWords) {
+      try {
+        const r = (await api.mywordsList({ limit: 300 })) || [];
+        list = myWordsToSpellItems(r);
+      } catch (_) {
+        list = [];
+      }
+      if (!list.length) notify('「我的难词」里还没有词，先换回本篇素材出题', 'info');
+    } else if (mode === 'word') {
       try {
         const r = await api.vocabRank({ docId: doc.id, limit: 300 });
         list = (r.list || []).map((w) => ({
@@ -303,7 +316,7 @@ export default function SpellingView() {
     return () => window.removeEventListener('keydown', onKey);
   }, [cur, checked, keys.replay, keys.meaning, keys.hint, keys.next, rate, mode]);
 
-  if (!doc) {
+  if (!doc && !(mode === 'word' && wordSource === 'mywords')) {
     return (
       <div className="empty">
         <div className="empty-title">先导入素材，再从素材里听写</div>
@@ -321,6 +334,16 @@ export default function SpellingView() {
           <button className={`seg-tab ${mode === 'word' ? 'active' : ''}`} onClick={() => setMode('word')}>单词听写</button>
           <button className={`seg-tab ${mode === 'sentence' ? 'active' : ''}`} onClick={() => setMode('sentence')}>整句听写</button>
         </div>
+        {mode === 'word' && (
+          <div className="seg-tabs spell-source">
+            <button className={`seg-tab ${wordSource === 'doc' ? 'active' : ''}`} onClick={() => setWordSource('doc')} title="从当前素材里挑词">
+              本篇
+            </button>
+            <button className={`seg-tab spell-source-mywords ${wordSource === 'mywords' ? 'active' : ''}`} onClick={() => setWordSource('mywords')} title="听写「我的难词」：跟读读错、查过、拼错的词，按出错热度排">
+              我的难词
+            </button>
+          </div>
+        )}
         <span className="ctrl-label">题量</span>
         <select
           className="mini-select"

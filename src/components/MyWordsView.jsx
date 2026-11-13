@@ -84,6 +84,17 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
           ))}
         </select>
         <span className="mw-hint">跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不收</span>
+        <button
+          className="btn sm mw-dictate"
+          disabled={!list.length}
+          title="用这些词出单词听写题（按热度排）"
+          onClick={() => {
+            useStore.setState({ spellingSource: 'mywords' });
+            useStore.getState().setView('spelling');
+          }}
+        >
+          去听写
+        </button>
         <button className="btn sm primary mw-add-all" disabled={!notInBank.length} onClick={() => addToBank(notInBank)}>
           全部加入生词本{notInBank.length ? `（${notInBank.length}）` : ''}
         </button>

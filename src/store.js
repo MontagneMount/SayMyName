@@ -21,6 +21,7 @@ export const useStore = create((set, get) => ({
   activeId: null,
   doc: null,
   view: 'study',
+  spellingSource: 'doc', // 单词听写题源：doc 当前素材 / mywords 我的难词
   progress: null,
   toast: null,
   busy: false,
