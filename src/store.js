@@ -1,4 +1,5 @@
 import BRAND from './brand.js';
+import { applyTheme } from './lib/theme.js';
 import { create } from 'zustand';
 import * as player from './lib/player.js';
 
@@ -37,8 +38,13 @@ export const useStore = create((set, get) => ({
   init: async () => {
     const [settings, docs] = await Promise.all([api.getSettings(), api.getDocs()]);
     const active = docs[0] || null;
-    const theme = (settings && settings.theme) || 'light';
-    document.documentElement.setAttribute('data-theme', theme);
+    const theme = applyTheme(settings || {}); // 2.6.2 主题 + 主题色 + 跟随系统
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        const st = get().settings || {};
+        if (st.themeFollowSystem) set({ theme: applyTheme(st) });
+      });
+    }
     set({
       settings,
       theme,
@@ -382,9 +388,15 @@ export const useStore = create((set, get) => ({
     return s.voice === 'original' ? (s.lastVoice || 'en-GB-SoniaNeural') : s.voice;
   },
   setTheme: (v) => {
-    document.documentElement.setAttribute('data-theme', v);
-    set({ theme: v });
-    get().patchSettings({ theme: v }).catch(() => {});
+    // 手动切换主题时关掉「跟随系统」
+    const next = { ...(get().settings || {}), theme: v, themeFollowSystem: false };
+    set({ theme: applyTheme(next) });
+    get().patchSettings({ theme: v, themeFollowSystem: false }).catch(() => {});
+  },
+  /** 2.6.2：主题色、跟随系统等外观设置 */
+  setAppearance: async (patch) => {
+    const s = await get().patchSettings(patch);
+    set({ theme: applyTheme(s || {}) });
   },
 
   setDisplayMode: (v) => {
