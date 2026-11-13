@@ -212,11 +212,17 @@ export default function MinimalPairs() {
             </div>
             {answer && (
               <div className={`mp-result ${answer.verdict === 'ok' ? 'ok' : 'bad'}`}>
-                {answer.verdict === 'ok'
-                  ? `识别成了 ${q.word}，读得不错`
-                  : answer.verdict === 'other'
-                    ? `被识别成了对立词 ${q.other}，注意：${group.tip}`
-                    : '没识别出目标词，再读一次试试'}
+                {answer.gop
+                  ? answer.verdict === 'ok'
+                    ? `听起来是 ${q.word}，读得不错`
+                    : answer.verdict === 'other'
+                      ? `听起来更像对立词 ${q.other}，注意：${group.tip}`
+                      : `${q.word} 和 ${q.other} 分不太出来，再读一次试试`
+                  : answer.verdict === 'ok'
+                    ? `识别成了 ${q.word}，读得不错`
+                    : answer.verdict === 'other'
+                      ? `被识别成了对立词 ${q.other}，注意：${group.tip}`
+                      : '没识别出目标词，再读一次试试'}
                 <span className="mp-heard">（识别结果：{answer.heard || '空'}）</span>
               </div>
             )}

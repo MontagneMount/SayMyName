@@ -617,7 +617,7 @@ module.exports = [
     },
     wait: 300,
     check: ['.mp-prompt', '.mp-carrier', '.mp-target', '.mp-zh-line', '.mp-rec', '.mp-result', '.mp-heard', '.mp-gop', '.mp-note'],
-    expect: `/Say .+ again/.test(document.querySelector('.mp-carrier').textContent) && /latte/.test(document.querySelector('.mp-heard').textContent) && !!document.querySelector('.mp-gop') && document.querySelectorAll('.mp-gop .ph').length >= 2`,
+    expect: `/Say .+ again/.test(document.querySelector('.mp-carrier').textContent) && /latte/.test(document.querySelector('.mp-heard').textContent) && document.querySelector('.mp-result').textContent.includes('听起来') && !!document.querySelector('.mp-gop') && document.querySelectorAll('.mp-gop .ph').length >= 2`,
     after: `(async () => { await window.api.setSettings({ phonemeScoring: false }); ${clickText('.mp-modes .mode-btn', '辨音')}; ${clickText('.tab', '学习跟读')}; })()`,
   },
   {
