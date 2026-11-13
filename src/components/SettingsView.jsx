@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
+import { useT, LANGS } from '../i18n/index.js';
 import BRAND from '../brand.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { THEMES, ACCENTS } from '../lib/theme.js';
@@ -41,6 +42,7 @@ function Field({ label, help, children, top = false }) {
 }
 
 export default function SettingsView() {
+  const tr = useT();
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const notify = useStore((s) => s.notify);
@@ -199,6 +201,16 @@ export default function SettingsView() {
               <label className="goal-input">
                 <input type="checkbox" className="theme-system" checked={!!settings.themeFollowSystem} onChange={(e) => useStore.getState().setAppearance({ themeFollowSystem: e.target.checked })} /> 跟随系统
               </label>
+            </div>
+          </Field>
+
+          <Field top label={tr('界面语言')} help={tr('切换后立即生效。目前英文覆盖顶栏、素材栏、导入弹窗、关于和新手引导，其它页面陆续补齐；缺译的地方显示中文。')}>
+            <div className="goal-inputs">
+              <select className="mini-select ui-lang" aria-label="Language" value={settings.uiLang || 'zh-CN'} onChange={(e) => save({ uiLang: e.target.value })}>
+                {LANGS.map((l) => (
+                  <option key={l.key} value={l.key}>{l.label}</option>
+                ))}
+              </select>
             </div>
           </Field>
 

@@ -45,6 +45,7 @@ const DEFAULT_SETTINGS = {
   readingLeading: 'normal',
   readingFont: 'sans',
   uiZoom: 100,
+  uiLang: 'zh-CN', // 2.6.4 界面语言
   onboardingDone: false, // 2.6.5 新手引导看过 / 跳过后为 true
   singleLoopCount: 5,        // 单句循环次数
   allLoopCount: 5,           // 全篇循环次数

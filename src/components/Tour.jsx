@@ -1,10 +1,12 @@
 /** 2.6.5 新手引导：高亮 data-tour 元素 + 说明卡片；可以上一步 / 下一步 / 跳过，Esc 也是跳过 */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useT } from '../i18n/index.js';
 import { TOUR_STEPS, placeCard, nextAvailable } from '../lib/tour.js';
 
 const find = (t) => document.querySelector(`[data-tour="${t}"]`);
 
 export default function Tour({ onDone }) {
+  const t = useT();
   const [i, setI] = useState(() => Math.max(0, nextAvailable(TOUR_STEPS, 0, 1, find)));
   const [rect, setRect] = useState(null);
   const [pos, setPos] = useState({ top: 80, left: 80 });
@@ -45,16 +47,16 @@ export default function Tour({ onDone }) {
   const last = nextAvailable(TOUR_STEPS, i + 1, 1, find) < 0;
 
   return (
-    <div className="tour-layer" role="dialog" aria-modal="true" aria-label="新手引导">
+    <div className="tour-layer" role="dialog" aria-modal="true" aria-label={t('新手引导')}>
       {rect && <div className="tour-hole" style={rect} />}
       <div className="tour-card" ref={cardRef} style={{ top: pos.top, left: pos.left }} data-step={i}>
-        <div className="tour-title">{step.title}</div>
-        <div className="tour-body">{step.body}</div>
+        <div className="tour-title">{t(step.title)}</div>
+        <div className="tour-body">{t(step.body)}</div>
         <div className="tour-foot">
-          <button className="btn sm tour-skip" onClick={onDone}>跳过</button>
+          <button className="btn sm tour-skip" onClick={onDone}>{t('跳过')}</button>
           <span className="tour-gap" />
-          {i > 0 && <button className="btn sm tour-prev" onClick={() => go(-1)}>上一步</button>}
-          <button className="btn sm primary tour-next" autoFocus onClick={() => go(1)}>{last ? '完成' : '下一步'}</button>
+          {i > 0 && <button className="btn sm tour-prev" onClick={() => go(-1)}>{t('上一步')}</button>}
+          <button className="btn sm primary tour-next" autoFocus onClick={() => go(1)}>{last ? t('完成') : t('下一步')}</button>
         </div>
       </div>
     </div>
