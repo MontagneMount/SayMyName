@@ -1800,3 +1800,23 @@ html[data-theme="dark"][data-accent="purple"] { --accent: #c4b5fd; --accent-hi: 
 .rp-turn-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
 .rp-turn-text { font-size: 14px; color: var(--ink); }
 .rp-turn .rp-done { justify-self: start; }
+
+/* 1.1.5 AI 生成素材 */
+.gen-open { width: 100%; justify-content: center; margin-top: 8px; }
+.gen-modal { width: min(640px, 92vw); }
+.gen-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 12px 0; }
+.gen-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+.gen-form label:first-child { grid-column: 1 / -1; }
+.gen-topic { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); }
+.gen-msg { margin: 8px 0; font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gen-msg.error { color: var(--red); }
+.gen-msg.warn { color: var(--ink); background: var(--accent-soft); border-radius: 6px; padding: 6px 10px; }
+.gen-preview { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; max-height: 300px; overflow: auto; }
+.gen-preview-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+.gen-title { color: var(--ink); }
+.gen-meta { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.gen-level-tag { font-weight: 600; }
+.gen-level-tag.ok { color: var(--accent); }
+.gen-level-tag.warn { color: var(--red); }
+.gen-text p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+.gen-keywords { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
