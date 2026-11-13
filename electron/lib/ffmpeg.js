@@ -69,7 +69,20 @@ async function probe(file) {
     : 0;
   const hasAudio = /Stream #.*: Audio:/.test(stderr);
   const hasVideo = /Stream #.*: Video:/.test(stderr) && !/Video: (mjpeg|png)/i.test(stderr);
-  return { duration: Math.round(duration * 100) / 100, hasAudio, hasVideo };
+  return { duration: Math.round(duration * 100) / 100, hasAudio, hasVideo, ...parseStreams(stderr) };
+}
+
+/** 2.5.2 / 2.5.1：从 ffmpeg -i 的输出里读视频、音频编码和字幕轨 */
+function parseStreams(stderr) {
+  const s = String(stderr || '');
+  const vm = s.match(/Stream #\d+:\d+[^:]*: Video: (?!mjpeg|png)([A-Za-z0-9_]+)/i);
+  const am = s.match(/Stream #\d+:\d+[^:]*: Audio: ([A-Za-z0-9_]+)/i);
+  const subtitles = [];
+  const re = /Stream #\d+:(\d+)(?:\[[^\]]*\])?(?:\(([A-Za-z]{2,3})\))?[^:]*: Subtitle: ([A-Za-z0-9_]+)/g;
+  let m;
+  let k = 0;
+  while ((m = re.exec(s))) subtitles.push({ index: Number(m[1]), sub: k++, lang: (m[2] || '').toLowerCase(), codec: m[3].toLowerCase() });
+  return { videoCodec: vm ? vm[1].toLowerCase() : '', audioCodec: am ? am[1].toLowerCase() : '', subtitles };
 }
 
 /** 抽取播放用音轨（44.1k 单声道 wav，体积可控且可精确 seek） */
@@ -197,5 +210,5 @@ async function cutSegment(input, output, start, end) {
 
 module.exports = {
   ffmpegPath, run, probe, extractPlayback, extractAsrWav,
-  toFloat32, normalizeWav, concatToMp3, analyze, cutSegment, makeSilence, trimEdges,
+  toFloat32, normalizeWav, concatToMp3, analyze, cutSegment, makeSilence, trimEdges, parseStreams,
 };

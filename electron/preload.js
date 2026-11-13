@@ -11,6 +11,7 @@ function mediaUrl(p) {
 
 contextBridge.exposeInMainWorld('api', {
   platform: process.platform,
+  smoke: !!process.env.SMOKE_SCRIPT,
   setTitleBar: (p) => invoke('window:titlebar', p),
   winMin: () => invoke('window:minimize'),
   winToggleMax: () => invoke('window:toggleMax'),

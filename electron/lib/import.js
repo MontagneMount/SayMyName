@@ -4,7 +4,8 @@ const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
 const mammoth = require('mammoth');
-const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath } = require('./ffmpeg');
+const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath, run: runFfmpeg } = require('./ffmpeg');
+const { prepareVideo } = require('./video');
 const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
 const { buildSegments, cleanText } = require('./text');
@@ -243,6 +244,11 @@ async function importFile(filePath, { settings, dirs, onProgress = () => {}, ran
       onProgress({ phase: 'extract', percent: 18, message: '从视频中分离音轨' });
       playbackPath = await extractPlayback(filePath, path.join(docDir, 'audio.wav'));
     }
+    // 2.5.2 原视频画面：能直接播的用副本，否则转封装 / 转码成 mp4；只截一段时不带画面（时间轴对不上）
+    let videoPath = null;
+    if (isVideo && info.hasVideo && !range && settings.videoPanel !== false) {
+      videoPath = await prepareVideo(copied, info, { run: runFfmpeg, outDir: docDir, onProgress });
+    }
 
     // 2.5.3：只要一段时，先精确截成 wav 再识别，处理时间按片段长度缩短
     let duration = info.duration;
@@ -261,6 +267,7 @@ async function importFile(filePath, { settings, dirs, onProgress = () => {}, ran
       ...(clipOf ? { title: `${title}（${fmtClock(clipOf.start)}–${fmtClock(clipOf.end)}）`, clipOf } : {}),
       sourceType: isVideo ? 'video' : 'audio',
       playbackPath,
+      ...(videoPath ? { videoPath } : {}),
       duration,
       docDir,
     }, { settings, onProgress });
@@ -344,7 +351,10 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {}, range 
   try {
     await runYtdlp(bin, [
       ...common,
-      '-f', 'bestaudio/best',
+      // 2.5.2「带画面」：≤720p 的 mp4（视频 + 音频合并）；默认只要音频，体积小
+      ...(settings.urlVideo
+        ? ['-f', 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b', '--merge-output-format', 'mp4', '--ffmpeg-location', path.dirname(ffmpegPath())]
+        : ['-f', 'bestaudio/best']),
       '--write-subs', '--write-auto-subs',
       '--sub-langs', 'en.*,en',
       '--sub-format', 'srt/vtt/best',
@@ -369,10 +379,14 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {}, range 
 
   onProgress({ phase: 'extract', percent: 30, message: '转换音轨' });
   const playbackPath = await extractPlayback(srcPath, path.join(docDir, 'audio.wav'));
+  const videoPath = settings.urlVideo && info.hasVideo && !range
+    ? await prepareVideo(srcPath, info, { run: runFfmpeg, outDir: docDir, onProgress })
+    : null;
 
   const base = {
     id, title, createdAt: new Date().toISOString(), sourcePath: srcPath,
     playbackPath, duration: info.duration, sourceType: 'url', url,
+    ...(videoPath ? { videoPath } : {}),
     ...(range ? { clipOf: { start: range.start, end: range.end } } : {}),
   };
 

@@ -1093,4 +1093,57 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // 2.5.2 原视频画面：生成一段 6 秒的 H.264 mkv → 走真实的转封装（prepareVideo）得到 mp4 → 挂到一篇素材上；
+  // 学习页显示视频区域，选第 2 句画面跳到这一句开头；音色切到原声后点播放，用的是视频元素（画面在走）；结束后删掉
+  {
+    name: 'video',
+    go: async () => {
+      const os = require('os');
+      const fs = require('fs');
+      const path = require('path');
+      const ff = require('../../electron/lib/ffmpeg');
+      const { prepareVideo } = require('../../electron/lib/video');
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ms-video-'));
+      const mkv = path.join(dir, 'source.mkv');
+      await ff.run(['-y', '-hide_banner', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=15', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '6', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', mkv]);
+      const info = await ff.probe(mkv);
+      const mp4 = await prepareVideo(mkv, info, { run: ff.run, outDir: dir });
+      if (!mp4 || !mp4.endsWith('video.mp4')) throw new Error('转封装失败：' + mp4);
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const S = window.__msStore;
+        ${clickText('.tab', '学习跟读')};
+        await sleep(200);
+        window.__vPrev = S.getState().activeId;
+        window.__vVoice = S.getState().settings.voice;
+        const doc = await window.api.importText({ text: 'This is the first line of the video. Here is the second line of it. And this is the last one.', title: 'Video test' });
+        await window.api.updateDoc(doc.id, { videoPath: ${JSON.stringify(mp4)}, playbackPath: ${JSON.stringify(mp4)}, sourceType: 'video', duration: 6 });
+        const fresh = await window.api.getDoc(doc.id);
+        S.setState((st) => ({ docs: [fresh, ...st.docs], doc: fresh, activeId: fresh.id, currentIdx: 0, view: 'study' }));
+        window.__vId = fresh.id;
+        for (let i = 0; i < 50 && !(document.querySelector('.video-el') && document.querySelector('.video-el').readyState >= 2); i++) await sleep(100);
+        const v = document.querySelector('.video-el');
+        S.getState().setCurrentIdx(1);
+        await sleep(500);
+        window.__vSeek = Math.abs(v.currentTime - fresh.segments[1].start);
+        await S.getState().patchSettings({ voice: 'original' });
+        await sleep(200);
+        document.querySelectorAll('.sentence-row')[1].querySelector('button[title="播放这一句"]').click();
+        await sleep(900);
+        window.__vPlaying = !v.paused && v.currentTime > fresh.segments[1].start;
+      })()`;
+    },
+    wait: 200,
+    check: ['.video-title', '.video-pip', '.video-toggle'],
+    expect: `!!document.querySelector('.video-el') && window.__vSeek < 0.3 && window.__vPlaying === true`,
+    after: `(async () => {
+      const S = window.__msStore;
+      document.querySelector('.video-el') && document.querySelector('.video-el').pause();
+      await S.getState().patchSettings({ voice: window.__vVoice });
+      S.getState().removeDoc(window.__vId);
+      if (window.__vPrev) S.getState().selectDoc(window.__vPrev);
+      delete window.__vId; delete window.__vPrev; delete window.__vVoice; delete window.__vSeek; delete window.__vPlaying;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
 ];
