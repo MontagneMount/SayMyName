@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import BRAND from '../brand.js';
 import * as player from '../lib/player.js';
+import AiModelsCard from './settings/AiModelsCard.jsx';
 
 const api = window.api;
 let lastScroll = { top: 0, at: 0 };
@@ -98,13 +99,8 @@ export default function SettingsView() {
   async function testTranslate() {
     setTestResult('正在测试翻译…');
     try {
-      if (settings.translateProvider === 'llm' || (settings.translateProvider === 'auto' && settings.llm.apiKey)) {
-        const t = await api.testLlm(settings.llm);
-        setTestResult('大模型翻译可用：' + t);
-      } else {
-        const t = await api.translateOne('Practice makes perfect.');
-        setTestResult(t ? '免费通道可用：' + t : '免费通道无返回，可能额度用尽');
-      }
+      const t = await api.translateOne('Practice makes perfect.');
+      setTestResult(t ? '翻译可用：' + t : '翻译通道无返回，可能额度用尽');
     } catch (e) {
       setTestResult('翻译测试失败：' + (e.message || ''));
     }
@@ -386,41 +382,16 @@ export default function SettingsView() {
               value={settings.translateProvider}
               onChange={(e) => save({ translateProvider: e.target.value })}
             >
-              <option value="auto">自动（有大模型 Key 就用大模型）</option>
+              <option value="auto">自动（配好了 AI 模型就用大模型）</option>
               <option value="mymemory">MyMemory（免费，国内直连）</option>
               <option value="google">Google 免费端点（质量好，需能访问）</option>
               <option value="llm">大模型（OpenAI 兼容接口）</option>
             </select>
           </Field>
 
-          {(settings.translateProvider === 'llm' || settings.translateProvider === 'auto') && (
-            <>
-              <Field label="接口地址" help="例如 https://api.deepseek.com/v1 或 https://ark.cn-beijing.volces.com/api/v3">
-                <input
-                  type="text"
-                  value={settings.llm.baseUrl}
-                  placeholder="https://api.deepseek.com/v1"
-                  onChange={(e) => save({ llm: { ...settings.llm, baseUrl: e.target.value } })}
-                />
-              </Field>
-              <Field label="模型名">
-                <input
-                  type="text"
-                  value={settings.llm.model}
-                  placeholder="deepseek-chat / doubao-1-5-pro-32k"
-                  onChange={(e) => save({ llm: { ...settings.llm, model: e.target.value } })}
-                />
-              </Field>
-              <Field label="API Key">
-                <input
-                  type="password"
-                  value={settings.llm.apiKey}
-                  placeholder="sk-…"
-                  onChange={(e) => save({ llm: { ...settings.llm, apiKey: e.target.value } })}
-                />
-              </Field>
-            </>
-          )}
+          {settings.translateProvider === 'llm' || settings.translateProvider === 'auto' ? (
+            <p className="setting-desc">大模型翻译使用下面「AI 模型」里为「翻译」指定的服务；还没配置时自动用免费通道。</p>
+          ) : null}
 
           <Field label="连通性测试">
             <div className="inline">
@@ -429,6 +400,8 @@ export default function SettingsView() {
             </div>
           </Field>
         </div>
+
+        <AiModelsCard notify={notify} />
 
         <div className="setting-card">
           <h3>语音识别（跟读评分 / 音频素材转文字）</h3>
