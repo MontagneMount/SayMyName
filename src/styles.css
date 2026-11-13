@@ -1349,3 +1349,40 @@ html[data-theme="dark"] .hm-l4 { fill: #2dd4bf; background: #2dd4bf; }
 .md blockquote { margin: 6px 0; padding: 4px 10px; border-left: 3px solid var(--line-2); color: var(--ink-2); }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
 html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
+
+/* 2.2.3 AI 练习页 · 语法与表达纠错 */
+.ai-wrap { max-width: 920px; margin: 0 auto; width: 100%; }
+.ai-head-sub { color: var(--ink-3); font-size: 12.5px; }
+.ai-card { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 16px 18px; box-shadow: var(--shadow-sm); margin-top: 14px; }
+.ai-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--amber-soft); color: var(--amber); font-size: 12.5px; }
+.corr-input-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.corr-title { font-weight: 700; font-size: 14.5px; color: var(--ink); }
+.corr-input { width: 100%; resize: vertical; min-height: 110px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.6; }
+.corr-input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.corr-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.corr-hint { margin-right: auto; color: var(--ink-3); font-size: 11.5px; }
+.corr-loading { margin-top: 10px; color: var(--ink-2); font-size: 12.5px; }
+.corr-error { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--red-soft); color: var(--red); font-size: 12.5px; }
+.corr-summary { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.corr-count { font-weight: 700; color: var(--accent); }
+.corr-ok { font-weight: 700; color: var(--green); }
+.corr-overall { color: var(--ink-2); font-size: 12.5px; }
+.corr-diff { margin-top: 10px; padding: 12px 14px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); font-size: 15px; line-height: 1.9; color: var(--ink); }
+.corr-del { color: var(--red); background: var(--red-soft); text-decoration: line-through; border-radius: 3px; }
+.corr-ins { color: var(--green); background: var(--green-soft); text-decoration: none; border-radius: 3px; font-weight: 600; }
+.corr-section { margin-top: 14px; }
+.corr-label { font-size: 12px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+.corr-fixed { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; color: var(--ink); font-size: 14px; line-height: 1.6; }
+.corr-edits, .corr-alts { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; color: var(--ink); }
+.corr-alts { list-style: disc; }
+.corr-type { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 5px; font-size: 11px; line-height: 18px; background: var(--accent-soft); color: var(--accent); }
+.corr-type.t-spelling, .corr-type.t-punctuation { background: var(--amber-soft); color: var(--amber); }
+.corr-type.t-chinglish { background: var(--red-soft); color: var(--red); }
+.corr-from { color: var(--red); text-decoration: line-through; }
+.corr-arrow { margin: 0 6px; color: var(--ink-3); }
+.corr-to { color: var(--green); font-weight: 600; }
+.corr-reason { margin-top: 2px; color: var(--ink-2); font-size: 12.5px; }
+.corr-alt-text { font-weight: 600; }
+.corr-alt-note { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.corr-add { margin-top: 4px; }
+.corr-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 11.5px; }

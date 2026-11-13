@@ -8,7 +8,7 @@
 const { createExplainer } = require('../lib/explain');
 
 function register(ipcMain, ctx) {
-  const running = new Map();
+  const running = ctx.aiRunning || new Map();
   let explainer = null;
   const getExplainer = () => {
     if (!explainer) explainer = createExplainer({ llm: ctx.getLlm(), cacheDir: ctx.getDirs().aiCache });

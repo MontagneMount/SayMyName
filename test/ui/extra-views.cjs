@@ -18,6 +18,15 @@ const EXPLAIN_MD = [
   '1. I read every morning. —— 我每天早上读书。',
   '2. She walks to work. —— 她走路上班。',
 ].join('\n');
+const CORRECT_REPLY = {
+  corrected: 'Yesterday I went to the park with my friend and we really enjoyed it.',
+  edits: [
+    { from: 'go', to: 'went', type: 'grammar', reason_zh: '说昨天的事要用过去时' },
+    { from: 'very enjoy', to: 'really enjoyed', type: 'chinglish', reason_zh: 'very 不能直接修饰动词，用 really' },
+  ],
+  alternatives: [{ text: 'We had a great time at the park.', note_zh: '更自然的口语说法' }],
+  overall_zh: '注意时态和副词搭配。',
+};
 let fakeAi = null;
 function startFakeAi() {
   if (fakeAi) return fakeAi;
@@ -27,6 +36,16 @@ function startFakeAi() {
       let body = '';
       req.on('data', (c) => (body += c));
       req.on('end', async () => {
+        let j = {};
+        try {
+          j = JSON.parse(body);
+        } catch (_) {}
+        if (!j.stream) {
+          // 2.2.3 纠错：非流式 JSON
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(CORRECT_REPLY) } }], usage: { prompt_tokens: 120, completion_tokens: 80 } }));
+          return;
+        }
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         for (const piece of EXPLAIN_MD.match(/[\s\S]{1,12}/g)) {
           res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: piece } }] }) + '\n\n');
@@ -197,5 +216,29 @@ module.exports = [
     check: ['.explain-empty-title', '.explain-empty-hint', '.explain-empty .btn.primary'],
     expect: `document.querySelector('.explain-drawer').dataset.state === 'nollm'`,
     after: `document.querySelector('.explain-head .iconb').click()`,
+  },
+  // 2.2.3 纠错：AI 练习页 → 填入示例 → 开始纠错 → 词级 diff、逐条说明、更地道说法
+  {
+    name: 'ai-correct',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-correct', needsKey: false });
+        ${clickText('.tab', 'AI 练习')};
+        for (let i = 0; i < 40 && !document.querySelector('.corr-input'); i++) await new Promise((r) => setTimeout(r, 100));
+        const ta = document.querySelector('.corr-input');
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'Yesterday I go to the park with my friend and we very enjoy it.');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 100));
+        ${clickText('.corr-actions .btn.primary', '开始纠错')};
+        for (let i = 0; i < 60 && !document.querySelector('.corr-diff'); i++) await new Promise((r) => setTimeout(r, 100));
+      })()`;
+    },
+    wait: 400,
+    check: ['.stats-head h2', '.ai-head-sub', '.corr-title', '.corr-input', '.corr-hint', '.corr-count', '.corr-overall', '.corr-diff span', '.corr-del', '.corr-ins', '.corr-label', '.corr-type', '.corr-type.t-chinglish', '.corr-from', '.corr-to', '.corr-reason', '.corr-alt-text', '.corr-alt-note', '.corr-foot', '.mode-btn.on'],
+    expect: `document.querySelectorAll('.corr-edits li').length === 2 && document.querySelector('.corr-del').textContent.trim() === 'go' && document.querySelector('.corr-ins').textContent.trim() === 'went' && /改了 2 处/.test(document.querySelector('.corr-count').textContent) && !!document.querySelector('.corr-add')`,
+    after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
 ];

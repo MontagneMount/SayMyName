@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld('api', {
   aiReady: (route) => invoke('ai:ready', route),
   aiExplain: (req) => invoke('ai:explain', req),
   aiCancel: (reqId) => invoke('ai:cancel', reqId),
+  // 2.2.3 纠错
+  aiCorrect: (req) => invoke('ai:correct', req),
 
   voices: () => invoke('tts:voices'),
   allVoices: () => invoke('tts:allVoices'),

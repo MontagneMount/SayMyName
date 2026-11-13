@@ -7,6 +7,7 @@ const statsIpc = require('./stats');
 const libraryIpc = require('./library');
 const llmIpc = require('./llm');
 const aiIpc = require('./ai');
+const correctIpc = require('./correct');
 
 /** 返回各模块对外暴露的函数（比如 srs.applyReview 给 vocab:mark 复用） */
 function registerModules(ipcMain, ctx) {
@@ -17,7 +18,10 @@ function registerModules(ipcMain, ctx) {
   statsIpc.register(ipcMain, ctx);
   libraryIpc.register(ipcMain, ctx);
   llmIpc.register(ipcMain, ctx);
-  aiIpc.register(ipcMain, ctx);
+  // AI 功能共用一张进行中请求表，ai:cancel 能取消任何一种
+  const aiCtx = { ...ctx, aiRunning: new Map() };
+  aiIpc.register(ipcMain, aiCtx);
+  correctIpc.register(ipcMain, aiCtx);
   return { srs };
 }
 
