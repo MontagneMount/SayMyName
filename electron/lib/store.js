@@ -56,7 +56,10 @@ const DEFAULT_SETTINGS = {
   checkinMinutes: 10,        // 2.4.2 打卡标准：当天学习满这么多分钟（0 = 不看这一项）
   checkinAttempts: 20,       // 2.4.2 或者跟读满这么多句
   checkinReviews: 30,        // 2.4.2 或者复习满这么多个单词
-  streakFreezePerMonth: 1,   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
+  streakFreezePerMonth: 1,
+  dailyGoals: { attempts: 20, minutes: 15, reviews: 0, dictation: 0 }, // 2.4.3 每日目标，0 = 不设这一项
+  examName: '',              // 2.4.3 考试倒计时：名称（如 雅思）
+  examDate: '',              // 2.4.3 考试日期 YYYY-MM-DD，空 = 不显示倒计时   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句
   pinnedDocs: [],            // 置顶素材 id，越靠前越新置顶
   sentenceHintPercent: 60,   // 整句拼写提示百分比：越高，挖空的词越少
