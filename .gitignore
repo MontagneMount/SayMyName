@@ -1,0 +1,35 @@
+# ---- 依赖与构建产物 ----
+node_modules/
+dist/
+release/
+out/
+
+# ---- 日志 ----
+*.log
+logs/
+npm-debug.log*
+
+# ---- 用户数据（开发模式下默认写在仓库根目录的 userdata/，含录音、素材、模型缓存）----
+userdata/
+recordings/
+media/
+*.webm
+
+# ---- 大文件：由 scripts/fetch-binaries.mjs / fetch-models.mjs 按需下载，不进仓库 ----
+resources/bin/*
+!resources/bin/README.txt
+resources/models/*
+!resources/models/README.txt
+
+# ---- 本地环境 ----
+.env
+.env.*
+*.local
+.vite/
+.cache/
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
