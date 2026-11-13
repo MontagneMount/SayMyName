@@ -1,0 +1,165 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useStore } from '../store.js';
+import CorrectionView from './ai/CorrectionView.jsx';
+import { parseAiError } from '../lib/ai.js';
+
+const SAMPLE =
+  'Yesterday I go to the park with my friend and we very enjoy it. He said me that the weather is good for play football.';
+let seq = 0;
+
+/** AI 练习页（规划 2.2.x）：第一版只有「语法与表达纠错」（2.2.3），对话陪练（2.2.1）会加在这里 */
+export default function AiView() {
+  const notify = useStore((s) => s.notify);
+  const setView = useStore((s) => s.setView);
+  const [text, setText] = useState('');
+  const [mode, setMode] = useState('written');
+  const [state, setState] = useState('idle'); // idle | loading | done | error | nollm
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [ready, setReady] = useState(null);
+  const reqRef = useRef(null);
+
+  useEffect(() => {
+    window.api.aiReady('explain').then(setReady, () => setReady({ ready: false }));
+    return () => reqRef.current && window.api.aiCancel(reqRef.current);
+  }, []);
+
+  async function run(refresh = false) {
+    if (!text.trim()) {
+      notify('先输入一段英文', 'error');
+      return;
+    }
+    const reqId = `co-${Date.now()}-${++seq}`;
+    reqRef.current = reqId;
+    setState('loading');
+    setError('');
+    try {
+      const r = await window.api.aiCorrect({ reqId, text, mode, refresh });
+      if (reqRef.current !== reqId) return;
+      setResult(r);
+      setState('done');
+    } catch (e) {
+      if (reqRef.current !== reqId) return;
+      const err = parseAiError(e);
+      if (err.code === 'ABORTED') {
+        setState(result ? 'done' : 'idle');
+        return;
+      }
+      setError(err.message);
+      setState(['NO_PROVIDER', 'NO_KEY', 'NO_MODEL'].includes(err.code) ? 'nollm' : 'error');
+    } finally {
+      if (reqRef.current === reqId) reqRef.current = null;
+    }
+  }
+
+  async function addPhrase(phrase, sentence) {
+    try {
+      await window.api.vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
+      notify(`「${phrase.length > 30 ? phrase.slice(0, 30) + '…' : phrase}」已加入生词本`, 'success');
+    } catch (_) {
+      notify('加入生词本失败', 'error');
+    }
+  }
+
+  async function copy(s) {
+    try {
+      await navigator.clipboard.writeText(s);
+      notify('已复制', 'success');
+    } catch (_) {
+      notify('复制失败', 'error');
+    }
+  }
+
+  const noLlm = state === 'nollm' || (ready && !ready.ready);
+
+  return (
+    <div className="stats-wrap ai-wrap">
+      <div className="stats-head">
+        <h2>AI 练习</h2>
+        <span className="ai-head-sub">语法与表达纠错 · 对话陪练即将推出</span>
+      </div>
+
+      {noLlm && (
+        <div className="ai-banner">
+          <span>{error || '还没有可用的 AI 模型。到「设置 → AI 模型」添加一个服务，并在「讲解和纠错」里选中它。'}</span>
+          <button className="btn primary sm" onClick={() => setView('settings')}>
+            去设置
+          </button>
+        </div>
+      )}
+
+      <div className="ai-card corr-card">
+        <div className="corr-input-head">
+          <div className="corr-title">语法与表达纠错</div>
+          <div className="mode-switch corr-modes" role="radiogroup" aria-label="文字类型">
+            {[
+              ['written', '书面'],
+              ['spoken', '口语转写'],
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                role="radio"
+                aria-checked={mode === k}
+                className={`mode-btn ${mode === k ? 'on' : ''}`}
+                onClick={() => setMode(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <textarea
+          className="corr-input"
+          rows={5}
+          value={text}
+          placeholder="输入或粘贴一段英文（最多 2000 字符）。口语转写模式会先去掉 um / uh 等填充词，并保留口语风格。"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false);
+          }}
+        />
+        <div className="corr-actions">
+          <span className="corr-hint">{text.length} / 2000 · Ctrl+Enter 提交</span>
+          {!text && (
+            <button className="btn" onClick={() => setText(SAMPLE)}>
+              填入示例
+            </button>
+          )}
+          {state === 'loading' ? (
+            <button
+              className="btn"
+              onClick={() => {
+                window.api.aiCancel(reqRef.current);
+              }}
+            >
+              停止
+            </button>
+          ) : (
+            <>
+              {result && (
+                <button className="btn" onClick={() => run(true)}>
+                  重新生成
+                </button>
+              )}
+              <button className="btn primary" disabled={!text.trim() || text.length > 2000} onClick={() => run(false)}>
+                开始纠错
+              </button>
+            </>
+          )}
+        </div>
+        {state === 'loading' && <div className="corr-loading">正在分析…</div>}
+        {state === 'error' && <div className="corr-error">纠错失败：{error}</div>}
+      </div>
+
+      {result && state !== 'loading' && (
+        <div className="ai-card corr-result-card">
+          <CorrectionView result={result} onAdd={addPhrase} onCopy={copy} />
+          <div className="corr-foot">
+            {result.cached ? '来自缓存' : '刚刚生成'}
+            {result.model ? ` · ${result.model}` : ''} · AI 生成，仅供参考
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
