@@ -110,6 +110,7 @@ export default function VocabView() {
   const [revealed, setRevealed] = useState({});
   const [libDetails, setLibDetails] = useState({});
   const [exportFormat, setExportFormat] = useState('csv');
+  const [exportAudio, setExportAudio] = useState(false); // 2.3.4 Anki 导出可选带发音
   const [exportOpen, setExportOpen] = useState(false);
   const [exportPhonetic, setExportPhonetic] = useState(false);
   const [exportMeaning, setExportMeaning] = useState(true);
@@ -489,7 +490,7 @@ export default function VocabView() {
       const newWords = all.filter((w) => !bank[w]);
       const needEnrich = all.filter((w) => !bank[w] || !bank[w].zh || !bank[w].phonetic);
       setImportTask({ running: true, percent: 8 });
-      if (newWords.length) await api.vocabAddMany({ words: newWords });
+      if (newWords.length) await api.vocabAddMany({ words: newWords, meanings: r.meanings || null });
       setImportTask({ running: true, percent: 15 });
       await reload();
       if (needEnrich.length) {
@@ -577,16 +578,23 @@ export default function VocabView() {
     setExportOpen(false);
     setExportTask({ running: true, percent: 2 });
     try {
-      const rows = libList.map((x) => ({ word: x.word, zh: x.zh || '', phonetic: x.phonetic || '' }));
+      const rows = libList.map((x) => ({ word: x.word, zh: x.zh || '', phonetic: x.phonetic || '', sentence: x.sentence || '', senZh: x.senZh || '' }));
       const r = await api.vocabExport({
         format: exportFormat,
         rows,
-        fields: { phonetic: exportPhonetic, meaning: exportMeaning },
+        fields: { phonetic: exportPhonetic, meaning: exportMeaning, audio: exportFormat === 'anki' && exportAudio },
         targetPath: exportPath.trim(),
       });
       if (r && r.ok) {
         setExportTask({ running: false, percent: 100 });
-        notify(`已导出 ${r.count} 个单词：${r.path}`, 'info');
+        notify(
+          r.mediaDir
+            ? `已导出 ${r.count} 个单词（${r.audioCount} 个发音）：${r.path}。在 Anki 里「文件 → 导入」这个 txt，再把 ${r.mediaDir} 里的 mp3 复制到 Anki 的 collection.media 文件夹`
+            : exportFormat === 'anki'
+              ? `已导出 ${r.count} 个单词：${r.path}。在 Anki 里「文件 → 导入」即可`
+              : `已导出 ${r.count} 个单词：${r.path}`,
+          'info',
+        );
         setTimeout(() => setExportTask({ running: false, percent: 0 }), 1500);
       } else if (r && r.canceled) {
         setExportTask({ running: false, percent: 0 });
@@ -1044,6 +1052,7 @@ export default function VocabView() {
               <div className="export-choices">
                 <button className={`choice ${exportFormat === 'csv' ? 'on' : ''}`} onClick={() => setExportFormat('csv')}>CSV</button>
                 <button className={`choice ${exportFormat === 'txt' ? 'on' : ''}`} onClick={() => setExportFormat('txt')}>TXT</button>
+                <button className={`choice export-anki ${exportFormat === 'anki' ? 'on' : ''}`} onClick={() => setExportFormat('anki')} title="Anki 2.1.55 及以上可以直接导入：正面单词 + 音标 + 发音，背面释义 + 例句">Anki</button>
               </div>
             </div>
             <div className="export-row export-path-row">
@@ -1064,9 +1073,12 @@ export default function VocabView() {
                 <label className="ck"><input type="checkbox" checked disabled /> 英文单词（必选）</label>
                 <label className="ck"><input type="checkbox" checked={exportPhonetic} onChange={(e) => setExportPhonetic(e.target.checked)} /> 音标</label>
                 <label className="ck"><input type="checkbox" checked={exportMeaning} onChange={(e) => setExportMeaning(e.target.checked)} /> 中文意思</label>
+                {exportFormat === 'anki' && (
+                  <label className="ck export-audio"><input type="checkbox" checked={exportAudio} onChange={(e) => setExportAudio(e.target.checked)} /> 单词发音（mp3，需联网合成）</label>
+                )}
               </div>
             </div>
-            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：生词本-日期.{exportFormat === 'txt' ? 'txt' : 'csv'}。音标和中文缺失时会在导出前自动补齐。</div>
+            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? '生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）' : `生词本-日期.${exportFormat === 'txt' ? 'txt' : 'csv'}`}。音标和中文缺失时会在导出前自动补齐。</div>
             {exportError ? <div className="export-error">{exportError}</div> : null}
             <div className="modal-foot">
               <button className="btn" onClick={startExport} title="关闭弹窗，导出放到后台继续，不影响其他操作">后台导出</button>
