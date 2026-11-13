@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import BarChart from './charts/BarChart.jsx';
 import LineChart from './charts/LineChart.jsx';
+import Heatmap from './stats/Heatmap.jsx';
+import { useStore } from '../store.js';
+import { computeStreak, dayKey, ruleFromSettings } from '../lib/streak.js';
 
 const RANGES = [7, 30, 90];
 const SRS_PARTS = [
@@ -19,8 +22,11 @@ export default function StatsView() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
+  const [allDays, setAllDays] = useState({});
+  const settings = useStore((s) => s.settings) || {};
 
   const load = useCallback(() => {
+    if (window.api.statsDays) window.api.statsDays().then(setAllDays).catch(() => {});
     window.api
       .statsSummary(days)
       .then((d) => {
@@ -45,6 +51,10 @@ export default function StatsView() {
     { minutes: 0, attempts: 0, reviews: 0, dictation: 0 },
   );
   const srsTotal = vocab ? vocab.total : 0;
+  const today_ = dayKey(new Date());
+  const rule = ruleFromSettings(settings);
+  const streak = computeStreak(allDays, { today: today_, rule, freezePerMonth: settings.streakFreezePerMonth ?? 1 });
+  const UNIT = { minutes: '分钟', attempts: '句跟读', reviews: '个单词复习' };
 
   return (
     <div className="stats-wrap">
@@ -74,6 +84,37 @@ export default function StatsView() {
             sub={today.dictation ? `正确率 ${pct(today.dictationOk, today.dictation)}%` : '还没听写'}
           />
         </div>
+
+        <section className="setting-card streak-card">
+          <div className="streak-head">
+            <div className="streak-nums">
+              <div>
+                <div className="stat-label">当前连续打卡</div>
+                <div className="stat-value streak-current">{streak.current} 天</div>
+              </div>
+              <div>
+                <div className="stat-label">最长连续</div>
+                <div className="stat-value">{streak.longest} 天</div>
+              </div>
+              <div>
+                <div className="stat-label">累计打卡</div>
+                <div className="stat-value">{streak.checked} 天</div>
+              </div>
+            </div>
+            <div className={`streak-today ${streak.todayDone ? 'done' : ''}`}>
+              {streak.todayDone
+                ? '今天已打卡 ✓'
+                : `今天还差：${streak.remaining.map((r) => `${r.left} ${UNIT[r.key]}`).join(' 或 ') || '—'}`}
+            </div>
+          </div>
+          <Heatmap days={allDays} today={today_} rule={rule} frozen={streak.frozen} />
+          <p className="setting-desc streak-rule">
+            打卡标准：{[rule.minutes && `学习满 ${rule.minutes} 分钟`, rule.attempts && `跟读满 ${rule.attempts} 句`, rule.reviews && `复习满 ${rule.reviews} 个单词`]
+              .filter(Boolean)
+              .join('，或')}
+            ；每月 {settings.streakFreezePerMonth ?? 1} 张补签卡，漏一天自动补上。可以在「设置」里改。
+          </p>
+        </section>
 
         <section className="setting-card">
           <h3>每天学习时长（分钟）</h3>

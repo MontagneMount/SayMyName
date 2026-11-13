@@ -1248,3 +1248,29 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4a5a5e; b
   .stats-two { grid-template-columns: 1fr; }
 }
 .chart-box { width: 100%; min-width: 0; }
+
+/* ---------------- 打卡热力图（2.4.2） ---------------- */
+.streak-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.streak-nums { display: flex; gap: 32px; }
+.streak-current { color: var(--accent); }
+.streak-today { font-size: 12.5px; color: var(--amber); background: var(--amber-soft); border-radius: 8px; padding: 6px 10px; }
+.streak-today.done { color: var(--green); background: var(--green-soft); }
+.streak-rule { margin: 10px 0 0; }
+.heatmap-box { width: 100%; min-width: 0; overflow-x: auto; }
+.heatmap { display: block; }
+.hm-label { fill: var(--ink-3); font-size: 9.5px; }
+.hm-cell { stroke: var(--line); stroke-width: .5; }
+.hm-l0 { fill: var(--panel-2); background: var(--panel-2); }
+.hm-l1 { fill: #c6e8e1; background: #c6e8e1; }
+.hm-l2 { fill: #7fcbbd; background: #7fcbbd; }
+.hm-l3 { fill: #2aa693; background: #2aa693; }
+.hm-l4 { fill: #0f766e; background: #0f766e; }
+.hm-frozen { fill: var(--amber-soft); background: var(--amber-soft); stroke: var(--amber); stroke-dasharray: 2 1.5; }
+.hm-today { stroke: var(--ink-2); stroke-width: 1.2; }
+.hm-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 11px; color: var(--ink-3); margin-top: 6px; }
+.hm-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid var(--line); }
+.hm-legend i.hm-frozen { border: 1px dashed var(--amber); margin-left: 10px; }
+html[data-theme="dark"] .hm-l1 { fill: #12403b; background: #12403b; }
+html[data-theme="dark"] .hm-l2 { fill: #13675e; background: #13675e; }
+html[data-theme="dark"] .hm-l3 { fill: #1f9c8b; background: #1f9c8b; }
+html[data-theme="dark"] .hm-l4 { fill: #2dd4bf; background: #2dd4bf; }

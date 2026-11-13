@@ -162,6 +162,38 @@ export default function SettingsView() {
             />
           </Field>
 
+          <Field label="打卡：每天学习几分钟" help="学习统计里的打卡标准，三项任意一项达标就算当天打卡；填 0 表示不看这一项。默认 10 分钟">
+            <input
+              type="number" min={0} max={600} style={{ width: 100 }}
+              value={settings.checkinMinutes ?? 10}
+              onChange={(e) => save({ checkinMinutes: Math.max(0, Math.min(600, parseInt(e.target.value, 10) || 0)) })}
+            />
+          </Field>
+
+          <Field label="打卡：或者跟读几句" help="默认 20 句；填 0 表示不看这一项">
+            <input
+              type="number" min={0} max={1000} style={{ width: 100 }}
+              value={settings.checkinAttempts ?? 20}
+              onChange={(e) => save({ checkinAttempts: Math.max(0, Math.min(1000, parseInt(e.target.value, 10) || 0)) })}
+            />
+          </Field>
+
+          <Field label="打卡：或者复习几个单词" help="默认 30 个；填 0 表示不看这一项">
+            <input
+              type="number" min={0} max={1000} style={{ width: 100 }}
+              value={settings.checkinReviews ?? 30}
+              onChange={(e) => save({ checkinReviews: Math.max(0, Math.min(1000, parseInt(e.target.value, 10) || 0)) })}
+            />
+          </Field>
+
+          <Field label="每月几张补签卡" help="漏打卡一天时自动用掉一张，连续天数不清零；每个自然月重新发。默认 1，填 0 关闭">
+            <input
+              type="number" min={0} max={10} style={{ width: 100 }}
+              value={settings.streakFreezePerMonth ?? 1}
+              onChange={(e) => save({ streakFreezePerMonth: Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)) })}
+            />
+          </Field>
+
           <Field label="每句保留几条跟读录音" help="跟读历史里每句只留最近这么多条录音，更旧的自动删除，省磁盘空间。默认 10">
             <input
               type="number" min={1} max={100} style={{ width: 100 }}
