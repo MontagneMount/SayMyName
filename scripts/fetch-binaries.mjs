@@ -24,14 +24,23 @@ const platform = process.env.TARGET_PLATFORM || 'win32';
 const exe = platform === 'win32' ? '.exe' : '';
 
 function have(file) {
-  try { return fs.statSync(file).size > 1024 * 1024; } catch (_) { return false; }
+  try {
+    return fs.statSync(file).size > 1024 * 1024;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function prepareFfmpeg() {
   const dest = path.join(BIN, `ffmpeg${exe}`);
-  if (have(dest) && !force) { console.log(`[ffmpeg] 已存在，跳过：${dest}`); return; }
+  if (have(dest) && !force) {
+    console.log(`[ffmpeg] 已存在，跳过：${dest}`);
+    return;
+  }
   let staticPath = '';
-  try { staticPath = require('ffmpeg-static'); } catch (_) {}
+  try {
+    staticPath = require('ffmpeg-static');
+  } catch (_) {}
   if (platform === process.platform && staticPath && have(staticPath)) {
     fs.mkdirSync(BIN, { recursive: true });
     fs.copyFileSync(staticPath, dest);
@@ -43,7 +52,9 @@ async function prepareFfmpeg() {
     const url = `${base.replace(/\/$/, '')}/${tag}/ffmpeg-${platform}-x64.gz`;
     console.log(`[ffmpeg] 下载 ${url}`);
     await download(ghUrl(url), dest, { transform: zlib.createGunzip(), label: 'ffmpeg' });
-    try { fs.chmodSync(dest, 0o755); } catch (_) {}
+    try {
+      fs.chmodSync(dest, 0o755);
+    } catch (_) {}
   }
   console.log(`[ffmpeg] SHA256 ${await sha256File(dest)}`);
 }
@@ -51,11 +62,15 @@ async function prepareFfmpeg() {
 async function prepareYtdlp() {
   const name = platform === 'win32' ? 'yt-dlp.exe' : platform === 'darwin' ? 'yt-dlp_macos' : 'yt-dlp_linux';
   const dest = path.join(BIN, `yt-dlp${exe}`);
-  if (have(dest) && !force) { console.log(`[yt-dlp] 已存在，跳过：${dest}`); return; }
+  if (have(dest) && !force) {
+    console.log(`[yt-dlp] 已存在，跳过：${dest}`);
+    return;
+  }
   const ver = process.env.YTDLP_VERSION || 'latest';
-  const base = ver === 'latest'
-    ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download'
-    : `https://github.com/yt-dlp/yt-dlp/releases/download/${ver}`;
+  const base =
+    ver === 'latest'
+      ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download'
+      : `https://github.com/yt-dlp/yt-dlp/releases/download/${ver}`;
   let sha = '';
   try {
     const sums = await fetchText(ghUrl(`${base}/SHA2-256SUMS`));
@@ -69,13 +84,20 @@ async function prepareYtdlp() {
   }
   console.log(`[yt-dlp] 下载 ${base}/${name}`);
   await download(ghUrl(`${base}/${name}`), dest, { sha256: sha, label: 'yt-dlp' });
-  try { fs.chmodSync(dest, 0o755); } catch (_) {}
+  try {
+    fs.chmodSync(dest, 0o755);
+  } catch (_) {}
   console.log(`[yt-dlp] 校验通过 SHA256 ${sha || '(未校验)'}`);
 }
 
 let failed = false;
 for (const step of [prepareFfmpeg, prepareYtdlp]) {
-  try { await step(); } catch (e) { failed = true; console.error(e.message); }
+  try {
+    await step();
+  } catch (e) {
+    failed = true;
+    console.error(e.message);
+  }
 }
 if (failed) {
   console.error('\n有文件没准备好。可以重试，设置 GH_PROXY 走加速，或者手动把文件放进 resources\\bin\\。');

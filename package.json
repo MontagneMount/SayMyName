@@ -16,7 +16,11 @@
     "pack:zip": "npm run build && node scripts/check-resources.mjs && electron-builder --win zip --x64",
     "prepare:bin": "node scripts/fetch-binaries.mjs",
     "prepare:models": "node scripts/fetch-models.mjs",
-    "check:res": "node scripts/check-resources.mjs"
+    "check:res": "node scripts/check-resources.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js src/brand.js src/components/ConfirmDialog.jsx eslint.config.js",
+    "format:check": "prettier --check scripts electron/brand.js electron/lib/cleanup.js electron/lib/jsonfile.js src/brand.js src/components/ConfirmDialog.jsx eslint.config.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
@@ -26,11 +30,17 @@
     "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
     "cross-env": "^7.0.3",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "vite": "^6.0.3",

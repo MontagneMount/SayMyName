@@ -22,7 +22,9 @@ function writeJsonAtomic(file, data) {
     try {
       fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
     } finally {
-      try { fs.unlinkSync(tmp); } catch (_) {}
+      try {
+        fs.unlinkSync(tmp);
+      } catch (_) {}
     }
   }
 }

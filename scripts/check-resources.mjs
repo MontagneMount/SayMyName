@@ -21,7 +21,9 @@ let missing = 0;
 for (const r of required) {
   const p = path.join(ROOT, r.file);
   let size = 0;
-  try { size = fs.statSync(p).size; } catch (_) {}
+  try {
+    size = fs.statSync(p).size;
+  } catch (_) {}
   if (size < MIN) {
     missing++;
     console.error(`  缺少 ${r.file}（${r.why}）`);
@@ -35,11 +37,15 @@ const hasModel = (() => {
   try {
     const x = path.join(modelsDir, 'Xenova');
     return fs.readdirSync(x).some((n) => fs.existsSync(path.join(x, n, 'config.json')));
-  } catch (_) { return false; }
+  } catch (_) {
+    return false;
+  }
 })();
-console.log(hasModel
-  ? '  OK   resources/models 里有内置模型（跟读评分可离线）'
-  : '  提示 resources/models 里没有内置模型：首次跟读评分时会联网下载（npm run prepare:models 可以内置）');
+console.log(
+  hasModel
+    ? '  OK   resources/models 里有内置模型（跟读评分可离线）'
+    : '  提示 resources/models 里没有内置模型：首次跟读评分时会联网下载（npm run prepare:models 可以内置）',
+);
 
 if (missing) {
   console.error('\n打包前资源不齐。运行 npm run prepare:bin 自动下载，或手动把文件放进 resources\\bin\\。');

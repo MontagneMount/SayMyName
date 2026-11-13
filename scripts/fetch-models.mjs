@@ -16,10 +16,18 @@ const force = process.argv.includes('--force');
 const dir = path.join(ROOT, 'resources', 'models', ...model.split('/'));
 
 const FILES = [
-  'config.json', 'generation_config.json', 'preprocessor_config.json',
-  'tokenizer.json', 'tokenizer_config.json', 'special_tokens_map.json',
-  'added_tokens.json', 'vocab.json', 'merges.txt', 'normalizer.json',
-  'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx',
+  'config.json',
+  'generation_config.json',
+  'preprocessor_config.json',
+  'tokenizer.json',
+  'tokenizer_config.json',
+  'special_tokens_map.json',
+  'added_tokens.json',
+  'vocab.json',
+  'merges.txt',
+  'normalizer.json',
+  'onnx/encoder_model_quantized.onnx',
+  'onnx/decoder_model_merged_quantized.onnx',
 ];
 
 async function lfsHashes() {
@@ -38,7 +46,10 @@ const hashes = await lfsHashes();
 let failed = false;
 for (const f of FILES) {
   const dest = path.join(dir, ...f.split('/'));
-  if (!force && fs.existsSync(dest) && fs.statSync(dest).size > 0) { console.log(`已存在，跳过 ${f}`); continue; }
+  if (!force && fs.existsSync(dest) && fs.statSync(dest).size > 0) {
+    console.log(`已存在，跳过 ${f}`);
+    continue;
+  }
   try {
     await download(`${host}/${model}/resolve/main/${f}`, dest, { sha256: hashes[f] || '', label: f });
     console.log(`OK ${f}`);

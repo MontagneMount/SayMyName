@@ -8,7 +8,10 @@ import { pipeline } from 'node:stream/promises';
 export function sha256File(file) {
   return new Promise((resolve, reject) => {
     const h = crypto.createHash('sha256');
-    fs.createReadStream(file).on('data', (b) => h.update(b)).on('error', reject).on('end', () => resolve(h.digest('hex')));
+    fs.createReadStream(file)
+      .on('data', (b) => h.update(b))
+      .on('error', reject)
+      .on('end', () => resolve(h.digest('hex')));
   });
 }
 
@@ -45,7 +48,10 @@ export async function download(url, dest, { sha256 = '', retries = 2, transform 
         got += b.length;
         if (total) {
           const pct = Math.floor((got / total) * 100);
-          if (pct >= lastPct + 10) { lastPct = pct; process.stdout.write(`  ${label || path.basename(dest)} ${pct}%\n`); }
+          if (pct >= lastPct + 10) {
+            lastPct = pct;
+            process.stdout.write(`  ${label || path.basename(dest)} ${pct}%\n`);
+          }
         }
       });
       const stages = [src];
@@ -60,7 +66,9 @@ export async function download(url, dest, { sha256 = '', retries = 2, transform 
       return dest;
     } catch (e) {
       lastErr = e;
-      try { fs.unlinkSync(part); } catch (_) {}
+      try {
+        fs.unlinkSync(part);
+      } catch (_) {}
       if (i < retries) console.log(`  下载失败（${e.message}），重试 ${i + 1}/${retries} …`);
     }
   }

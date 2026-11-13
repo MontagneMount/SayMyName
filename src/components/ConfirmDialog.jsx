@@ -17,9 +17,14 @@ export default function ConfirmDialog({
   const okRef = useRef(null);
 
   useEffect(() => {
-    try { okRef.current && okRef.current.focus(); } catch (_) {}
+    try {
+      okRef.current && okRef.current.focus();
+    } catch (_) {}
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); onCancel && onCancel(); }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel && onCancel();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -31,12 +36,16 @@ export default function ConfirmDialog({
         <div className="modal-title">{title}</div>
         {message ? <div className="modal-hint">{message}</div> : null}
         <div className="modal-foot">
-          <button className="btn" onClick={() => onCancel && onCancel()}>{cancelText}</button>
+          <button className="btn" onClick={() => onCancel && onCancel()}>
+            {cancelText}
+          </button>
           <button
             ref={okRef}
             className={`btn primary ${danger ? 'danger' : ''}`}
             onClick={() => onConfirm && onConfirm()}
-          >{confirmText}</button>
+          >
+            {confirmText}
+          </button>
         </div>
       </div>
     </div>
