@@ -836,6 +836,7 @@
   "缺少服务配置": "Service not configured",
   "缺少正确答案": "Missing the correct answer",
   "缺少目标句子": "Missing target sentence",
+  "素材缺少 id": "The material has no id",
   "缺省语速（纯文本）": "Default speed (plain text)",
   "网页文章": "Web article",
   "网页文章、播客 RSS、epub 电子书（2.5.1）": "Web articles, podcast RSS, epub books",
