@@ -40,6 +40,7 @@ export function createIdbBackend(idb, name = DB_NAME) {
     putRec: (rec) => txOn(RECS, 'readwrite', (s) => req2p(s.put(rec))),
     getRec: (id) => txOn(RECS, 'readonly', (s) => req2p(s.get(id))),
     deleteRec: (id) => txOn(RECS, 'readwrite', (s) => req2p(s.delete(id))),
+    recKeys: () => txOn(RECS, 'readonly', (s) => req2p(s.getAllKeys())),
   };
 }
 
@@ -57,6 +58,7 @@ export function createMemoryBackend() {
     putRec: async (rec) => void recs.set(rec.id, rec),
     getRec: async (id) => recs.get(id),
     deleteRec: async (id) => void recs.delete(id),
+    recKeys: async () => [...recs.keys()],
   };
 }
 
@@ -104,10 +106,15 @@ export function createDocStore(backend = defaultBackend()) {
       await backend.put(next);
       return strip(next);
     },
+    /** 删素材时把它的跟读录音一起删掉（录音 id = 素材id:句子id） */
     async removeDoc(id) {
       await backend.delete(id);
+      if (backend.recKeys) {
+        const keys = (await backend.recKeys()).filter((k) => String(k).startsWith(`${id}:`));
+        for (const k of keys) await backend.deleteRec(k);
+      }
     },
-    /** 网页版跟读录音：每句只留最近一条（id = 素材id:句子id），删素材时不连带清理（以后做清理入口） */
+    /** 网页版跟读录音：每句只留最近一条（id = 素材id:句子id） */
     async saveRec({ docId, segId, bytes, mime }) {
       const rec = {
         id: `${docId}:${segId}`,

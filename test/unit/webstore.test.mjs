@@ -40,6 +40,7 @@ function fakeIdb() {
               const c = (x) => (x === undefined ? undefined : structuredClone(x));
               return {
                 getAll: () => req(() => [...m.values()].map(c)),
+                getAllKeys: () => req(() => [...m.keys()]),
                 get: (id) => req(() => c(m.get(id))),
                 put: (v) => req(() => m.set(v.id, c(v)) && v.id),
                 delete: (id) => req(() => void m.delete(id)),
@@ -131,5 +132,24 @@ test('3.2 网页版录音：每句存最近一条，内存和 IndexedDB 后端�
     const r = await st.getRec({ docId: 'd', segId: 's1' });
     assert.deepEqual([...r.bytes], [4, 5]);
     assert.equal(r.mime, 'audio/ogg');
+  }
+});
+
+test('3.2 网页版删素材：连同它的跟读录音一起删，别的素材的录音不动', async () => {
+  for (const backend of [createMemoryBackend(), createIdbBackend(fakeIdb(), 'recs2')]) {
+    const st = createDocStore(backend);
+    await st.upsertDoc({ id: 'a', title: 'A', segments: [] });
+    await st.upsertDoc({ id: 'b', title: 'B', segments: [] });
+    await st.saveRec({ docId: 'a', segId: 's1', bytes: new Uint8Array([1]) });
+    await st.saveRec({ docId: 'a', segId: 's2', bytes: new Uint8Array([2]) });
+    await st.saveRec({ docId: 'b', segId: 's1', bytes: new Uint8Array([3]) });
+    await st.removeDoc('a');
+    assert.deepEqual(
+      (await st.getDocs()).map((d) => d.id),
+      ['b'],
+    );
+    assert.equal(await st.getRec({ docId: 'a', segId: 's1' }), null);
+    assert.equal(await st.getRec({ docId: 'a', segId: 's2' }), null);
+    assert.deepEqual([...(await st.getRec({ docId: 'b', segId: 's1' })).bytes], [3]);
   }
 });

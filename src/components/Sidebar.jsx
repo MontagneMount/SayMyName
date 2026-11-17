@@ -7,7 +7,7 @@ import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx
 import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import QueuePanel from './QueuePanel.jsx';
-import { getPlatform } from '../platform/index.js';
+import { getPlatform, platformName } from '../platform/index.js';
 import { LEARN_LANGS } from '../lib/learnLang.js';
 
 const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT', web: 'WEB', rss: 'POD', epub: 'EPUB' };
@@ -224,8 +224,10 @@ export default function Sidebar() {
             <div className="lib-menu" style={{ left: ctx.x, top: ctx.y }}>
               <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>{t('改名')}</button>
               <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? t('取消置顶') : t('置顶')}</button>
-              <button onClick={() => { setCtx(null); exportPack(d.id, false); }}>{t('导出为素材包')}</button>
-              {d.playbackPath ? (
+              {platformName() !== 'web' ? (
+                <button onClick={() => { setCtx(null); exportPack(d.id, false); }}>{t('导出为素材包')}</button>
+              ) : null}
+              {d.playbackPath && platformName() !== 'web' ? (
                 <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>{t('导出为素材包（含原声）')}</button>
               ) : null}
               <button className="danger" onClick={() => { setCtx(null); setConfirmDel({ id: d.id, title: d.title }); }}>{t('删除')}</button>
@@ -237,7 +239,9 @@ export default function Sidebar() {
       {confirmDel && (
         <ConfirmDialog
           title={t('删除素材')}
-          message={`确定删除「${confirmDel.title}」吗？这篇素材的音频和跟读录音也会一起从磁盘删除，无法恢复。`}
+          message={platformName() === 'web'
+            ? t('确定删除「{a}」吗？这篇素材和它的跟读录音会从这个浏览器里删除，无法恢复。', { a: confirmDel.title })
+            : `确定删除「${confirmDel.title}」吗？这篇素材的音频和跟读录音也会一起从磁盘删除，无法恢复。`}
           confirmText={t('删除')}
           danger
           onCancel={() => setConfirmDel(null)}
