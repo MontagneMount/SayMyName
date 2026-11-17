@@ -23,7 +23,7 @@ test('复述摘要：AI 评价和关键词覆盖率分开写，不出现「总�
   assert.match(md, /- 关键词覆盖（本地计算）：67%（命中 2 \/ 3）/);
   assert.match(md, /- AI 评价：71 分（m1）/);
   assert.ok(!md.includes('总分'));
-  assert.match(md, /✓ wake　✓ early　✗ tea/);
+  assert.match(md, /✓ wake ✓ early ✗ tea/);
   assert.match(md, /## 原文\nI usually wake up early\./);
   assert.match(md, /## 我的复述\nI wake up early\./);
   assert.ok(md.includes('2026-11-18 09:05'));
@@ -58,7 +58,7 @@ test('对话摘要：记录对话，有纠错时带上；没有纠错不写', ()
     now: NOW,
   });
   assert.match(md2, /## 我的发言纠错\n- 原文：I want a iced latte\.\n- 改后：I want an iced latte\./);
-  assert.match(md2, /  - a → an（元音前）/);
+  assert.match(md2, / {2}- a → an（元音前）/);
 });
 
 test('文件名去掉非法字符；时间戳补零', () => {

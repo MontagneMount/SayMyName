@@ -191,7 +191,9 @@ function RetellResult({ r, onAgain, onSaveSummary }) {
           <span className="retell-total">{local.rate}%</span>
           <span className="retell-total-label">{tr('关键词覆盖（本地计算）')}</span>
         </div>
-        <span className="retell-cov">{tr('命中 {a} / {b} 个关键词', { a: local.hits.length, b: local.keywords.length })}</span>
+        <span className="retell-cov">
+          {tr('命中 {a} / {b} 个关键词', { a: local.hits.length, b: local.keywords.length })}
+        </span>
       </div>
       <div className="retell-kw">
         {local.keywords.map((k) => (

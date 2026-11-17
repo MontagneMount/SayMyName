@@ -23,7 +23,7 @@ export function retellSummary({ title, source, result, now = new Date() }) {
     ai && ai.total != null ? `- AI 评价：${ai.total} 分${ai.model ? `（${ai.model}）` : ''}` : '- AI 评价：无',
   );
   lines.push('', '## 关键词');
-  lines.push(local.keywords.map((k) => `${local.hits.includes(k) ? '✓' : '✗'} ${k}`).join('　') || '（无）');
+  lines.push(local.keywords.map((k) => `${local.hits.includes(k) ? '✓' : '✗'} ${k}`).join(' ') || '（无）');
   if (ai) {
     if (ai.overall) lines.push('', '## AI 总评', ai.overall);
     if (ai.points && ai.points.length) {
@@ -47,7 +47,7 @@ export function retellSummary({ title, source, result, now = new Date() }) {
 export function chatSummary({ role, level, history, report = null, now = new Date() }) {
   const turns = (history || []).filter((m) => m.role === 'user');
   const lines = [`# 对话练习 · ${(role && role.nameZh) || ''}`.trim(), '', `- 时间：${stamp(now)}`];
-  lines.push(`- 难度：${level || ''}　我说了 ${turns.length} 轮`);
+  lines.push(`- 难度：${level || ''} · 我说了 ${turns.length} 轮`);
   if (report && !report.unchanged && report.corrected) {
     lines.push('', '## 我的发言纠错', `- 原文：${report.original || ''}`, `- 改后：${report.corrected}`);
     for (const e of report.edits || []) lines.push(`  - ${e.from} → ${e.to}${e.reason ? `（${e.reason}）` : ''}`);

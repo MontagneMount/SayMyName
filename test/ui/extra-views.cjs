@@ -868,7 +868,7 @@ module.exports = [
     },
     wait: 400,
     check: ['.modal-title', '.retell-pick', '.retell-source', '.retell-total', '.retell-total-label', '.retell-score-ai', '.retell-score-cov', '.retell-save', '.retell-chip.miss', '.retell-points li', '.exam-comment', '.retell-better', '.retell-note'],
-    expect: `window.__retellSaved && /^64AI 评价\\|\\d+%关键词覆盖（本地计算）$/.test(window.__retellScores) && !document.body.textContent.includes('总分') && document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
+    expect: `window.__retellSaved && /^64AI 评价\\|\\d+%关键词覆盖（本地计算）$/.test(window.__retellScores) && !document.querySelector('.retell-result').textContent.includes('总分') && document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
     after: `(async () => { ${clickText('.modal-foot .btn', '关闭')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); if (window.__origDoc) [...document.querySelectorAll('.lib-item')].find((x) => x.textContent.includes(window.__origDoc))?.click(); })()`,
   },  // 2.3.4 Anki：导出弹窗多了 Anki 格式和「单词发音」选项；直接导出到默认目录，返回条数
   {

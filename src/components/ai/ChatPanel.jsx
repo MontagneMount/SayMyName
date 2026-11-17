@@ -407,7 +407,11 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
           <button className="btn sm" disabled={!userTurns.length || streaming != null} onClick={saveAsDoc}>
             {tr('保存为素材')}
           </button>
-          <button className="btn sm chat-save-summary" disabled={!userTurns.length || streaming != null} onClick={saveSummary}>
+          <button
+            className="btn sm chat-save-summary"
+            disabled={!userTurns.length || streaming != null}
+            onClick={saveSummary}
+          >
             {tr('保存练习摘要')}
           </button>
           <button
