@@ -109,6 +109,17 @@ function introducedToday(entries, now = new Date()) {
  * @param {object[]} entries 生词本条目
  * @returns {{ due: object[], fresh: object[], newLeft: number }}
  */
+/** Q14：含空格的条目是整句 / 短语表达，和单词分开复习 */
+function isPhrase(entry) {
+  return /\s/.test(String((entry && entry.word) || '').trim());
+}
+/** kind：'word'（默认，只单词）| 'phrase'（只表达）| 'all' */
+function kindFilter(kind) {
+  if (kind === 'phrase') return (e) => isPhrase(e);
+  if (kind === 'all') return null;
+  return (e) => !isPhrase(e);
+}
+
 function dueList(entries, { now = new Date(), limit = 50, newPerDay = 20, filter = null } = {}) {
   const pool = filter ? entries.filter(filter) : entries;
   const t = now.getTime();
@@ -160,6 +171,8 @@ module.exports = {
   review,
   regrade,
   dueList,
+  isPhrase,
+  kindFilter,
   stats,
   isMastered,
   isNew,

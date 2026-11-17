@@ -256,7 +256,7 @@
   "单句循环": "Loop sentence",
   "单句循环次数": "Sentence loop count",
   "单句重复 {a} 次（设置里可改）": "Repeat each sentence {a} times (change in Settings)",
-  "单词": "Word",
+  "单词": "Words",
   "单词发音（mp3，需联网合成）": "Word audio (mp3, synthesised online)",
   "单词听写": "Word dictation",
   "单词和整句": "Words and full sentences",
@@ -1427,5 +1427,11 @@
   "第 {a} / {b} 版": "Version {a} / {b}",
   "自动定级是 {a}，和目标 {b} 差了 {c} 级": "Auto level is {a}, {c} level(s) away from the target {b}",
   "。不会自动重试：可以直接导入，也可以点下面的「重新生成」再来一版（上一版会留着）。": ". It will not retry by itself: import it as is, or press \"Generate again\" below for another version (the previous one is kept).",
-  "重新生成（再来一版）": "Generate again (new version)"
+  "重新生成（再来一版）": "Generate again (new version)",
+  "这一类里还没有内容：单词和整句表达是分开复习的，可以在「复习内容」里切换": "Nothing in this category yet: words and whole-sentence expressions are reviewed separately; switch under \"Review content\"",
+  "今天没有要复习的整句表达": "No whole-sentence expressions to review today",
+  "复习内容": "Review content",
+  "单词和整句 / 短语表达分开复习；整句表达来自「更地道的说法」等手动加入的内容": "Words and whole-sentence / phrase expressions are reviewed separately; expressions come from \"more natural wording\" and other manual additions",
+  "整句 / 短语表达（{a}）": "Sentences / phrases ({a})",
+  "单词 + 表达": "Words + expressions"
 }
