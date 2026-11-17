@@ -3,6 +3,7 @@ import { useStore } from '../store.js';
 import * as player from './player.js';
 import { voiceForSeg } from './roleplay.js';
 import { getPlatform } from '../platform/index.js';
+import { voiceForDoc } from './learnLang.js';
 
 const api = getPlatform();
 
@@ -10,7 +11,7 @@ const api = getPlatform();
 export function playSeg(index, opts = {}) {
   const st = useStore.getState();
   const s = st.settings || {};
-  const voice = opts.voice || s.voice;
+  const voice = opts.voice || (st.doc && st.doc.lang ? voiceForDoc(st.doc, s) : s.voice);
   if (voice === 'original' && st.doc && st.doc.playbackPath) return playSegOriginal(index, opts);
   return playSegTts(index, opts);
 }
@@ -21,7 +22,8 @@ export async function playSegTts(index, opts = {}) {
   if (!doc || !doc.segments[index]) return;
   const seg = doc.segments[index];
   const rate = opts.rate || st.settings.rate;
-  const base = st.settings.voice === 'original' ? st.settings.lastVoice : st.settings.voice;
+  // 3.6：日语等素材用该语言的音色（jaVoice），英语素材不变
+  const base = doc.lang ? voiceForDoc(doc, st.settings) : st.settings.voice === 'original' ? st.settings.lastVoice : st.settings.voice;
   // 1.1.3 对话素材按说话人分配音色（手动试听某个音色时 opts.voice 优先）
   const voice = opts.voice || voiceForSeg(doc, seg, base) || base;
   if (voice === 'original') return playSegOriginal(index, opts);
@@ -71,7 +73,7 @@ export async function refSource(index) {
   const seg = doc && doc.segments[index];
   if (!seg) throw new Error('没有这一句');
   const s = st.settings || {};
-  const voice = s.voice === 'original' ? 'original' : s.voice;
+  const voice = doc.lang ? voiceForDoc(doc, s) : s.voice === 'original' ? 'original' : s.voice;
   if (voice === 'original' && doc.playbackPath) {
     return { src: api.mediaUrl(doc.playbackPath), start: seg.start, end: seg.end, rate: st.playbackRate || 1 };
   }

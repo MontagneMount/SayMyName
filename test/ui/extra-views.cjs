@@ -989,10 +989,15 @@ module.exports = [
       ${setSelect('.voice-select', 'ja-JP-NanamiNeural')};
       await sleep(300);
       await S.getState().patchSettings({ autoPreviewVoice: true });
+      // 点「播放这一句」：配音用日语音色（之前误用了全局英语音色）
+      document.querySelectorAll('.sentence-row')[0].querySelector('button[title="播放这一句"]').click();
+      for (let i = 0; i < 400 && !(S.getState().doc.segments[0].ttsVoice); i++) await sleep(100);
+      window.__jaVoice.played = S.getState().doc.segments[0].ttsVoice || '';
+      document.querySelector('.audio-stop, .btn-stop') && document.querySelector('.audio-stop, .btn-stop').click();
     })()`,
     wait: 300,
     check: ['.sentence-row'],
-    expect: `(() => { const rows = [...document.querySelectorAll('.sentence-row')]; return rows.length === 3 && rows[0].textContent.includes('今日は晴れです。') && rows[1].textContent.includes('「本当？」と聞いた。') && !document.querySelector('.sentence-row .ipa') && window.__jaVoice.opts.join() === 'ja-JP-NanamiNeural,ja-JP-KeitaNeural' && window.__jaVoice.cur === 'ja-JP-NanamiNeural' && window.__jaVoice.after.ja === 'ja-JP-KeitaNeural' && window.__jaVoice.after.en === window.__jaVoice.en && [...document.querySelectorAll('.mode-btn')].map((b) => b.textContent).slice(0, 2).join() === '中日,原文'; })()`,
+    expect: `(() => { const rows = [...document.querySelectorAll('.sentence-row')]; return rows.length === 3 && rows[0].textContent.includes('今日は晴れです。') && rows[1].textContent.includes('「本当？」と聞いた。') && !document.querySelector('.sentence-row .ipa') && window.__jaVoice.opts.join() === 'ja-JP-NanamiNeural,ja-JP-KeitaNeural' && window.__jaVoice.cur === 'ja-JP-NanamiNeural' && window.__jaVoice.after.ja === 'ja-JP-KeitaNeural' && window.__jaVoice.after.en === window.__jaVoice.en && window.__jaVoice.played === 'ja-JP-NanamiNeural' && [...document.querySelectorAll('.mode-btn')].map((b) => b.textContent).slice(0, 2).join() === '中日,原文'; })()`,
     after: `(async () => {
       const S = window.__msStore;
       S.getState().removeDoc(window.__jaId);
