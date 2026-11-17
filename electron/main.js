@@ -1165,6 +1165,7 @@ function registerIpc() {
     if (!silent) progress('translate', { phase: 'start', percent: 0, message: `翻译 ${targets.length} 句` });
     const res = await translateTexts(targets.map((t) => t.text), s, {
       llm,
+      lang: doc.lang || 'en',
       onProgress: (p) => {
         const percent = Math.round((p.done / Math.max(1, p.total)) * 100);
         ctx.progress(percent, `已翻译 ${p.done}/${p.total}`);
