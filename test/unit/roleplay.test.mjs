@@ -94,3 +94,17 @@ test('场景对话包：每篇都是对话、每句都有说话人、至少 2 �
     );
   }
 });
+
+test('Q54 场景对话包：12 个场景每个都有 A2 和 B1 各一段（原创、CC0）', () => {
+  const dir = path.join(ROOT, 'content', 'packs', 'scenes');
+  const by = {};
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
+    const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+    const meta = Object.fromEntries([...raw.matchAll(/^(\w+):\s*(.*)$/gm)].map((m) => [m[1], m[2].trim()]));
+    (by[meta.topic] = by[meta.topic] || {})[meta.level] = true;
+    assert.equal(meta.license, 'CC0-1.0');
+    assert.equal(meta.source, 'original');
+  }
+  assert.equal(Object.keys(by).length, 12);
+  for (const [topic, lv] of Object.entries(by)) assert.deepEqual(Object.keys(lv).sort(), ['A2', 'B1'], topic);
+});
