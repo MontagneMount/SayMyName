@@ -3,8 +3,11 @@
  * 说明：本地 Whisper 只能给出“听成了什么”，因此准确度是“可懂度/还原度”层面的评分，
  * 不是音素级的发音分析；配合语速、停顿、音量，足以支撑日常跟读训练。
  */
+const { normLang, segmentWords } = require('./lang');
 
-function normalizeTokens(s) {
+function normalizeTokens(s, lang) {
+  // 3.6：不用空格分词的语言用 Intl.Segmenter 切词；英语保持原来的规则
+  if (normLang(lang) !== 'en') return segmentWords(s, lang);
   return String(s || '')
     .toLowerCase()
     .replace(/[’‘]/g, "'")
@@ -67,9 +70,9 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
  * @param {object} p.audio {meanVolume, silenceCount, silenceTotal}
  * @param {number} p.wpm 参考语速
  */
-function scoreReading({ target, hypothesis, duration, referenceDuration, audio = {}, wpm = 150 }) {
-  const ref = normalizeTokens(target);
-  const hyp = normalizeTokens(hypothesis);
+function scoreReading({ target, hypothesis, duration, referenceDuration, audio = {}, wpm = 150, lang }) {
+  const ref = normalizeTokens(target, lang);
+  const hyp = normalizeTokens(hypothesis, lang);
   const ops = align(ref, hyp);
 
   const matches = ops.filter((o) => o.type === 'match').length;
