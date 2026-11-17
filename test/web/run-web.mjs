@@ -62,8 +62,17 @@ const ok =
   res.pack.size > 200 &&
   /已下载素材包.*2 篇/.test(res.pack.toast) &&
   res.pack.accept.includes('.mspack') &&
-  res.pack.after === res.pack.before + 2 &&
-  /已导入 2 个素材/.test(res.pack.toast2) &&
+  /^导入素材包：素材备份/.test(res.pack.pickTitle) &&
+  /来源：未注明/.test(res.pack.pickSource) &&
+  res.pack.pickItems.length === 2 &&
+  res.pack.pickChecked === 2 &&
+  res.pack.pickGo === '导入所选（2 篇）' &&
+  res.pack.itemsWhilePicking === res.pack.before &&
+  res.pack.goText === '导入所选（1 篇）' &&
+  res.pack.modalGone &&
+  res.pack.after === res.pack.before + 1 &&
+  /已导入 1 个素材/.test(res.pack.toast2) &&
+  /^来自「素材备份 \d{4}-\d\d-\d\d」/.test(res.pack.docPack) &&
   res.pack.menu.includes('导出为素材包（只含文字）');
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);

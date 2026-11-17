@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { zipSync, strToU8, unzipSync, strFromU8 } from 'fflate';
-import { exportWebPack, importWebPack, safeEntryName } from '../../src/platform/webPack.js';
+import { exportWebPack, importWebPack, previewWebPack, safeEntryName } from '../../src/platform/webPack.js';
 import { createWebPlatform } from '../../src/platform/web.js';
 import { createDocStore, createMemoryBackend } from '../../src/platform/webStore.js';
 
@@ -119,4 +119,49 @@ test('3.2 网页版素材包：平台 packExport / packImport 走 IndexedDB', as
   assert.equal(r.docs.length, 1);
   assert.equal((await docs.getDocs()).length, 3);
   await assert.rejects(() => p.packImport('C:/x.mspack'));
+});
+
+test('3.2 网页版素材包逐篇选择：预览带来源和每篇第一句，only 只导入选中的', async () => {
+  const dir = tmp();
+  const mp3 = path.join(dir, 's0.mp3');
+  fs.writeFileSync(mp3, Buffer.from([1, 2, 3]));
+  const a = doc('a');
+  a.segments[0].ttsFile = mp3;
+  const out = path.join(dir, 'p.mspack');
+  packs.exportPack([a, { ...doc('b'), title: 'Second' }], {
+    out,
+    meta: { id: 'graded', title: 'Graded A1', source: 'original', license: 'CC0-1.0', author: 'Team' },
+  });
+  const bytes = new Uint8Array(fs.readFileSync(out));
+  const pv = previewWebPack(bytes);
+  assert.equal(pv.pack.title, 'Graded A1');
+  assert.equal(pv.pack.license, 'CC0-1.0');
+  assert.equal(pv.pack.author, 'Team');
+  assert.deepEqual(
+    pv.docs.map((d) => [d.id, d.title, d.sentences, d.preview, d.previewZh, d.audio]),
+    [
+      ['a', 'Tea talk', 2, 'I like tea.', '我喜欢茶。', 1],
+      ['b', 'Second', 2, 'I like tea.', '我喜欢茶。', 0],
+    ],
+  );
+  assert.equal(pv.docs[0].words, 5);
+  const r = importWebPack(bytes, { only: ['b'] });
+  assert.deepEqual(
+    r.docs.map((d) => d.title),
+    ['Second'],
+  );
+  assert.equal(r.skippedAudio, 0);
+  assert.equal(r.docs[0].pack.source, 'original');
+  assert.equal(r.docs[0].pack.author, 'Team');
+  assert.throws(() => importWebPack(bytes, { only: ['zzz'] }), /没有要导入/);
+
+  const docs = createDocStore(createMemoryBackend());
+  const p = createWebPlatform({ docs });
+  const file = { name: 'p.mspack', bytes, toString: () => 'p.mspack' };
+  await p.packImport(file, { only: ['a'] });
+  const again = await p.packPreview(file);
+  assert.deepEqual(
+    again.docs.map((d) => d.imported),
+    [true, false],
+  );
 });

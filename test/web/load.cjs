@@ -303,12 +303,55 @@ app.whenReady().then(async () => {
       this.dispatchEvent(new Event('change'));
     };
     [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('导入文件')).click();
-    for (let i = 0; i < 50 && document.querySelectorAll('.lib-item').length === before; i++) await sleep(100);
+    // 3.2 网页版素材包先弹逐篇选择框（Q85）
+    for (let i = 0; i < 50 && !document.querySelector('.web-pack-modal'); i++) await sleep(100);
     HTMLInputElement.prototype.click = orig;
-    await sleep(500);
-    const titles = [...document.querySelectorAll('.lib-item .lib-title')].map((x) => x.textContent);
-    return { dl, name: got && got.name, size: got ? got.size : 0, toast, accept, before, after: document.querySelectorAll('.lib-item').length, titles, toast2: document.querySelector('.toast') ? document.querySelector('.toast').textContent : '' };
+    await sleep(300);
+    const m = document.querySelector('.web-pack-modal');
+    return {
+      dl, name: got && got.name, size: got ? got.size : 0, toast, accept, before,
+      pickTitle: m ? m.querySelector('.modal-title').textContent : '',
+      pickSource: m ? m.querySelector('.web-pack-source').textContent : '',
+      pickItems: m ? [...m.querySelectorAll('.web-pack-title')].map((x) => x.textContent) : [],
+      pickChecked: m ? m.querySelectorAll('.web-pack-item input:checked').length : 0,
+      pickGo: m ? m.querySelector('.web-pack-go').textContent : '',
+      itemsWhilePicking: document.querySelectorAll('.lib-item').length,
+    };
   })()`);
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 300));
+      win.webContents.invalidate();
+      await new Promise((r) => setTimeout(r, 400));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-pack-pick.png`);
+      fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
+      out[theme + 'PackPick'] = f;
+    }
+  }
+  Object.assign(
+    info.pack,
+    await win.webContents.executeJavaScript(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const before = document.querySelectorAll('.lib-item').length;
+      const boxes = [...document.querySelectorAll('.web-pack-item input')];
+      boxes[boxes.length - 1].click(); // 只导第一篇
+      await sleep(200);
+      const go = document.querySelector('.web-pack-go');
+      const goText = go.textContent;
+      go.click();
+      for (let i = 0; i < 50 && document.querySelectorAll('.lib-item').length === before; i++) await sleep(100);
+      await sleep(500);
+      return {
+        goText,
+        after: document.querySelectorAll('.lib-item').length,
+        modalGone: !document.querySelector('.web-pack-modal'),
+        titles: [...document.querySelectorAll('.lib-item .lib-title')].map((x) => x.textContent),
+        toast2: document.querySelector('.toast') ? document.querySelector('.toast').textContent : '',
+        docPack: document.querySelector('.doc-pack') ? document.querySelector('.doc-pack').textContent : '',
+      };
+    })()`),
+  );
   await win.webContents.executeJavaScript(ctxOpen);
   info.pack.menu = await win.webContents.executeJavaScript(
     `[...document.querySelectorAll('.lib-menu button')].map((b) => b.textContent)`,

@@ -387,6 +387,15 @@ export default function StudyView() {
               <span>{tr('{a} 句', { a: segs.length })}</span>
               {doc.duration ? <span>{fmtTime(doc.duration)}</span> : null}
               {scored ? <span>{tr('均分 {a}', { a: avg })}</span> : null}
+              {isWeb && doc.pack && doc.pack.title ? (
+                <span
+                  className="doc-pack"
+                  title={[doc.pack.source, doc.pack.license, doc.pack.author].filter(Boolean).join(' · ')}
+                >
+                  {tr('来自「{a}」', { a: doc.pack.title })}
+                  {doc.pack.source ? ` · ${doc.pack.source}` : ''}
+                </span>
+              ) : null}
             </div>
           </div>
 
