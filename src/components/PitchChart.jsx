@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { refSource } from '../lib/playActions.js';
 import { comparePitch } from '../lib/pitchCompare.js';
 import { t as tr } from '../i18n/index.js';
+import { useStore } from '../store.js';
+import { estimateWordBounds } from '../lib/wordBounds.js';
 
 const SR = 16000; // 解码时直接重采样到 16 kHz，YIN 计算量小
 const MAX_REF_SECONDS = 20 * 60; // 原声文件太长就不整段解码
@@ -25,7 +27,7 @@ function cssVar(name, fallback) {
   return v || fallback;
 }
 
-function draw(canvas, r) {
+function draw(canvas, r, bounds = []) {
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 300;
   const h = canvas.clientHeight || 120;
@@ -69,6 +71,26 @@ function draw(canvas, r) {
     });
     g.stroke();
   };
+  // Q39 / Q42：估算的词边界（虚线 + 底部词），没有词级时间戳
+  if (bounds.length > 1) {
+    g.strokeStyle = cssVar('--ink-3', '#8a9a9e');
+    g.fillStyle = cssVar('--ink-3', '#8a9a9e');
+    g.lineWidth = 1;
+    g.setLineDash([2, 4]);
+    g.font = '10px sans-serif';
+    g.textBaseline = 'bottom';
+    bounds.forEach((b, i) => {
+      if (i > 0) {
+        g.beginPath();
+        g.moveTo(X(b.from), 0);
+        g.lineTo(X(b.from), h);
+        g.stroke();
+      }
+      const room = X(b.to) - X(b.from) - 4;
+      if (room >= g.measureText(b.word).width) g.fillText(b.word, X(b.from) + 2, h - 1);
+    });
+    g.setLineDash([]);
+  }
   line(r.ref, cssVar('--accent', '#0f766e'), 2.5);
   line(r.mine, cssVar('--amber', '#b45309'), 2);
 }
@@ -78,6 +100,7 @@ export default function PitchChart({ index, mineUrl }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState({ loading: false, result: null, error: '' });
   const canvasRef = useRef(null);
+  const text = useStore((s) => (s.doc && s.doc.segments[index] ? s.doc.segments[index].text : ''));
 
   useEffect(() => {
     setOpen(false);
@@ -100,8 +123,9 @@ export default function PitchChart({ index, mineUrl }) {
   }
 
   useEffect(() => {
-    if (state.result && canvasRef.current) draw(canvasRef.current, state.result);
-  }, [state.result]);
+    if (state.result && canvasRef.current)
+      draw(canvasRef.current, state.result, estimateWordBounds(text, state.result.ref.length));
+  }, [state.result, text]);
 
   if (!mineUrl) return null;
   return (
@@ -126,6 +150,11 @@ export default function PitchChart({ index, mineUrl }) {
                 <span className="pitch-key ref">{tr('原声')}</span>
                 <span className="pitch-key mine">{tr('我的')}</span>
                 {state.result.worst ? <span className="pitch-key worst">{tr('差异最大')}</span> : null}
+                {estimateWordBounds(text, state.result.ref.length).length ? (
+                  <span className="pitch-key est" title={tr('跟读录音没有词级时间戳，词边界按字母数比例估算，可能差一两个词')}>
+                    {tr('词边界（估算）')}
+                  </span>
+                ) : null}
               </div>
               <canvas ref={canvasRef} className="pitch-canvas" />
               <div className="pitch-msg">{state.result.message}</div>
