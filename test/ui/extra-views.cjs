@@ -255,7 +255,7 @@ module.exports = [
     })()`,
     wait: 400,
     check: ['.lib-item'],
-    expect: `window.__pickGo === '导入所选（1 篇）' && !window.__pickFilter && window.__pickAfter === window.__pickBefore + 1 && !document.querySelector('.pack-pick-modal') && window.__pickPack === window.__pickSrc && !document.querySelector('.doc-pack')`,
+    expect: `window.__pickGo === '导入所选（1 篇）' && !window.__pickFilter && window.__pickAfter === window.__pickBefore + 1 && !document.querySelector('.pack-pick-modal') && window.__pickPack === window.__pickSrc && !!document.querySelector('.doc-pack') && document.querySelector('.doc-pack').textContent.startsWith('来自「')`,
     after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState({ docs: window.__pickDocsPrev }); await S.getState().selectDoc(window.__pickPrev); })()`,
   },
   // 审查 2026-11-17：一次选两个 .mspack，两个包依次弹选择框（之前只剩最后一个）；第一个取消，第二个标「后面还有」之前先显示
