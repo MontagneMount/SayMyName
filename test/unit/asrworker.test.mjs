@@ -62,9 +62,10 @@ test('常驻 ASR：进程崩溃时当前任务报错，排队的任务在新进�
 });
 
 test('常驻 ASR：超时报错；空闲一段时间后自动退出，下次用到再启动', async (t) => {
-  const w = mk({ timeoutMs: 1500, idleMs: 50 });
+  // Windows 上杀掉超时进程再重启要 1–2 秒，超时设 1.5 秒时第二个任务（含重启）偶尔也被判超时
+  const w = mk({ timeoutMs: 4000, idleMs: 50 });
   t.after(() => w.stop());
-  await assert.rejects(w.run({ type: 'transcribe', delay: 4000 }), /超时/);
+  await assert.rejects(w.run({ type: 'transcribe', delay: 10000 }), /超时/);
   const r = await w.run({ type: 'transcribe', f32: 'ok' });
   assert.equal(r.text, 'ok');
   await new Promise((r2) => setTimeout(r2, 300));
