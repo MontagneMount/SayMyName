@@ -1476,6 +1476,7 @@ html[data-theme="dark"] .drawer-mask { background: rgba(0, 0, 0, 0.45); }
 .exam-band-name { width: 128px; font-size: 12.5px; color: var(--ink-2); }
 .exam-band-row .bar-fill { background: var(--accent); }
 .exam-band-val { width: 30px; text-align: right; font-weight: 700; color: var(--ink); }
+.exam-band-val.exam-band-na { width: auto; min-width: 30px; font-weight: 500; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .exam-comment { font-size: 13px; color: var(--ink); margin: 6px 0; line-height: 1.6; }
 .exam-list { margin-top: 10px; }
 .exam-list-title { font-weight: 700; font-size: 13px; color: var(--ink); margin-bottom: 4px; }

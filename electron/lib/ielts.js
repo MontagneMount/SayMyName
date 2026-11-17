@@ -78,6 +78,8 @@ function pronunciationBand(stats) {
 
 const half = (x) => Math.round(x * 2) / 2;
 const band = (x) => {
+  // 审查 2026-11-17：null / 空值是「模型没给」，不能变成 0 分（Number(null) === 0）
+  if (x === null || x === undefined || (typeof x === 'string' && !x.trim())) return null;
   const n = Number(x);
   return Number.isFinite(n) ? Math.max(0, Math.min(9, half(n))) : null;
 };
@@ -114,8 +116,14 @@ function validate(raw, stats) {
   const fc = band(j.fc);
   const lr = band(j.lr);
   const gra = band(j.gra);
-  if (fc === null || lr === null || gra === null) throw codeErr('BAD_JSON', '模型没有给出完整的分数');
-  const p = pronunciationBand(stats);
+  if (fc === null && lr === null && gra === null) throw codeErr('BAD_JSON', '模型没有给出分数');
+  const missing = [
+    ['fc', fc],
+    ['lr', lr],
+    ['gra', gra],
+  ]
+    .filter(([, v]) => v === null)
+    .map(([k]) => k);
   const strList = (x, n) =>
     Array.isArray(x)
       ? x
@@ -124,9 +132,16 @@ function validate(raw, stats) {
           .slice(0, n)
       : [];
   const ba = j.better_answer && typeof j.better_answer === 'object' ? j.better_answer : null;
+  const done = [fc, lr, gra].filter((v) => v !== null);
   return {
-    bands: { fc, lr, gra, p },
-    overall: overallBand([fc, lr, gra, p]),
+    // 审查 2026-11-17：AI 听不到声音，语速和停顿词不足以给发音分 → 发音一律「未评估」（p: null）；
+    // 也就不给看似完整的雅思总分（overall: null），只给已评项目的平均，界面写明不是总分
+    bands: { fc, lr, gra, p: null },
+    overall: null,
+    assessedAvg: done.length ? Math.round((done.reduce((a, b) => a + b, 0) / done.length) * 10) / 10 : null,
+    assessed: done.length,
+    missing,
+    pronunciation: 'unassessed',
     comments: { fc: String(j.fc_zh || ''), lr: String(j.lr_zh || ''), gra: String(j.gra_zh || '') },
     strengths: strList(j.strengths_zh, 3),
     improve: strList(j.improve_zh, 3),
