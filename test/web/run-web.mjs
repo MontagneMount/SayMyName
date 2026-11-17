@@ -41,6 +41,14 @@ const ok =
   res.fileImport.title === 'movie' &&
   res.fileImport.rows.join('|') === 'I like tea, but I love coffee.|Do you?' &&
   /00:01/.test(res.fileImport.times[0]) &&
-  /00:04/.test(res.fileImport.times[1]);
+  /00:04/.test(res.fileImport.times[1]) &&
+  res.trim.hidden.length === 0 &&
+  res.trim.modes.join() === '英文,模糊' &&
+  res.trim.note &&
+  res.ja.title === '粘贴日语文本' &&
+  res.ja.rows.join('|') === '「明日は晴れるかな？」と友達が言いました。|毎日少しずつ練習するのが大切です。' &&
+  res.ja.modes.join() === '原文,模糊' &&
+  res.ja.spokeLang === 'ja' &&
+  res.ja.furi === false;
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);

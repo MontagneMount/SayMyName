@@ -100,6 +100,10 @@ export default function Sidebar() {
             <IconText size={14} /> {t('粘贴文本')}
           </button>
         </div>
+        {platformName() === 'web' ? (
+          <div className="web-import-note">{t('网页版可导入 TXT / SRT / VTT / LRC 文件或粘贴文字；音视频、链接、AI 生成请用桌面版')}</div>
+        ) : (
+        <>
         <div className="import-row more-row">
           <button className="btn gen-open" onClick={() => setGenOpen(true)} title={t('按主题、等级和长度让 AI 写一篇原创短文（1.1.5）')}>
             {t('AI 生成素材')}
@@ -133,6 +137,8 @@ export default function Sidebar() {
           value={importRange}
           onChange={(e) => useStore.setState({ importRange: e.target.value })}
         />
+        </>
+        )}
       </div>
 
       <div className="lib-search">

@@ -10,6 +10,12 @@ const WebSocket = require('ws');
 
 const root = path.join(__dirname, '..', '..');
 const outDir = process.argv[2] || path.join(os.tmpdir(), 'ms-edge-voices');
+// 第二个参数 ja：粘贴一段日语（粘贴框里选学习语言「日语」），看日语素材在网页版的样子
+const LANG = process.argv[3] === 'ja' ? 'ja' : 'en';
+const SAMPLE =
+  LANG === 'ja'
+    ? '「明日は晴れるかな？」と友達が言いました。毎日少しずつ練習するのが大切です。'
+    : 'I like tea. Do you like coffee? Yes, I do.';
 const CANDIDATES = [
   process.env.BROWSER,
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -85,8 +91,14 @@ async function main() {
       const btn = [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('粘贴文本'));
       btn.click();
       for (let i = 0; i < 20 && !document.querySelector('.modal-textarea'); i++) await sleep(100);
+      if (${JSON.stringify(LANG)} === 'ja') {
+        const ls = document.querySelector('.paste-lang');
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(ls, 'ja');
+        ls.dispatchEvent(new Event('change', { bubbles: true }));
+        await sleep(200);
+      }
       const ta = document.querySelector('.modal-textarea');
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'I like tea. Do you like coffee? Yes, I do.');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, ${JSON.stringify(SAMPLE)});
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       await sleep(100);
       [...document.querySelectorAll('.modal-foot .btn.primary')].find((b) => b.textContent.includes('导入')).click();
@@ -95,7 +107,12 @@ async function main() {
       const sel = document.querySelector('.voice-select');
       const opts = sel ? [...sel.querySelectorAll('option')].map((o) => o.textContent) : [];
       if (sel) { sel.size = Math.min(10, opts.length + sel.querySelectorAll('optgroup').length); sel.style.height = 'auto'; sel.style.position = 'relative'; sel.style.zIndex = 5; }
-      return { ua: navigator.userAgent, system: sys.map((v) => v.name + ' (' + v.lang + (v.localService ? '' : ', online') + ')'), opts };
+      const page = {
+        rows: [...document.querySelectorAll('.sentence-row .row-en')].map((r) => r.textContent),
+        modes: [...document.querySelectorAll('.mode-btn')].map((b) => b.textContent),
+        buttons: [...document.querySelectorAll('.toolbar-actions .btn')].map((b) => b.textContent.trim()),
+      };
+      return { page, ua: navigator.userAgent, system: sys.map((v) => v.name + ' (' + v.lang + (v.localService ? '' : ', online') + ')'), opts };
     })()`);
     fs.mkdirSync(outDir, { recursive: true });
     const shots = {};
@@ -103,7 +120,7 @@ async function main() {
       await evaluate(`document.documentElement.dataset.theme = '${theme}'`);
       await sleep(300);
       const r = await send('Page.captureScreenshot', { format: 'png' });
-      const f = path.join(outDir, `${theme}-web-voices-edge.png`);
+      const f = path.join(outDir, `${theme}-web-voices-edge${LANG === 'ja' ? '-ja' : ''}.png`);
       fs.writeFileSync(f, Buffer.from(r.result.data, 'base64'));
       shots[theme] = f;
     }
