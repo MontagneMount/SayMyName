@@ -1092,7 +1092,7 @@ function registerIpc() {
     const job = queue.add({
       paused: !!ro.paused,
       kind: 'translate',
-      title: `翻译 · ${doc0.title}`,
+      title: doc0.title,
       meta: { type: 'translate', docId: doc0.id, restore: { type: 'translate', args: req }, restored: !!ro.restored },
       run: (ctx) => translateDocJob(req, ctx),
     });
@@ -1154,7 +1154,7 @@ function registerIpc() {
     const job = queue.add({
       paused: !!ro.paused,
       kind: 'tts',
-      title: `配音 · ${doc0.title}`,
+      title: doc0.title,
       meta: { type: 'tts', docId: doc0.id, restore: { type: 'tts', args: req }, restored: !!ro.restored },
       run: (ctx) => ttsDocJob(req, ctx),
     });
