@@ -701,10 +701,16 @@ export default function SettingsView() {
         <div className="setting-card">
           <h3>{tr('数据与版本')}</h3>
           {!isWeb && (
-          <Field label={tr('数据目录')}>
+          <Field label={tr('数据目录')} help={tr('程序目录可写时放在程序目录的 userdata 里（绿色版，可整体拷走）；否则放在系统的应用数据目录里，和原版 M-shadow Studio 分开')}>
             <div>
               <button className="btn sm" onClick={() => api.reveal(null)}>{tr('打开数据目录')}</button>
               <div className="path-line">{info ? info.dataDir : ''}</div>
+              {info && info.dataMigratedFrom && (
+                <div className="path-line data-migrated">
+                  {tr('第一次启动时从旧目录复制过数据（旧目录原样保留，API Key 需要重新填）：')}
+                  {info.dataMigratedFrom.from}
+                </div>
+              )}
             </div>
           </Field>
           )}
