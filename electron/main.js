@@ -5,6 +5,7 @@ const fs = require('fs');
 
 const BRAND = require('./brand');
 const { PROTOCOL, parseProtocolUrl, protocolArg } = require('./lib/protocol');
+const { checkPublicUrl } = require('./lib/netGuard');
 // 打包后的 package.json 里没有 build 字段（electron-builder 会去掉），不能在运行时读 build.appId
 const APP_ID = 'com.shadowing.studio';
 const { ensureDirs } = require('./lib/paths');
@@ -405,6 +406,7 @@ const packArgs = (argv) => (argv || []).filter((a) => typeof a === 'string' && a
 let pendingOpen = packArgs(process.argv);
 // 3.3 浏览器插件：mshadow://import?url=… 先解析，交给界面弹确认框；窗口还没好时先存着
 let pendingProtocol = [];
+const protocolUrls = new Set(); // 从插件来的链接：导入前再查域名解析和跳转（审查 2026-11-17）
 function handleProtocol(raw) {
   if (!raw) return null;
   const req = parseProtocolUrl(raw);
@@ -416,6 +418,7 @@ function handleProtocol(raw) {
     if (win.isMinimized()) win.restore();
     win.focus();
   }
+  protocolUrls.add(req.url);
   if (win && !win.webContents.isLoading()) win.webContents.send('protocol-import', req);
   else pendingProtocol.push(req);
   return req;
@@ -424,7 +427,10 @@ function handleProtocol(raw) {
   const a0 = protocolArg(process.argv);
   if (a0) {
     const r0 = parseProtocolUrl(a0);
-    if (r0) pendingProtocol.push(r0);
+    if (r0) {
+      pendingProtocol.push(r0);
+      protocolUrls.add(r0.url);
+    }
   }
 }
 // 只在安装版里注册协议（开发时注册会把系统里的协议指向开发用的 electron.exe）
@@ -1027,12 +1033,23 @@ function registerIpc() {
 
   const enqueueUrl = (urlStr, taskId, opts = {}, ro = {}) => {
     const range = parseRange(opts && opts.range); // 2.5.3 只下载一段
+    // 插件发来的链接：记在任务参数里（重启恢复后也要查），下载前查域名解析和跳转都不是内网
+    if (protocolUrls.has(urlStr)) {
+      protocolUrls.delete(urlStr);
+      opts = { ...(opts || {}), guard: true };
+    }
+    const guard = !!(opts && opts.guard);
     const job = queue.add({
       paused: !!ro.paused,
       kind: 'net',
       title: urlStr,
       meta: { type: 'url', restore: { type: 'url', args: { urlStr, taskId: null, opts } }, restored: !!ro.restored },
       run: async (ctx) => {
+        if (guard && !process.env.SMOKE_SCRIPT) {
+          ctx.progress(5, '检查链接');
+          // 用 Node 自带的 fetch：redirect: 'manual' 时能读到 3xx 和 Location（Chromium 的 net.fetch 只给不透明响应）
+          await checkPublicUrl(urlStr);
+        }
         const doc = await importUrl(urlStr, {
           settings: { ...settingsWithCache(), ytdlpBin: bundledYtdlp() },
           dirs,
