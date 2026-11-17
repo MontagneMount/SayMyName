@@ -76,7 +76,7 @@ function classify(prev, next) {
 }
 
 /**
- * @param {{silences:{start:number,end:number}[], duration:number, target:string, referenceDuration?:number, wordTimes?:{start:number,end:number}[]}} p
+ * @param {{silences:{start:number,end:number}[], duration:number, target:string, referenceDuration?:number, wordTimes?:{start:number,end:number}[], coverage?:number}} p
  * @returns {{ wpm:number, refWpm:number|null, speech:number, pauses:{after:number, before:string, next:string, duration:number, at:number, kind:'ok'|'bad'}[], words:string[], estimated:boolean, okCount:number, badCount:number } | null}
  */
 function analyzePauses({
@@ -86,6 +86,7 @@ function analyzePauses({
   referenceDuration = 0,
   wordTimes = null,
   lang,
+  coverage = 1,
 } = {}) {
   const ja = lang === 'ja';
   const toks = ja ? tokenizeJa(target) : tokenize(target);
@@ -155,7 +156,9 @@ function analyzePauses({
 
   // 日语按字/分（unit: 'cpm'），字段名沿用 wpm / refWpm，同一篇素材里口径一致
   const units = ja ? toks.reduce((a, t) => a + t.word.length, 0) : toks.length;
-  const wpm = Math.round((units / speakSpan) * 60);
+  // 审查 2026-11-17：漏读时只按读到的部分算语速（coverage = 读到的词或字 / 全句，来自评分）
+  const cov = coverage > 0 && coverage <= 1 ? coverage : 1;
+  const wpm = Math.round(((units * cov) / speakSpan) * 60);
   const refWpm = referenceDuration > 0.5 ? Math.round((units / referenceDuration) * 60) : null;
   return {
     ...(ja ? { unit: 'cpm' } : {}),

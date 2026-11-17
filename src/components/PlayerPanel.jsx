@@ -35,6 +35,8 @@ export function avgComment(avg, allDone) {
   return 'Good! hang in there.';
 }
 
+const JA_REF_CPM = 300; // 日语参考语速（字/分），和 electron/lib/score.js 没有参考音频时的估计一致
+
 export default function PlayerPanel() {
   const doc = useStore((s) => s.doc);
   const idx = useStore((s) => s.currentIdx);
@@ -53,7 +55,9 @@ export default function PlayerPanel() {
   const paceDays = curve.filter((c) => c.wpm);
   const paceN = paceDays.reduce((a, c) => a + c.attempts, 0);
   const paceAvg = paceN ? Math.round(paceDays.reduce((a, c) => a + c.wpm * c.attempts, 0) / paceN) : 0;
-  const refWpm = doc && doc.segments && doc.segments.length ? Math.round(useStore.getState().settings.wpm || 150) : 0;
+  // 审查 2026-11-17：日语素材的趋势按字/分，参考速度用日语的约 300 字/分（和评分里一致），不再用英语的词/分
+  const paceJa = !!(doc && doc.lang === 'ja') || paceDays.some((c) => c.unit === 'cpm');
+  const refWpm = doc && doc.segments && doc.segments.length ? (paceJa ? JA_REF_CPM : Math.round(useStore.getState().settings.wpm || 150)) : 0;
   const [level, setLevel] = useState(0);
   const [secs, setSecs] = useState(0);
   const [result, setResult] = useState(null);
@@ -608,12 +612,12 @@ export default function PlayerPanel() {
             </div>
           ) : null}
           {paceDays.length ? (
-            <div className="progress-curve pace-curve" title={tr('按天统计：当天每次跟读的语速（每分钟词数）求平均')}>
+            <div className="progress-curve pace-curve" title={paceJa ? tr('按天统计：当天每次跟读的语速（每分钟字数）求平均') : tr('按天统计：当天每次跟读的语速（每分钟词数）求平均')}>
               <div className="pc-title">
-                语速趋势 · 平均 <b className="pace-avg">{paceAvg}</b> 词/分{refWpm ? tr('（参考约 {a}）', { a: refWpm }) : ''}
+                {tr('语速趋势 · 平均 ')}<b className="pace-avg">{paceAvg}</b>{paceJa ? tr(' 字/分') : tr(' 词/分')}{refWpm ? tr('（参考约 {a}）', { a: refWpm }) : ''}
               </div>
               {paceDays.length > 1 ? (
-                <LineChart height={70} data={paceDays.map((c) => ({ label: c.day.slice(5), value: c.wpm }))} unit={tr(' 词/分')} ariaLabel={tr('这篇素材的语速趋势')} />
+                <LineChart height={70} data={paceDays.map((c) => ({ label: c.day.slice(5), value: c.wpm }))} unit={paceJa ? tr(' 字/分') : tr(' 词/分')} ariaLabel={tr('这篇素材的语速趋势')} />
               ) : null}
             </div>
           ) : null}

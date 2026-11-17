@@ -121,8 +121,13 @@ function createHistory(recRoot) {
           d.attempts++;
           // 2.1.3 语速趋势：优先用停顿分析的语速（不算首尾静音），老记录退回评分里的整体语速
           const res = r.result || {};
-          const wpm = Number((res.pace && res.pace.wpm) || (res.stats && res.stats.wpm)) || 0;
-          if (wpm > 20 && wpm < 400) {
+          // 日语按字/分（pace.unit === 'cpm' 或评分里的 stats.cpm），英语按词/分；范围分开（日语每分钟 300 字左右）
+          const cpm = (res.pace && res.pace.unit === 'cpm') || (res.stats && res.stats.cpm != null);
+          if (cpm) d.cpm = true;
+          const wpm = cpm
+            ? Number((res.pace && res.pace.unit === 'cpm' && res.pace.wpm) || (res.stats && res.stats.cpm)) || 0
+            : Number((res.pace && res.pace.wpm) || (res.stats && res.stats.wpm)) || 0;
+          if (wpm > 20 && wpm < (cpm ? 1200 : 400)) {
             d.wpmSum += wpm;
             d.wpmN++;
           }
@@ -139,6 +144,7 @@ function createHistory(recRoot) {
             sentences: v.length,
             attempts: d.attempts,
             wpm: d.wpmN ? Math.round(d.wpmSum / d.wpmN) : null,
+            ...(d.cpm ? { unit: 'cpm' } : {}),
           };
         });
     },

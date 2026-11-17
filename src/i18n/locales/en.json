@@ -1380,5 +1380,8 @@
   "「内置」「已下载」的可以离线用；「未下载」的第一次评分时联网下载；「自定义」是你自己放进模型目录的": "\"Built-in\" and \"downloaded\" work offline; \"not downloaded\" downloads on first scoring; \"custom\" is one you put in the models folder",
   "这个模型还不在本机：第一次跟读评分要联网下载，没网时评分用不了。": "This model isn't on this computer yet: the first scoring needs to download it, so scoring won't work offline until then.",
   "只有选中的模型本地没有、需要联网下载时才会用到": "Only used when the selected model is not on this computer and has to be downloaded",
-  "（后面还有 {n} 个包）": " ({n} more pack(s) after this)"
+  "（后面还有 {n} 个包）": " ({n} more pack(s) after this)",
+  "语速趋势 · 平均 ": "Pace trend · average ",
+  " 字/分": " chars/min",
+  "按天统计：当天每次跟读的语速（每分钟字数）求平均": "Daily average of your shadowing pace (characters per minute)"
 }
