@@ -22,7 +22,7 @@ import { BadgeWatcher } from './components/stats/BadgeWall.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
 import { applyReading, labelIconButtons } from './lib/a11y.js';
 import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
-import { getPlatform } from './platform/index.js';
+import { getPlatform, platformName } from './platform/index.js';
 
 const TABS = [
   { key: 'study', label: '学习跟读', Icon: IconBook },
@@ -149,6 +149,11 @@ export default function App() {
 
   return (
     <div className="app">
+      {platformName() === 'web' && (
+        <div className="web-banner" role="status">
+          {t('网页版预览：素材和设置只存在这个浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。')}
+        </div>
+      )}
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark"><img src={logoUrl} alt={BRAND.mark} /></div>

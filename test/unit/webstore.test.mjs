@@ -114,3 +114,10 @@ test('3.2 网页版平台：素材方法走存储，其余仍提示暂不支持'
   assert.equal(await p.updateDoc('x', {}), null);
   await assert.rejects(p.importFile('x'), /网页版暂不支持/);
 });
+
+test('3.2 网页版入口：node 里（非 web 构建、没有 window.api）getPlatform 仍是 null', async () => {
+  const { getPlatform, isWebBuild, platformName } = await import('../../src/platform/index.js');
+  assert.equal(isWebBuild(), false);
+  assert.equal(getPlatform(), null);
+  assert.equal(platformName(), 'none');
+});

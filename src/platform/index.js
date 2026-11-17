@@ -9,7 +9,17 @@ let web = null;
 /** 桌面端返回 preload 的 window.api；不在 Electron 里时返回 null（以后网页版构建改成返回 web 实现） */
 export function getPlatform() {
   if (typeof window !== 'undefined' && window.api) return window.api;
+  if (isWebBuild()) return getWebPlatform(); // 3.2：npm run build:web 打出来的网页版
   return null;
+}
+
+/** 网页版构建（vite --mode web）；单元测试在 node 里跑，没有 import.meta.env */
+export function isWebBuild() {
+  try {
+    return !!(import.meta.env && import.meta.env.MODE === 'web');
+  } catch (_) {
+    return false;
+  }
 }
 
 /** 网页版占位实现（单例）；现在只有测试和以后的网页版构建会用到 */
@@ -18,4 +28,5 @@ export function getWebPlatform() {
   return web;
 }
 
-export const platformName = () => (typeof window !== 'undefined' && window.api ? 'electron' : 'none');
+export const platformName = () =>
+  typeof window !== 'undefined' && window.api ? 'electron' : isWebBuild() ? 'web' : 'none';
