@@ -35,6 +35,12 @@ const ok =
   res.manage.titleAfterReload === 'My tea dialogue' &&
   res.manage.confirm.includes('从这个浏览器里删除') &&
   res.manage.itemsAfterDelete === 0 &&
-  res.manage.recsAfterDelete === 0;
+  res.manage.recsAfterDelete === 0 &&
+  res.fileImport.accept.includes('.srt') &&
+  res.fileImport.items === 1 &&
+  res.fileImport.title === 'movie' &&
+  res.fileImport.rows.join('|') === 'I like tea, but I love coffee.|Do you?' &&
+  /00:01/.test(res.fileImport.times[0]) &&
+  /00:04/.test(res.fileImport.times[1]);
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);
