@@ -727,8 +727,8 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.phoneme-head b', '.phoneme-total', '.phoneme-word-text', '.ph-good', '.ph-bad', '.ph-warn'],
-    expect: `document.querySelectorAll('.phoneme-word').length >= 2 && !!document.querySelector('.ph-bad') && document.querySelector('.ph-bad').title.includes('听起来像 /s/')`,
+    check: ['.phoneme-head .accent-ipa', '.phoneme-head b', '.phoneme-total', '.phoneme-word-text', '.ph-good', '.ph-bad', '.ph-warn'],
+    expect: `document.querySelectorAll('.phoneme-word').length >= 2 && !!document.querySelector('.ph-bad') && document.querySelector('.ph-bad').title.includes('听起来像 /s/') && document.querySelector('.phoneme-head .accent-ipa').textContent === '美式音标'`,
     after: `(async () => { await window.api.setSettings({ phonemeScoring: false }); if (window.__preWasOn) document.querySelector('.ctrl-line .toggle').click(); })()`,
   },
   {
@@ -742,8 +742,8 @@ module.exports = [
       document.querySelector('.mp-choice').click();
     })()`,
     wait: 400,
-    check: ['.mp-group.on .mp-group-ipa', '.mp-group:not(.on) .mp-group-title', '.mp-title', '.mp-tip', '.mp-word', '.mp-zh', '.mp-result', '.mp-stats'],
-    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent)`,
+    check: ['.mp-title .accent-demo', '.mp-group.on .mp-group-ipa', '.mp-group:not(.on) .mp-group-title', '.mp-title', '.mp-tip', '.mp-word', '.mp-zh', '.mp-result', '.mp-stats'],
+    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent) && document.querySelector('.mp-title .accent-demo').title.includes('Jenny')`,
   },
   {
     // 1.3.2：发音题（假麦克风 + 预设识别结果，识别不出目标词时提示再读）
@@ -1427,8 +1427,8 @@ module.exports = [
       await sleep(400);
     })()`,
     wait: 300,
-    check: ['.cs-tip', '.cs-text', '.cs-text .pw-weak', '.cs-legend', '.cs-group.on'],
-    expect: `window.__csLinks === 10 && window.__csTones === 10 && document.querySelectorAll('.cs-row').length === 10`,
+    check: ['.cs-legend .accent-rules', '.cs-tip', '.cs-text', '.cs-text .pw-weak', '.cs-legend', '.cs-group.on'],
+    expect: `window.__csLinks === 10 && window.__csTones === 10 && document.querySelectorAll('.cs-row').length === 10 && document.querySelector('.cs-legend .accent-rules').textContent === '美式规则'`,
     after: `(async () => {
       delete window.__csLinks; delete window.__csTones;
       document.querySelector('.cs-group[data-key="link"]').click();
