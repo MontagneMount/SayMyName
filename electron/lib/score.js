@@ -59,6 +59,57 @@ function align(refTokens, hypTokens) {
   return ops;
 }
 
+const HIRA = /^[\u3041-\u309f]+$/;
+
+/**
+ * 日语等：把 Intl.Segmenter 切出的细碎词并成“文节”大小的块，只用于展示和建议（评分仍按细词对齐）。
+ * 规则：纯平假名的词（助词、词尾、送假名）并到前一块，例如 言|いま|した → 言いました、友達|が → 友達が。
+ * 返回每个词所属块的编号。
+ */
+function chunkIds(tokens, lang) {
+  const ids = [];
+  let id = -1;
+  tokens.forEach((t, i) => {
+    if (normLang(lang) === 'en' || i === 0 || !HIRA.test(t)) id += 1;
+    ids.push(id);
+  });
+  return ids;
+}
+
+/** 把细词级的对齐结果按块合并：同一块里类型相同的相邻操作合成一个（替换把应读 / 听到的都拼起来） */
+function groupOps(ops, ref, lang) {
+  if (normLang(lang) === 'en') return ops;
+  const ids = chunkIds(ref, lang);
+  const out = [];
+  let ri = 0;
+  let lastChunk = -1;
+  for (const o of ops) {
+    const chunk = o.ref != null ? ids[ri++] : lastChunk;
+    const prev = out[out.length - 1];
+    if (prev && prev.chunk === chunk && prev.type === o.type) {
+      if (o.ref != null) prev.ref = (prev.ref || '') + o.ref;
+      if (o.hyp != null) prev.hyp = (prev.hyp || '') + o.hyp;
+    } else {
+      out.push({ type: o.type, ref: o.ref, hyp: o.hyp, chunk });
+    }
+    lastChunk = chunk;
+  }
+  return out.map(({ chunk, ...o }) => o);
+}
+
+/** 连续漏读的块再合成一段（日语不加空格），建议里按“段”说，避免出现「言、いま、した」 */
+function missingSpans(groups, lang) {
+  const sep = normLang(lang) === 'en' ? ' ' : '';
+  const spans = [];
+  let cur = null;
+  for (const g of groups) {
+    if (g.type === 'del') cur = cur ? cur + sep + g.ref : g.ref;
+    else if (cur != null) { spans.push(cur); cur = null; }
+  }
+  if (cur != null) spans.push(cur);
+  return spans;
+}
+
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 /**
@@ -108,6 +159,12 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
   }
   if (audio.maxVolume != null && audio.maxVolume > -3) volumeScore -= 8; // 可能爆音
 
+  // 展示用：日语按块合并；英语 groups === ops
+  const groups = groupOps(ops, ref, lang);
+  const gSubs = groups.filter((o) => o.type === 'sub');
+  const gDels = groups.filter((o) => o.type === 'del');
+  const gIns = groups.filter((o) => o.type === 'ins');
+
   const total = clamp(Math.round(accuracy * 0.60 + fluency * 0.25 + volumeScore * 0.15), 0, 100);
 
   const grade = total >= 90 ? '优秀' : total >= 80 ? '良好' : total >= 70 ? '及格' : '要加油';
@@ -139,20 +196,21 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
       silenceTotal: Math.round((audio.silenceTotal || 0) * 10) / 10,
       meanVolume: audio.meanVolume,
     },
-    words: ops.map((o) => ({
+    words: groups.map((o) => ({
       type: o.type,
       ref: o.ref,
       hyp: o.hyp,
     })),
     // 只保留出了问题的词，界面高亮用
     issues: {
-      substitutions: subs.map((o) => ({ expected: o.ref, heard: o.hyp })),
-      missing: dels.map((o) => o.ref),
-      extra: inss.map((o) => o.hyp),
+      substitutions: gSubs.map((o) => ({ expected: o.ref, heard: o.hyp })),
+      missing: gDels.map((o) => o.ref),
+      extra: gIns.map((o) => o.hyp),
     },
     suggestions: buildSuggestions({
       total, accuracy, fluency, volumeScore, ratio, refLen,
-      subs, dels, inss, audio, dur, expected,
+      subs: gSubs, dels: gDels, inss: gIns, audio, dur, expected,
+      spans: normLang(lang) === 'en' ? null : missingSpans(groups, lang),
     }),
     heard: String(hypothesis || '').trim(),
   };
@@ -161,10 +219,13 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
 function buildSuggestions(p) {
   const out = [];
   const {
-    total, ratio, subs, dels, inss, audio, expected, dur,
+    total, ratio, subs, dels, inss, audio, expected, dur, spans,
   } = p;
 
-  if (dels.length) {
+  if (spans && spans.length) {
+    const list = spans.slice(0, 4).map((x) => `「${x}」`).join('、');
+    out.push(`有 ${spans.length} 处没读出来：${list}${spans.length > 4 ? ' 等' : ''}。先慢速跟读整句，确认每个部分都读出来。`);
+  } else if (dels.length) {
     const list = dels.slice(0, 6).map((o) => o.ref).join('、');
     out.push(`有 ${dels.length} 个词没读出来：${list}${dels.length > 6 ? ' 等' : ''}。先慢速跟读整句，确认每个词都发出来。`);
   }
@@ -197,4 +258,4 @@ function buildSuggestions(p) {
   return out;
 }
 
-module.exports = { scoreReading, align, normalizeTokens, buildSuggestions };
+module.exports = { scoreReading, align, normalizeTokens, buildSuggestions, chunkIds, groupOps, missingSpans };
