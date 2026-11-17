@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { chatSummary, safeName } from '../../lib/practiceSummary.js';
 import { useStore } from '../../store.js';
 import { parseAiError } from '../../lib/ai.js';
 import CorrectionView from './CorrectionView.jsx';
@@ -296,6 +297,19 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     }
   }
 
+  // Q17：对话默认不自动保存；想留记录时手动保存练习摘要（Markdown，自己选位置）
+  async function saveSummary() {
+    try {
+      const f = await getPlatform().saveText(
+        `${safeName(tr('对话练习'))}-${safeName(role.nameZh)}.md`,
+        chatSummary({ role, level, history, report }),
+      );
+      if (f) notify(tr('已保存练习摘要'), 'success');
+    } catch (e) {
+      notify(tr('保存失败：') + ((e && e.message) || e), 'error');
+    }
+  }
+
   async function correctMine() {
     setReporting(true);
     try {
@@ -392,6 +406,13 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
           </button>
           <button className="btn sm" disabled={!userTurns.length || streaming != null} onClick={saveAsDoc}>
             {tr('保存为素材')}
+          </button>
+          <button
+            className="btn sm chat-save-summary"
+            disabled={!userTurns.length || streaming != null}
+            onClick={saveSummary}
+          >
+            {tr('保存练习摘要')}
           </button>
           <button
             className="btn sm"

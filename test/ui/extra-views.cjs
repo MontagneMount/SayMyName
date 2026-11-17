@@ -560,6 +560,7 @@ module.exports = [
     name: 'ai-chat',
     go: async () => {
       const port = await startFakeAi();
+      global.__smokeSaveTo = require('path').join(require('os').tmpdir(), 'ms-chat-summary-' + Date.now() + '.md');
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
@@ -581,6 +582,10 @@ module.exports = [
         await new Promise((r) => setTimeout(r, 300));
         ${clickText('.chat-head-actions .btn', '纠错我的发言')};
         await until(() => document.querySelector('.chat-report .corr-diff'), 10000);
+        // Q17：对话默认不自动保存，手动保存练习摘要
+        document.querySelector('.chat-save-summary').click();
+        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要')), 4000);
+        window.__chatSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要'));
       })()`;
     },
     wait: 400,
@@ -590,11 +595,12 @@ module.exports = [
       '.chat-msg.ai .chat-bubble',
       '.chat-msg.me .chat-bubble',
       '.chat-head-actions .btn',
+      '.chat-save-summary',
       '.chat-input',
       '.chat-report .corr-label',
       '.chat-report .corr-ins',
     ],
-    expect: `!document.querySelector('.ai-banner') && document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
+    expect: `window.__chatSaved && !document.querySelector('.ai-banner') && document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
     after: `(async () => { ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
   // 2.2.1 语音模式：打开语音模式 → 按住麦克风 1 秒（假麦克风）→ 识别（自检用预设文字）→ AI 流式回复并分句配音播放
@@ -837,6 +843,7 @@ module.exports = [
     name: 'retell',
     go: async () => {
       const port = await startFakeAi();
+      global.__smokeSaveTo = require('path').join(require('os').tmpdir(), 'ms-retell-summary-' + Date.now() + '.md');
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
@@ -852,11 +859,16 @@ module.exports = [
         await new Promise((r) => setTimeout(r, 1800));
         document.querySelector('.retell-rec').click();
         for (let i = 0; i < 100 && !document.querySelector('.retell-result'); i++) await new Promise((r) => setTimeout(r, 100));
+        // Q17 / Q35：手动保存练习摘要（测试里保存位置已预设）；AI 评价和关键词覆盖率分开显示
+        document.querySelector('.retell-save').click();
+        for (let i = 0; i < 40 && ![...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要')); i++) await new Promise((r) => setTimeout(r, 100));
+        window.__retellSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要'));
+        window.__retellScores = [...document.querySelectorAll('.retell-score')].map((x) => x.textContent).join('|');
       })()`;
     },
     wait: 400,
-    check: ['.modal-title', '.retell-pick', '.retell-source', '.retell-total', '.retell-total-label', '.retell-chip.miss', '.retell-points li', '.exam-comment', '.retell-better', '.retell-note'],
-    expect: `document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
+    check: ['.modal-title', '.retell-pick', '.retell-source', '.retell-total', '.retell-total-label', '.retell-score-ai', '.retell-score-cov', '.retell-save', '.retell-chip.miss', '.retell-points li', '.exam-comment', '.retell-better', '.retell-note'],
+    expect: `window.__retellSaved && /^64AI 评价\\|\\d+%关键词覆盖（本地计算）$/.test(window.__retellScores) && !document.querySelector('.retell-result').textContent.includes('总分') && document.querySelector('.retell-total').textContent === '64' && document.querySelectorAll('.retell-points li').length === 2 && document.querySelectorAll('.retell-chip').length >= 5 && /really like coffee/.test(document.querySelector('.retell-better').textContent)`,
     after: `(async () => { ${clickText('.modal-foot .btn', '关闭')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); if (window.__origDoc) [...document.querySelectorAll('.lib-item')].find((x) => x.textContent.includes(window.__origDoc))?.click(); })()`,
   },  // 2.3.4 Anki：导出弹窗多了 Anki 格式和「单词发音」选项；直接导出到默认目录，返回条数
   {

@@ -7,6 +7,7 @@ import { IconMic, IconPlay, IconStop } from './Icons.jsx';
 import { fmtTime } from '../lib/examFlow.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform } from '../platform/index.js';
+import { retellSummary, safeName } from '../lib/practiceSummary.js';
 
 const MAX_SEC = 180;
 
@@ -145,7 +146,23 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
           </div>
         )}
 
-        {phase === 'done' && result && <RetellResult r={result} onAgain={() => setPhase('pick')} />}
+        {phase === 'done' && result && (
+          <RetellResult
+            r={result}
+            onAgain={() => setPhase('pick')}
+            onSaveSummary={async () => {
+              try {
+                const f = await getPlatform().saveText(
+                  `${safeName(tr('复述练习'))}-${safeName(doc.title)}.md`,
+                  retellSummary({ title: doc.title, source, result }),
+                );
+                if (f) notify(tr('已保存练习摘要'), 'success');
+              } catch (e) {
+                notify(tr('保存失败：') + ((e && e.message) || e), 'error');
+              }
+            }}
+          />
+        )}
 
         <div className="modal-foot">
           <span className="retell-note">{tr('评价仅供参考；没配 AI 模型时只看关键词覆盖率')}</span>
@@ -158,14 +175,25 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
   );
 }
 
-function RetellResult({ r, onAgain }) {
+function RetellResult({ r, onAgain, onSaveSummary }) {
   const { local, ai } = r;
   return (
     <div className="retell-result">
-      <div className="retell-top">
-        <span className="retell-total">{r.total}</span>
-        <span className="retell-total-label">{ai ? tr('总分（AI）') : tr('总分（覆盖率估算）')}</span>
-        <span className="retell-cov">{tr('关键词覆盖 {a}%', { a: local.rate })}</span>
+      {/* Q35：AI 评价和本地关键词覆盖率分开展示，不混成一个分数 */}
+      <div className="retell-top retell-scores">
+        {ai && ai.total != null ? (
+          <div className="retell-score retell-score-ai">
+            <span className="retell-total">{ai.total}</span>
+            <span className="retell-total-label">{tr('AI 评价')}</span>
+          </div>
+        ) : null}
+        <div className="retell-score retell-score-cov">
+          <span className="retell-total">{local.rate}%</span>
+          <span className="retell-total-label">{tr('关键词覆盖（本地计算）')}</span>
+        </div>
+        <span className="retell-cov">
+          {tr('命中 {a} / {b} 个关键词', { a: local.hits.length, b: local.keywords.length })}
+        </span>
       </div>
       <div className="retell-kw">
         {local.keywords.map((k) => (
@@ -214,6 +242,9 @@ function RetellResult({ r, onAgain }) {
         <div className="exam-tr-a">{r.transcript || tr('（没识别到）')}</div>
       </details>
       <div className="exam-actions">
+        <button className="btn retell-save" onClick={onSaveSummary}>
+          {tr('保存练习摘要')}
+        </button>
         <button className="btn primary" onClick={onAgain}>
           {tr('再复述一次')}
         </button>

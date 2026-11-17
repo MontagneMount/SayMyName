@@ -149,6 +149,7 @@ contextBridge.exposeInMainWorld('api', {
   reveal: (p) => invoke('shell:reveal', p),
   openExternal: (u) => invoke('shell:open', u),
   savePath: (defaultName) => invoke('dialog:savePath', { defaultName }),
+  saveText: (defaultName, text) => invoke('text:save', { defaultName, text }),
   copyFile: (from, to) => invoke('file:copy', { from, to }),
 
   vocabRank: (payload) => invoke('vocab:rank', payload),

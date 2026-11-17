@@ -1961,3 +1961,6 @@ textarea:focus-visible,
 .ai-usage-alert input.ai-usage-limit:focus { border-color: var(--accent); }
 .gen-versions { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 12px; color: var(--ink-2); }
 .gen-preview.busy { opacity: 0.55; }
+.retell-scores { align-items: flex-end; gap: 22px; }
+.retell-score { display: flex; flex-direction: column; align-items: flex-start; }
+.retell-score-cov .retell-total { color: var(--amber); }

@@ -1874,6 +1874,23 @@ function registerIpc() {
   ipcMain.handle('vocab:seen', (e, word) => vocab.add(word, { seen: 1 }));
   ipcMain.handle('spelling:set', (e, stats) => { store.setSpellingStats(stats); return stats; });
 
+  // Q17 / Q35：手动保存练习摘要（Markdown）：弹保存对话框，由用户选位置；渲染进程只传文本和建议文件名
+  ipcMain.handle('text:save', async (e, { defaultName, text } = {}) => {
+    const name = String(defaultName || 'summary.md').replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 80) || 'summary.md';
+    // 界面自检里没法点系统对话框：测试脚本预先设好保存位置
+    const r =
+      process.env.SMOKE_SCRIPT && global.__smokeSaveTo
+        ? { canceled: false, filePath: global.__smokeSaveTo }
+        : await dialog.showSaveDialog(win, {
+            title: '保存练习摘要',
+            defaultPath: path.join(dirs.export, name),
+            filters: [{ name: 'Markdown', extensions: ['md'] }],
+          });
+    if (r.canceled || !r.filePath) return null;
+    fs.writeFileSync(r.filePath, String(text || '').slice(0, 2 * 1024 * 1024), 'utf8');
+    return r.filePath;
+  });
+
   ipcMain.handle('dialog:savePath', async (e, { defaultName }) => {
     const r = await dialog.showSaveDialog(win, {
       title: '保存文件',
