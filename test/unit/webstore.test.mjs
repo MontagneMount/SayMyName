@@ -121,3 +121,15 @@ test('3.2 网页版入口：node 里（非 web 构建、没有 window.api）getP
   assert.equal(getPlatform(), null);
   assert.equal(platformName(), 'none');
 });
+
+test('3.2 网页版录音：每句存最近一条，内存和 IndexedDB 后端都能读回', async () => {
+  for (const backend of [createMemoryBackend(), createIdbBackend(fakeIdb(), 'recs1')]) {
+    const st = createDocStore(backend);
+    assert.equal(await st.getRec({ docId: 'd', segId: 's1' }), null);
+    await st.saveRec({ docId: 'd', segId: 's1', bytes: new Uint8Array([1, 2, 3]), mime: 'audio/webm' });
+    await st.saveRec({ docId: 'd', segId: 's1', bytes: new Uint8Array([4, 5]), mime: 'audio/ogg' });
+    const r = await st.getRec({ docId: 'd', segId: 's1' });
+    assert.deepEqual([...r.bytes], [4, 5]);
+    assert.equal(r.mime, 'audio/ogg');
+  }
+});

@@ -65,6 +65,15 @@ app.whenReady().then(async () => {
     for (let i = 0; i < 50 && !window.__msLastRec; i++) await sleep(100);
     return { ok: true, spoke, recBytes: window.__msLastRec ? window.__msLastRec.bytes : 0 };
   })()`);
+  // 录音存在浏览器里：刷新后选中这句还能「听我的录音」
+  await win.webContents.reload();
+  await new Promise((r) => setTimeout(r, 2000));
+  info.practice.recAfterReload = await win.webContents.executeJavaScript(`(async () => {
+    const it = document.querySelector('.lib-item');
+    if (it) it.click();
+    for (let i = 0; i < 30 && !document.querySelector('.web-rec-play'); i++) await new Promise((r) => setTimeout(r, 100));
+    return !!document.querySelector('.web-rec-play');
+  })()`);
   const out = {};
   if (process.env.SHOT_DIR) {
     fs.mkdirSync(process.env.SHOT_DIR, { recursive: true });

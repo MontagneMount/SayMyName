@@ -41,8 +41,12 @@ test('3.1 / 3.2 平台适配层：渲染层调用的每个平台方法 preload �
   assert.ok(exp.size > 100);
   const u = used();
   assert.ok(u.size > 100, '扫到的方法太少，正则可能坏了');
-  const miss = [...u].filter(([n]) => !exp.has(n)).map(([n, f]) => `${f}: ${n}`);
+  // 只在网页版里调用的方法（调用处都先判断 platformName() === 'web'），由 web.js 实现，preload 里没有
+  const WEB_ONLY = new Set(['webRecSave', 'webRecGet']);
+  const miss = [...u].filter(([n]) => !exp.has(n) && !WEB_ONLY.has(n)).map(([n, f]) => `${f}: ${n}`);
   assert.deepEqual(miss, []);
+  const webSrc = read('src/platform/web.js');
+  for (const n of WEB_ONLY) assert.ok(new RegExp(`\\b${n}:`).test(webSrc), `web.js 里没有 ${n}`);
 });
 
 test('3.1 / 3.2 平台适配层：src 里除了 src/platform 不再直接读 window.api', () => {
