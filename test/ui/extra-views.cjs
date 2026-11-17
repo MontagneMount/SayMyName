@@ -1179,6 +1179,20 @@ module.exports = [
     expect: `(() => { const cb = document.querySelector('.ghk-on'); const f = cb.closest('.field'); const lab = f.querySelector('.field-label'); const dy = Math.abs(cb.getBoundingClientRect().top - lab.getBoundingClientRect().top); return lab.textContent === '全局快捷键' && f.classList.contains('field-top') && dy < 14 && cb.parentElement.textContent.includes('开启全局快捷键'); })()`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // 审查 2026-11-17 高优先级 d：识别模型只在文件真的随包时标「内置」；本机没有的标「未下载」并给出联网提示
+  {
+    name: 'settings-asr-honest',
+    go: `(async () => {
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.asr-model-select'); i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 300));
+      document.querySelector('.asr-model-select').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.asr-model-select'],
+    expect: `(() => { const sel = document.querySelector('.asr-model-select'); const opts = [...sel.options].map((o) => o.textContent); const cur = sel.options[sel.selectedIndex].textContent; const okLabels = opts.every((t) => /（(内置|已下载|未下载，首次使用需联网|自定义)/.test(t)); const missing = cur.includes('未下载'); return okLabels && opts.some((t) => t.startsWith('small.en')) && missing === !!document.querySelector('.asr-missing') && !document.body.textContent.includes('装好就能离线识别'); })()`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
   // 1.1.3 角色扮演：粘贴一段「Name: 台词」对话 → 句子带说话人标签 → 选我演 Tom 开始：Waiter 的句子先播放，轮到 Tom 时不播放而是进入录音（假麦克风）；结束后删掉这篇
   {
     name: 'roleplay',

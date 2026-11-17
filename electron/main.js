@@ -21,6 +21,7 @@ const queueStore = require('./lib/queueStore');
 const MEDIA_EXT = /\.(mp3|wav|m4a|aac|flac|ogg|mp4|mov|mkv|webm|avi)$/i;
 const { translateTexts } = require('./lib/translate');
 const { createSecrets } = require('./lib/secrets');
+const { describeModels } = require('./lib/asrModels');
 const { createLlm, migrateLegacy } = require('./lib/llm');
 const tts = require('./lib/tts');
 const { scoreReading } = require('./lib/score');
@@ -357,43 +358,40 @@ function modelLocalDir(model) {
   return '';
 }
 
-/** 扫描内置目录与 userdata/models，供设置页选择 */
+/** 扫描内置目录与 userdata/models，供设置页选择（审查 2026-11-17：只有安装包里真有的才标内置） */
 function listAsrModels() {
-  const out = [];
-  const seen = new Set();
-  const roots = modelRoots();
-  const pushModel = (root, id, builtin) => {
-    if (seen.has(id)) return;
-    seen.add(id);
+  const found = [];
+  const userRoot = dirs && dirs.base ? path.resolve(path.join(dirs.base, 'models')) : '';
+  const sizeOf = (p) => {
     let size = 0;
     try {
-      const walk = (p) => {
-        for (const f of fs.readdirSync(p, { withFileTypes: true })) {
-          const q = path.join(p, f.name);
-          if (f.isDirectory()) walk(q); else size += fs.statSync(q).size;
+      const walk = (q) => {
+        for (const f of fs.readdirSync(q, { withFileTypes: true })) {
+          const x = path.join(q, f.name);
+          if (f.isDirectory()) walk(x); else size += fs.statSync(x).size;
         }
       };
-      walk(path.join(root, id));
+      walk(p);
     } catch (_) {}
-    out.push({ id, name: path.basename(id), size, builtin });
+    return size;
   };
-  for (const root of roots) {
-    const builtin = !String(root).includes(path.join('userdata', 'models'));
+  for (const root of modelRoots()) {
+    const kind = path.resolve(root) === userRoot ? 'user' : 'bundle';
     const xen = path.join(root, 'Xenova');
     if (fs.existsSync(xen)) {
       for (const n of fs.readdirSync(xen)) {
-        if (fs.existsSync(path.join(xen, n, 'config.json'))) pushModel(root, 'Xenova/' + n, builtin);
+        if (fs.existsSync(path.join(xen, n, 'config.json'))) found.push({ id: 'Xenova/' + n, name: n, size: sizeOf(path.join(xen, n)), root: kind });
       }
     }
     // 也允许直接把模型文件夹放在 models 根目录
     try {
       for (const n of fs.readdirSync(root)) {
         if (n === 'Xenova') continue;
-        if (fs.existsSync(path.join(root, n, 'config.json'))) pushModel(root, n, builtin);
+        if (fs.existsSync(path.join(root, n, 'config.json'))) found.push({ id: n, name: n, size: sizeOf(path.join(root, n)), root: kind });
       }
     } catch (_) {}
   }
-  return out;
+  return describeModels(found);
 }
 
 function progress(scope, p) {

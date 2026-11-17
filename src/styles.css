@@ -1942,3 +1942,5 @@ textarea:focus-visible,
 .pack-search:focus { border-color: var(--accent); }
 .pack-levels { display: flex; gap: 4px; }
 .pack-tag { font-size: 11px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+/* 审查 2026-11-17：识别模型还没下载时的提示 */
+.field-warn { margin-top: 6px; font-size: 12px; color: var(--amber); line-height: 1.5; }
