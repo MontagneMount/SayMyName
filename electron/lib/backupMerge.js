@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { strFromU8 } = require('fflate');
-const { readBackup } = require('./backup');
+const { readBackup, rebaseStoreFile } = require('./backup');
 
 const parse = (u8) => {
   try {
@@ -183,7 +183,9 @@ function mergeBackup(base, file, { before } = {}) {
     fs.writeFileSync(tmp, next);
     fs.renameSync(tmp, abs);
   }
-  return { info, safety, ...stats };
+  // 审查 2026-11-17：合并进来的素材记录里的媒体路径换到当前数据目录
+  const rebased = files['store.json'] ? rebaseStoreFile(base) : 0;
+  return { info, safety, ...stats, rebased };
 }
 
 module.exports = {

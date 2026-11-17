@@ -139,24 +139,128 @@ function readBackup(file) {
   return { info, files };
 }
 
+/** 素材记录里会存绝对路径的数据目录子目录 */
+const REBASE_TOPS = ['media', 'tts', 'recordings'];
+
+/**
+ * 把一个绝对路径换到当前数据目录：路径里最后一个 media / tts / recordings 目录之后的部分接到 base 下面，
+ * 而且换过去的文件必须存在（不存在就保持原样）。已经在 base 里的路径不动。
+ */
+function rebasePath(p, base, exists = fs.existsSync) {
+  if (typeof p !== 'string' || !p) return p;
+  const root = path.resolve(base);
+  const rel0 = path.relative(root, path.resolve(p));
+  if (rel0 && !rel0.startsWith('..') && !path.isAbsolute(rel0)) return p;
+  const parts = p.split(/[\\/]+/);
+  for (let i = parts.length - 2; i >= 0; i--) {
+    if (!REBASE_TOPS.includes(parts[i])) continue;
+    const tail = parts.slice(i);
+    if (tail.some((x) => x === '..' || x === '.' || !x)) return p;
+    const cand = path.join(root, ...tail);
+    return exists(cand) ? cand : p;
+  }
+  return p;
+}
+
+/**
+ * 恢复后把 store.json 里素材的原声、配音、录音路径换到当前数据目录（换盘 / 换电脑恢复后还能播放）。
+ * @returns {number} 改了几处
+ */
+function rebaseStore(state, base, exists = fs.existsSync) {
+  let n = 0;
+  const fix = (obj, key) => {
+    if (!obj || typeof obj[key] !== 'string') return;
+    const v = rebasePath(obj[key], base, exists);
+    if (v !== obj[key]) {
+      obj[key] = v;
+      n++;
+    }
+  };
+  for (const d of (state && state.docs) || []) {
+    fix(d, 'playbackPath');
+    fix(d, 'docDir');
+    fix(d, 'videoPath');
+    for (const seg of d.segments || []) {
+      fix(seg, 'ttsFile');
+      if (seg.lastRec) fix(seg.lastRec, 'wavPath');
+    }
+  }
+  return n;
+}
+
+/** 直接改数据目录里的 store.json（覆盖恢复、合并恢复之后调用） */
+function rebaseStoreFile(base) {
+  const file = path.join(base, 'store.json');
+  let state;
+  try {
+    state = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (_) {
+    return 0;
+  }
+  const n = rebaseStore(state, base);
+  if (n) {
+    const tmp = file + '.rebase-tmp';
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
+    fs.renameSync(tmp, file);
+  }
+  return n;
+}
+
 /**
  * 覆盖恢复：备份里出现的每个顶层项（文件或目录）整体替换；备份里没有的保持不动（比如没带媒体时，当前媒体保留）。
+ * 审查 2026-11-17：先把备份全部写进数据目录下的暂存目录，全部写成功才交换；交换时旧数据先挪到 .restore-old，
+ * 中途任何一步失败都把旧数据挪回去，所以写盘失败（磁盘满等）不会丢掉当前的媒体和数据。
  * before(): 恢复前调用，用来先自动备份当前数据（必须成功才继续）
+ * opts.writeFile / opts.rename 只给测试注入故障用
  */
-function restoreBackup(base, file, { before } = {}) {
+function restoreBackup(base, file, { before, writeFile = fs.writeFileSync, rename = fs.renameSync } = {}) {
   const { info, files } = readBackup(file);
   const tops = new Set(Object.keys(files).map((r) => r.split('/')[0]));
   const safety = before ? before() : null;
-  for (const top of tops) {
-    const abs = path.join(base, top);
-    fs.rmSync(abs, { recursive: true, force: true });
+  const stamp = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+  const stage = path.join(base, `.restore-new-${stamp}`);
+  const old = path.join(base, `.restore-old-${stamp}`);
+  // 1) 暂存：失败就删掉暂存目录，当前数据完全没动
+  try {
+    for (const [r, data] of Object.entries(files)) {
+      const abs = path.join(stage, ...r.split('/'));
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      writeFile(abs, data);
+    }
+  } catch (err) {
+    fs.rmSync(stage, { recursive: true, force: true });
+    throw new Error('恢复失败（写入暂存文件出错，当前数据没有改动）：' + (err && err.message));
   }
-  for (const [r, data] of Object.entries(files)) {
-    const abs = path.join(base, ...r.split('/'));
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, data);
+  // 2) 交换：旧的挪进 old，新的挪进来；出错就按相反顺序挪回去
+  fs.mkdirSync(old, { recursive: true });
+  const done = [];
+  try {
+    for (const top of tops) {
+      const cur = path.join(base, top);
+      const had = fs.existsSync(cur);
+      if (had) rename(cur, path.join(old, top));
+      done.push({ top, had, moved: false });
+      rename(path.join(stage, top), cur);
+      done[done.length - 1].moved = true;
+    }
+  } catch (err) {
+    for (const d of done.reverse()) {
+      const cur = path.join(base, d.top);
+      try {
+        if (d.moved) fs.rmSync(cur, { recursive: true, force: true });
+        if (d.had) fs.renameSync(path.join(old, d.top), cur);
+      } catch (_) {}
+    }
+    fs.rmSync(stage, { recursive: true, force: true });
+    try {
+      fs.rmdirSync(old);
+    } catch (_) {}
+    throw new Error('恢复失败（已退回原来的数据）：' + (err && err.message));
   }
-  return { info, restored: Object.keys(files).length, items: [...tops], safety };
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.rmSync(old, { recursive: true, force: true });
+  const rebased = tops.has('store.json') ? rebaseStoreFile(base) : 0;
+  return { info, restored: Object.keys(files).length, items: [...tops], safety, rebased };
 }
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -210,6 +314,9 @@ module.exports = {
   createBackup,
   readBackup,
   restoreBackup,
+  rebasePath,
+  rebaseStore,
+  rebaseStoreFile,
   autoBackup,
   listBackups,
 };
