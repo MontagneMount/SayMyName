@@ -399,18 +399,22 @@ module.exports = [
         for (const p of list.providers) await window.api.llmRemove(p.id);
         await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
         ${clickText('.tab', 'AI 练习')};
-        for (let i = 0; i < 40 && !document.querySelector('.chat-role[data-role="barista"]'); i++) await new Promise((r) => setTimeout(r, 100));
+        const until = async (fn, ms) => { for (let t = 0; t < ms && !fn(); t += 100) await new Promise((r) => setTimeout(r, 100)); };
+        // 等「未配置 AI」提示消失、角色列表出现（深色主题那轮偶尔慢一拍）
+        await until(() => !document.querySelector('.ai-banner') && document.querySelector('.chat-role[data-role="barista"]'), 8000);
         document.querySelector('.chat-role[data-role="barista"]').click();
+        await until(() => document.querySelector('.chat-input'), 4000);
         await new Promise((r) => setTimeout(r, 200));
         const ta = document.querySelector('.chat-input');
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'Yesterday I go to the park. Can I have a iced latte?');
         ta.dispatchEvent(new Event('input', { bubbles: true }));
         await new Promise((r) => setTimeout(r, 100));
         ${clickText('.chat-input-row .btn.primary', '发送')};
-        for (let i = 0; i < 60 && document.querySelectorAll('.chat-msg.ai').length < 2; i++) await new Promise((r) => setTimeout(r, 100));
+        // 等第二条 AI 回复流式输出完整（含纠正内容），而不只是气泡出现
+        await until(() => { const m = document.querySelectorAll('.chat-msg.ai'); return m.length >= 2 && /large or medium/.test(m[1].textContent); }, 10000);
         await new Promise((r) => setTimeout(r, 300));
         ${clickText('.chat-head-actions .btn', '纠错我的发言')};
-        for (let i = 0; i < 60 && !document.querySelector('.chat-report .corr-diff'); i++) await new Promise((r) => setTimeout(r, 100));
+        await until(() => document.querySelector('.chat-report .corr-diff'), 10000);
       })()`;
     },
     wait: 400,
