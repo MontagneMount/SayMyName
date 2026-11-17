@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 
 const BRAND = require('./brand');
+const { PROTOCOL, parseProtocolUrl, protocolArg } = require('./lib/protocol');
 // 打包后的 package.json 里没有 build 字段（electron-builder 会去掉），不能在运行时读 build.appId
 const APP_ID = 'com.shadowing.studio';
 const { ensureDirs, DIRS } = require('./lib/paths');
@@ -406,6 +407,40 @@ function progress(scope, p) {
 const PACK_EXT = '.' + (BRAND.packExt || 'mspack');
 const packArgs = (argv) => (argv || []).filter((a) => typeof a === 'string' && a.toLowerCase().endsWith(PACK_EXT) && fs.existsSync(a));
 let pendingOpen = packArgs(process.argv);
+// 3.3 浏览器插件：mshadow://import?url=… 先解析，交给界面弹确认框；窗口还没好时先存着
+let pendingProtocol = [];
+function handleProtocol(raw) {
+  if (!raw) return null;
+  const req = parseProtocolUrl(raw);
+  if (!req) {
+    console.warn('[protocol] 忽略不合法的链接');
+    return null;
+  }
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+  if (win && !win.webContents.isLoading()) win.webContents.send('protocol-import', req);
+  else pendingProtocol.push(req);
+  return req;
+}
+{
+  const a0 = protocolArg(process.argv);
+  if (a0) {
+    const r0 = parseProtocolUrl(a0);
+    if (r0) pendingProtocol.push(r0);
+  }
+}
+// 只在安装版里注册协议（开发时注册会把系统里的协议指向开发用的 electron.exe）
+if (app.isPackaged && !process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) {
+  try {
+    app.setAsDefaultProtocolClient(PROTOCOL);
+  } catch (_) {}
+}
+app.on('open-url', (e, u) => {
+  e.preventDefault();
+  handleProtocol(u);
+});
 function sendOpenFiles(files) {
   if (!files.length) return;
   if (win && !win.webContents.isLoading()) win.webContents.send('open-files', files);
@@ -421,6 +456,7 @@ if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT && !app.requestSingleIn
       win.focus();
     }
     sendOpenFiles(packArgs(argv));
+    handleProtocol(protocolArg(argv));
   });
 }
 
@@ -928,6 +964,13 @@ function registerIpc() {
 
   // ---------------------------------------------------------------- 素材包 1.1.6
   ipcMain.handle('pack:ext', () => PACK_EXT.slice(1));
+  ipcMain.handle('protocol:pending', () => {
+    const r = pendingProtocol;
+    pendingProtocol = [];
+    return r;
+  });
+  // 界面自检专用：模拟浏览器插件打开一个协议链接
+  ipcMain.handle('protocol:test', (e, raw) => (process.env.SMOKE_SCRIPT ? handleProtocol(raw) : null));
   ipcMain.handle('pack:pending', () => {
     const f = pendingOpen;
     pendingOpen = [];

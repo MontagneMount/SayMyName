@@ -22,6 +22,11 @@ module.exports = [
     languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
+    // 3.3 浏览器插件（MV3 service worker）
+    files: ['extension/**/*.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, chrome: 'readonly', module: 'readonly' } },
+  },
+  {
     // 界面自检脚本：通过 SMOKE_JS 注入到渲染进程执行
     files: ['test/ui/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser } },

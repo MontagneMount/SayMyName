@@ -17,6 +17,7 @@ import LibraryView from './components/LibraryView.jsx';
 import AiView from './components/AiView.jsx';
 import PronunciationView from './components/PronunciationView.jsx';
 import GoalRing from './components/GoalRing.jsx';
+import ProtocolImport from './components/ProtocolImport.jsx';
 import { BadgeWatcher } from './components/stats/BadgeWall.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
 import { applyReading, labelIconButtons } from './lib/a11y.js';
@@ -230,6 +231,7 @@ export default function App() {
           {view === 'pron' && <PronunciationView />}
           {view === 'settings' && <SettingsView />}
           {tourOn && <Tour onDone={finishTour} />}
+          {ready && <ProtocolImport />}
           {autoReport && <ReportModal kind={autoReport.kind} onClose={closeReport} />}
         </main>
       </div>

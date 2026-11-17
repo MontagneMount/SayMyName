@@ -1506,4 +1506,28 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 3.3 浏览器插件：模拟插件打开 mshadow://import 链接（带片段）→ 弹确认框（截图）；不合法的链接被忽略；取消后不导入
+  {
+    name: 'protocol-import',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      ${clickText('.tab', '学习跟读')};
+      window.__pTasks = window.__msStore.getState().tasks.length;
+      window.__pBad = await window.api.protocolTest('mshadow://import?url=' + encodeURIComponent('http://127.0.0.1/x'));
+      const ok = await window.api.protocolTest('mshadow://import?url=' + encodeURIComponent('https://www.bilibili.com/video/BV1xx411c7mD') + '&start=90&end=150');
+      window.__pOk = !!ok && ok.range === '90-150';
+      for (let i = 0; i < 20 && !document.querySelector('.proto-import'); i++) await sleep(100);
+    })()`,
+    wait: 300,
+    check: ['.confirm-modal .modal-title', '.proto-host', '.proto-url', '.proto-part', '.proto-tip'],
+    expect: `window.__pBad === null && window.__pOk === true && document.querySelector('.proto-host').textContent === 'www.bilibili.com' && /1:30.*2:30/.test(document.querySelector('.proto-part').textContent)`,
+    after: `(async () => {
+      [...document.querySelectorAll('.confirm-modal .btn')].find((b) => b.textContent.includes('取消')).click();
+      await new Promise((r) => setTimeout(r, 300));
+      const left = !!document.querySelector('.proto-import');
+      const started = window.__msStore.getState().tasks.length !== window.__pTasks;
+      delete window.__pBad; delete window.__pOk; delete window.__pTasks;
+      if (left || started) throw new Error('取消后确认框还在或者开始导入了');
+    })()`,
+  },
 ];
