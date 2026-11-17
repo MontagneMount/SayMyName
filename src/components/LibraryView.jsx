@@ -106,7 +106,7 @@ export default function LibraryView() {
                   {busy === pack.id
                     ? tr('导入中…')
                     : todo.length
-                      ? `导入${level === 'all' ? tr('全部') : ` ${level} `}（${todo.length} 篇）`
+                      ? tr('导入{a}（{b} 篇）', { a: level === 'all' ? tr('全部') : ` ${level} `, b: todo.length })
                       : tr('都已导入')}
                 </button>
               </div>
