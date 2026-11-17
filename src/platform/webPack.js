@@ -45,6 +45,26 @@ const SEG_DROP = new Set([
 ]);
 const ABS_PATH = /^([A-Za-z]:[\\/]|\\\\|\/)/;
 
+// 审查 2026-11-17：再次导出时保留每篇的署名、来源和许可证（之前导出时把 doc.pack 整个丢掉了，三个字段变空）
+const attrStr = (v) => (typeof v === 'string' ? v.slice(0, 300) : '');
+function attributionOf(src) {
+  const p = src && src.pack;
+  if (!p || typeof p !== 'object') return null;
+  const a = { author: attrStr(p.author), source: attrStr(p.source), license: attrStr(p.license) };
+  return a.author || a.source || a.license ? a : null;
+}
+function attributionFromDoc(doc) {
+  const a = doc && doc.attribution;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+  return { author: attrStr(a.author), source: attrStr(a.source), license: attrStr(a.license) };
+}
+/** 导出的几篇署名都一样时，manifest 上也写这一份 */
+function sharedAttribution(list) {
+  if (!list.length || list.some((a) => !a)) return null;
+  const k = (a) => `${a.author}\u0001${a.source}\u0001${a.license}`;
+  return list.every((a) => k(a) === k(list[0])) ? list[0] : null;
+}
+
 export class PackError extends Error {}
 
 const newId = (prefix = 'w') => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -115,9 +135,13 @@ export function exportWebPack(docs, { meta = {}, app = {}, now = () => new Date(
   if (!docs || !docs.length) throw new PackError('没有要导出的素材');
   const files = {};
   const list = [];
+  const attrs = [];
   for (const src of docs) {
     const id = safeId(src.id) ? src.id : newId();
     const doc = scrub(src, DOC_DROP);
+    const attr = attributionOf(src);
+    if (attr) doc.attribution = attr;
+    attrs.push(attr);
     doc.segments = (src.segments || []).map((s) => scrub(s, SEG_DROP));
     files[`docs/${id}.json`] = strToU8(JSON.stringify(doc, null, 1));
     list.push({
@@ -131,15 +155,16 @@ export function exportWebPack(docs, { meta = {}, app = {}, now = () => new Date(
     });
   }
   const createdAt = meta.createdAt || now().toISOString();
+  const shared = sharedAttribution(attrs);
   const manifest = {
     format: FORMAT,
     version: VERSION,
     kind: 'docs',
     id: safeId(meta.id) ? meta.id : newId('p_'),
     title: meta.title || (docs.length === 1 ? docs[0].title : `${docs[0].title} 等 ${docs.length} 篇`),
-    author: '',
-    license: '',
-    source: '',
+    author: meta.author || (shared && shared.author) || '',
+    license: meta.license || (shared && shared.license) || '',
+    source: meta.source || (shared && shared.source) || '',
     level: '',
     tags: [],
     description: '',
@@ -264,6 +289,8 @@ export function importWebPack(input, { now = () => new Date(), only = null } = {
     });
     const clean = scrub(doc, DOC_DROP);
     delete clean.media;
+    const da = attributionFromDoc(doc);
+    delete clean.attribution;
     return {
       ...clean,
       id: newId(),
@@ -280,9 +307,9 @@ export function importWebPack(input, { now = () => new Date(), only = null } = {
         title: manifest.title,
         version: manifest.version,
         docId: d.id,
-        license: manifest.license || '',
-        source: manifest.source || '',
-        author: manifest.author || '',
+        license: (da && da.license) || manifest.license || '',
+        source: (da && da.source) || manifest.source || '',
+        author: (da && da.author) || manifest.author || '',
       },
     };
   });

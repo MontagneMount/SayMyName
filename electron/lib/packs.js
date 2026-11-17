@@ -64,6 +64,26 @@ function scrub(obj, drop) {
   return out;
 }
 
+// 审查 2026-11-17：再次导出时保留每篇的署名、来源和许可证（之前导出时把 doc.pack 整个丢掉了，三个字段变空）
+const attrStr = (v) => (typeof v === 'string' ? v.slice(0, 300) : '');
+function attributionOf(src) {
+  const p = src && src.pack;
+  if (!p || typeof p !== 'object') return null;
+  const a = { author: attrStr(p.author), source: attrStr(p.source), license: attrStr(p.license) };
+  return a.author || a.source || a.license ? a : null;
+}
+function attributionFromDoc(doc) {
+  const a = doc && doc.attribution;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+  return { author: attrStr(a.author), source: attrStr(a.source), license: attrStr(a.license) };
+}
+/** 导出的几篇署名都一样时，manifest 上也写这一份 */
+function sharedAttribution(list) {
+  if (!list.length || list.some((a) => !a)) return null;
+  const k = (a) => `${a.author}\u0001${a.source}\u0001${a.license}`;
+  return list.every((a) => k(a) === k(list[0])) ? list[0] : null;
+}
+
 /** 包内路径必须是简单的相对路径：不能有 ..、绝对路径、反斜杠、盘符或控制字符 */
 function safeEntryName(name) {
   if (typeof name !== 'string' || !name || name.length > 300) return false;
@@ -133,10 +153,14 @@ function exportPack(docs, { out, meta = {}, withAudio = true, withMedia = false,
   if (!docs || !docs.length) throw new PackError('没有要导出的素材');
   const files = {};
   const list = [];
+  const attrs = [];
   let audioCount = 0;
   for (const src of docs) {
     const id = safeId(src.id) ? src.id : newId();
     const doc = scrub(src, DOC_DROP);
+    const attr = attributionOf(src);
+    if (attr) doc.attribution = attr;
+    attrs.push(attr);
     doc.segments = (src.segments || []).map((s) => {
       const seg = scrub(s, SEG_DROP);
       if (withAudio && s.ttsFile && fs.existsSync(s.ttsFile) && safeId(s.id)) {
@@ -166,15 +190,16 @@ function exportPack(docs, { out, meta = {}, withAudio = true, withMedia = false,
       hasMedia,
     });
   }
+  const shared = sharedAttribution(attrs);
   const manifest = {
     format: FORMAT,
     version: VERSION,
     kind: 'docs',
     id: safeId(meta.id) ? meta.id : newId('p_'),
     title: meta.title || (docs.length === 1 ? docs[0].title : `${docs[0].title} 等 ${docs.length} 篇`),
-    author: meta.author || '',
-    license: meta.license || '',
-    source: meta.source || '',
+    author: meta.author || (shared && shared.author) || '',
+    license: meta.license || (shared && shared.license) || '',
+    source: meta.source || (shared && shared.source) || '',
     level: meta.level || '',
     tags: Array.isArray(meta.tags) ? meta.tags : [],
     description: meta.description || '',
@@ -284,6 +309,8 @@ function importPack(file, { dirs, only = null }) {
     }
     const clean = scrub(doc, DOC_DROP);
     delete clean.media;
+    const da = attributionFromDoc(doc);
+    delete clean.attribution;
     out.push({
       ...clean,
       id,
@@ -301,9 +328,9 @@ function importPack(file, { dirs, only = null }) {
         title: manifest.title,
         version: manifest.version,
         docId: d.id,
-        license: manifest.license || '',
-        source: manifest.source || '',
-        author: manifest.author || '',
+        license: (da && da.license) || manifest.license || '',
+        source: (da && da.source) || manifest.source || '',
+        author: (da && da.author) || manifest.author || '',
       },
     });
   }

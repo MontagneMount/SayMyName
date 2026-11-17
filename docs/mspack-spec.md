@@ -57,7 +57,8 @@ media/<docId>.<ext>           可选：原声音频（mp3/m4a/aac/ogg/opus/wav/f
 3. 软件只读取 manifest 声明的文件，写盘路径全部由软件自己生成，不使用包里的文件名。
 4. 先全部校验，校验通过才写盘，避免导入一半。
 5. 每篇素材分配新 id；配音写进 `userdata/tts/pack_<新id>_<segId>.mp3`（不沿用包里的缓存 key，防止冒充别的句子的配音缓存）；原声写进 `userdata/media/<新id>/source.<ext>`。
-6. 导入后的素材带 `pack: { id, title, version, docId, license, source }`，方便追溯来源。
+6. 导入后的素材带 `pack: { id, title, version, docId, license, source, author }`，方便追溯来源。
+7. 每篇 `docs/<id>.json` 可以带可选的 `attribution: { author, source, license }`（字符串）：再次导出别人包里的素材时保留原始署名；导入时优先用它，没有再用 manifest 上的。导出的几篇署名都一样时 manifest 也写这一份。旧版本软件会忽略这个字段。
 
 ## 5. 兼容性约定
 
