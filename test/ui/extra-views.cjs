@@ -1006,6 +1006,46 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 3.6 日语评分卡：词块按文节显示（言いました 不再拆成 言/いま/した），漏读建议按连续的一段说
+  {
+    name: 'ja-score',
+    go: async () => {
+      const prev = global.__smokeScoreHeard;
+      global.__smokeScoreHeard = (t) => (t.includes('友達') ? '明日は晴れるかな' : prev ? prev(t) : t);
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const S = window.__msStore;
+        ${clickText('.tab', '学习跟读')};
+        await sleep(200);
+        window.__jsPrev = S.getState().activeId;
+        const doc = await window.api.importText({ text: '「明日は晴れるかな？」と友達が言いました。', title: '日本語評価', lang: 'ja' });
+        S.setState((st) => ({ docs: [doc, ...st.docs], doc, activeId: doc.id, currentIdx: 0, view: 'study' }));
+        window.__jsId = doc.id;
+        await sleep(400);
+        const pre = document.querySelector('.ctrl-line .toggle');
+        window.__jsPreOn = !!(pre && pre.classList.contains('on'));
+        if (window.__jsPreOn) pre.click();
+        await sleep(200);
+        document.querySelector('.shadow-btn').click();
+        for (let i = 0; i < 40 && !document.querySelector('.rec-head'); i++) await sleep(100);
+        await sleep(1500);
+        ${clickText('.rec-actions .btn', '停止并评分')};
+        for (let i = 0; i < 150 && !document.querySelector('.score-card'); i++) await sleep(100);
+        document.querySelector('.words-diff').scrollIntoView({ block: 'center' });
+      })()`;
+    },
+    wait: 400,
+    check: ['.score-card', '.word-chip.ok', '.word-chip.miss', '.sugg-item'],
+    expect: `(() => { const chips = [...document.querySelectorAll('.word-chip')].map((c) => c.textContent); const sug = [...document.querySelectorAll('.sugg-item')].map((x) => x.textContent).join(' '); return chips.join('|') === '明日は|晴れるかな|と|友達が|言いました' && sug.includes('有 1 处没读出来：「と友達が言いました」') && !sug.includes('言、いま'); })()`,
+    after: `(async () => {
+      const S = window.__msStore;
+      if (window.__jsPreOn) document.querySelector('.ctrl-line .toggle').click();
+      S.getState().removeDoc(window.__jsId);
+      if (window.__jsPrev) S.getState().selectDoc(window.__jsPrev);
+      delete window.__jsId; delete window.__jsPrev;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
   // 3.6 学习语言：粘贴框里有学习语言下拉，默认跟设置（英语）；主进程按 lang 导入日语（带 lang、按「。」断句），不传就是英语、不带 lang
   {
     name: 'learn-lang-paste',
