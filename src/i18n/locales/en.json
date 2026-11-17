@@ -668,7 +668,7 @@
   "正确率 {a}%": "{a}% correct",
   "正确率 {a}%（{b}/{c} 词）": "{a}% correct ({b}/{c} words)",
   "正确率 {n}%": "{n}% correct",
-  "每一句都能单独播放。点句子本身选中它，空格键播放 / 暂停，左右方向键换句。": "Every sentence can be played on its own. Click a sentence to select it; Space plays / pauses and the arrow keys move between sentences.",
+  "每一句都能单独播放；第一次打开自动导入的示范「Welcome to Shadowing」已经配好音，不联网也能马上听。点句子本身选中它，空格键播放 / 暂停，左右方向键换句。": "Every sentence can be played on its own; the “Welcome to Shadowing” demo imported on first launch already has audio, so you can listen right away, even offline. Click a sentence to select it; Space plays / pauses and the arrow keys move between sentences.",
   "每句保留几条跟读录音": "Recordings kept per sentence",
   "每句保留最近几条录音可以在「设置」里改": "How many recent recordings to keep per sentence can be changed in Settings",
   "每周一弹出上周周报、每月 1 号弹出上月月报；可以在设置里关掉。": "Weekly report every Monday, monthly report on the 1st; you can turn this off in Settings.",

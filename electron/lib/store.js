@@ -52,6 +52,7 @@ const DEFAULT_SETTINGS = {
   reportLastShown: '',
   uiLang: 'zh-CN', // 2.6.4 界面语言
   onboardingDone: false, // 2.6.5 新手引导看过 / 跳过后为 true
+  demoSeeded: false, // Q5 / Q60 第一次启动已经自动导入过示范素材（或者本来就有素材）
   singleLoopCount: 5,        // 单句循环次数
   allLoopCount: 5,           // 全篇循环次数
   spellMax: 100,             // 听写题量上限（最小 100，可调到 9999）
