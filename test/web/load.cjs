@@ -24,7 +24,7 @@ app.whenReady().then(async () => {
     if (level >= 3) errors.push(String(message).slice(0, 300));
   });
   win.webContents.on('render-process-gone', (_e, d) => errors.push('render gone: ' + d.reason));
-  await win.loadFile(path.join(root, 'dist-web', 'index.html'));
+  await win.loadFile(path.join(root, 'dist-web', 'index.html'), { query: { nodemo: '1' } }); // 加 ?nodemo：不导入示范素材，下面的计数才是从 0 开始
   await new Promise((r) => setTimeout(r, 2500));
   const info = await win.webContents.executeJavaScript(`(async () => ({
     hasApi: typeof window.api !== 'undefined',
@@ -369,6 +369,36 @@ app.whenReady().then(async () => {
       out[theme + 'Pack'] = f;
     }
   }
+  // Q5 / Q60 网页版示范素材：另开一个全新的浏览器分区（不带 ?nodemo），第一次打开就有 3 篇示范，刷新后不重复
+  const dwin = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    show: false,
+    webPreferences: { contextIsolation: true, sandbox: true, partition: 'ms-web-demo-' + Date.now() },
+  });
+  if (process.env.SHOT_DIR) dwin.showInactive();
+  await dwin.loadFile(path.join(root, 'dist-web', 'index.html'));
+  await new Promise((r) => setTimeout(r, 2500));
+  const demoQ = `(() => ({
+    titles: [...document.querySelectorAll('.lib-item .lib-title')].map((x) => x.textContent),
+    rows: document.querySelectorAll('.sentence-row').length,
+  }))()`;
+  info.demo = await dwin.webContents.executeJavaScript(demoQ);
+  await dwin.webContents.reload();
+  await new Promise((r) => setTimeout(r, 2000));
+  info.demo.afterReload = (await dwin.webContents.executeJavaScript(demoQ)).titles.length;
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await dwin.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 300));
+      dwin.webContents.invalidate();
+      await new Promise((r) => setTimeout(r, 400));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-demo.png`);
+      fs.writeFileSync(f, (await dwin.webContents.capturePage()).toPNG());
+      out[theme + 'Demo'] = f;
+    }
+  }
+  dwin.destroy();
   console.log('WEB_RESULT ' + JSON.stringify({ ...info, errors, shots: out }));
   app.exit(0);
 });

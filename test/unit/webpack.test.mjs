@@ -105,7 +105,7 @@ test('3.2 网页版素材包：坏包、不安全路径、版本过新都拒绝'
 
 test('3.2 网页版素材包：平台 packExport / packImport 走 IndexedDB', async () => {
   const docs = createDocStore(createMemoryBackend());
-  const p = createWebPlatform({ docs });
+  const p = createWebPlatform({ demo: false, docs });
   await docs.upsertDoc(doc('w1'));
   await docs.upsertDoc({ ...doc('w2'), title: 'Second' });
   const all = await p.packExport({});
@@ -156,7 +156,7 @@ test('3.2 网页版素材包逐篇选择：预览带来源和每篇第一句，o
   assert.throws(() => importWebPack(bytes, { only: ['zzz'] }), /没有要导入/);
 
   const docs = createDocStore(createMemoryBackend());
-  const p = createWebPlatform({ docs });
+  const p = createWebPlatform({ demo: false, docs });
   const file = { name: 'p.mspack', bytes, toString: () => 'p.mspack' };
   await p.packImport(file, { only: ['a'] });
   const again = await p.packPreview(file);

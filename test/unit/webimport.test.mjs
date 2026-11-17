@@ -31,7 +31,7 @@ test('3.2 网页版粘贴导入：素材结构和桌面端一致，时间轴递�
 });
 
 test('3.2 网页版平台：粘贴导入后素材列表里能读到（默认语言跟设置）', async () => {
-  const p = createWebPlatform({ docs: createDocStore(createMemoryBackend()) });
+  const p = createWebPlatform({ demo: false, docs: createDocStore(createMemoryBackend()) });
   await p.setSettings({ learnLang: 'ja' });
   const doc = await p.importText({ text: '今日は晴れです。「本当？」と聞いた。' });
   assert.equal(doc.lang, 'ja');
@@ -110,7 +110,7 @@ test('3.2 网页版文件导入：TXT 按文字断句、字幕拼成整句带真
 });
 
 test('3.2 网页版平台：importFile 收 { name, text } 存进素材列表', async () => {
-  const p = createWebPlatform({ docs: createDocStore(createMemoryBackend()) });
+  const p = createWebPlatform({ demo: false, docs: createDocStore(createMemoryBackend()) });
   const doc = await p.importFile({ name: 'movie.vtt', text: VTT });
   assert.equal(doc.segments.length, 2);
   assert.equal((await p.getDocs())[0].title, 'movie');

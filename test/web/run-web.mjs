@@ -74,6 +74,11 @@ const ok =
   /已导入 1 个素材/.test(res.pack.toast2) &&
   /^来自「素材备份 \d{4}-\d\d-\d\d」/.test(res.pack.docPack) &&
   /^来自「素材备份 [\d-]+」 · 来源：未注明 · 许可证：未注明\n右键可改名/.test(res.pack.tip) &&
-  res.pack.menu.includes('导出素材（只含文字）');
+  res.pack.menu.includes('导出素材（只含文字）') &&
+  res.demo.titles.length === 3 &&
+  res.demo.titles.includes('Welcome to Shadowing') &&
+  res.demo.titles.includes('A Delayed Flight') &&
+  res.demo.rows >= 5 &&
+  res.demo.afterReload === 3;
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);

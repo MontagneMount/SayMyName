@@ -8,6 +8,7 @@ import { createDocStore } from './webStore.js';
 import { buildWebDoc, buildWebFileDoc, WEB_FILE_ACCEPT } from './webImport.js';
 import { listVoices } from '../lib/webSpeech.js';
 import { exportWebPack, importWebPack, previewWebPack, FORMAT } from './webPack.js';
+import { WEB_DEMO_B64 } from './webDemoData.js';
 
 const UNSUPPORTED = '网页版暂不支持这个功能';
 const SETTINGS_KEY = 'ms.settings';
@@ -20,10 +21,41 @@ function readSettings(storage) {
   }
 }
 
-export function createWebPlatform({ storage = typeof localStorage !== 'undefined' ? localStorage : null, docs } = {}) {
+/** 网页版示范素材（只有文字和时间轴）：base64 → 字节 */
+export function webDemoBytes() {
+  const bin = atob(WEB_DEMO_B64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** 地址栏带 ?nodemo 时不导入示范素材（自动测试用） */
+const demoAllowed = () => typeof location === 'undefined' || !/[?&]nodemo\b/.test(location.search || '');
+
+export function createWebPlatform({
+  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  docs,
+  demo = demoAllowed(),
+} = {}) {
   const mem = new Map();
   const docStore = docs || createDocStore();
   const store = storage || { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  // Q5 / Q60 网页版：第一次打开、浏览器里还没有素材时导入 3 篇示范（只一次；删掉后不再出现，老用户已有素材也不导入）
+  let seeding = null;
+  const seedDemo = () => {
+    if (!demo) return Promise.resolve();
+    if (!seeding)
+      seeding = (async () => {
+        if (readSettings(store).webDemoSeeded) return;
+        const have = await docStore.getDocs();
+        if (!have.length) {
+          const r = importWebPack(webDemoBytes());
+          for (const d of r.docs) await docStore.upsertDoc(d);
+        }
+        store.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(store), webDemoSeeded: true }));
+      })().catch(() => {});
+    return seeding;
+  };
   const impl = {
     platform: 'web',
     smoke: false,
@@ -34,7 +66,10 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       return next;
     },
     storageBackend: docStore.backend,
-    getDocs: () => docStore.getDocs(),
+    getDocs: async () => {
+      await seedDemo();
+      return docStore.getDocs();
+    },
     getDoc: (id) => docStore.getDoc(id),
     updateDoc: (id, patch) => docStore.updateDoc(id, patch),
     removeDoc: async (id) => {
