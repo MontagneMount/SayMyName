@@ -139,9 +139,12 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
   const accuracy = clamp(recall * 100 * 0.85 + precision * 100 * 0.15, 0, 100);
 
   // ---- 流利度（25 分权重）----
+  // 3.6 日语：语速按字数算（字/分），没有参考音频时按每分钟约 300 字估
+  const isEn = normLang(lang) === 'en';
+  const chars = isEn ? 0 : ref.join('').length;
   const expected = referenceDuration && referenceDuration > 0.5
     ? referenceDuration
-    : (refLen / Math.max(80, wpm)) * 60;
+    : isEn ? (refLen / Math.max(80, wpm)) * 60 : (Math.max(1, chars) / 300) * 60;
   const dur = Math.max(0.3, duration || 0);
   const ratio = dur / expected;
   let fluency = 100;
@@ -192,6 +195,7 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
       expected: Math.round(expected * 100) / 100,
       speedRatio: Math.round(ratio * 100) / 100,
       wpm: Math.round((ref.length / dur) * 60),
+      ...(isEn ? {} : { cpm: Math.round((chars / dur) * 60) }),
       silenceCount: audio.silenceCount || 0,
       silenceTotal: Math.round((audio.silenceTotal || 0) * 10) / 10,
       meanVolume: audio.meanVolume,
@@ -211,6 +215,7 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
       total, accuracy, fluency, volumeScore, ratio, refLen,
       subs: gSubs, dels: gDels, inss: gIns, audio, dur, expected,
       spans: normLang(lang) === 'en' ? null : missingSpans(groups, lang),
+      lang,
     }),
     heard: String(hypothesis || '').trim(),
   };
@@ -219,8 +224,9 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
 function buildSuggestions(p) {
   const out = [];
   const {
-    total, ratio, subs, dels, inss, audio, expected, dur, spans,
+    total, ratio, subs, dels, inss, audio, expected, dur, spans, lang,
   } = p;
+  const ja = normLang(lang) === 'ja';
 
   if (spans && spans.length) {
     const list = spans.slice(0, 4).map((x) => `「${x}」`).join('、');
@@ -236,10 +242,16 @@ function buildSuggestions(p) {
   if (inss.length > 2) {
     out.push(`识别到 ${inss.length} 个多余的词（可能是口头填充词或停顿声），尽量保持句子干净。`);
   }
-  if (ratio < 0.75) {
-    out.push(`语速偏快：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。用意群停顿代替赶速度，重读关键词。`);
+  // 日语漏读一大截时录音自然短，不再提示「偏快」（英语暂不改）
+  const shortBecauseMissing = ja && p.refLen && dels.length && spans && spans.join('').length > 0 && p.accuracy < 60;
+  if (ratio < 0.75 && !shortBecauseMissing) {
+    out.push(ja
+      ? `语速偏快：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。日语每一拍（假名）长短大致相同，放慢一点把每拍读满，特别是长音（ー）、促音（っ）和拨音（ん）各占一拍。`
+      : `语速偏快：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。用意群停顿代替赶速度，重读关键词。`);
   } else if (ratio > 1.4) {
-    out.push(`语速偏慢：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。试着把相邻单词连成一个意群再读。`);
+    out.push(ja
+      ? `语速偏慢：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。按文节连起来读（如「友達が｜言いました」），文节内部不要停顿，助词跟着前面的词一口气读出。`
+      : `语速偏慢：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。试着把相邻单词连成一个意群再读。`);
   }
   if ((audio.silenceCount || 0) >= 3) {
     out.push(`录音里有 ${audio.silenceCount} 处长停顿（合计约 ${(audio.silenceTotal || 0).toFixed(1)}s），说明句子被拆散了，先背熟再跟读。`);
