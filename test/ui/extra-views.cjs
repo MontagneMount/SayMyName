@@ -948,6 +948,30 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // Q1：独立数据目录 + 迁移标记：设置「数据目录」下说明放在哪，迁移过的显示从哪个旧目录复制过来
+  {
+    name: 'data-dir-marker',
+    go: async () => {
+      const fs = require('fs');
+      const path = require('path');
+      const base = path.resolve(process.env.APP_DATA_DIR);
+      const from = path.join(path.dirname(base), 'M-shadow Studio');
+      fs.writeFileSync(path.join(base, 'migrated-from.json'), JSON.stringify({ from, at: 'T', mode: 'copy', copied: ['store.json'], skipped: ['secrets.json'] }));
+      return `(async () => {
+        document.querySelector('.top-right .iconb[title="设置"]').click();
+        for (let i = 0; i < 40 && !document.querySelector('.data-migrated'); i++) await new Promise((r) => setTimeout(r, 100));
+        const el = document.querySelector('.data-migrated');
+        if (el) el.scrollIntoView({ block: 'center' });
+        window.__dataFrom = ${JSON.stringify(from)};
+      })()`;
+    },
+    wait: 400,
+    check: ['.data-migrated', '.path-line'],
+    expect: `document.querySelector('.data-migrated').textContent.endsWith(window.__dataFrom) && [...document.querySelectorAll('.field-help')].some((h) => h.textContent.includes('和原版 M-shadow Studio 分开'))`,
+    after: `(async () => {
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
   // 2.4.3 学习计划：设置里填每日目标和考试日期，顶栏出现进度环和“距雅思 30 天”
   {
     name: 'goals',

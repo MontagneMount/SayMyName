@@ -46,6 +46,7 @@ const { goalProgress, markReached } = require('./lib/goals');
 const { createReminder } = require('./lib/reminder');
 const packs = require('./lib/packs');
 const { seedDemo } = require('./lib/demo');
+const { readMarker } = require('./lib/dataDir');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -725,6 +726,7 @@ function registerIpc() {
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     dataDir: dirs.base,
+    dataMigratedFrom: readMarker(dirs.base),
     mediaDir: dirs.media,
     exportDir: dirs.export,
     ffmpeg: ff.ffmpegPath(),

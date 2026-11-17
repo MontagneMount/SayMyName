@@ -9,6 +9,8 @@
   "author": "SeanZhou2933",
   "mail": "zxq2933@qq.com",
   "homepage": "",
+  "dataDirName": "M-shadow Studio Data",
+  "legacyDataDirs": [],
   "upstream": {
     "name": "M-shadow Studio",
     "author": "SeanZhou2933",
