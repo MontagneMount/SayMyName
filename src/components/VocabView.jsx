@@ -125,6 +125,7 @@ export default function VocabView() {
   const [zhTip, setZhTip] = useState('');
   // 1.2.1 词源：bank = 我的生词库；其余是考试词表的 tag（cet4、ielts…）
   const [source, setSource] = useState('bank');
+  const [studyKind, setStudyKind] = useState('word'); // Q14：单词和整句 / 短语表达分开复习
   const [lists, setLists] = useState([]);
   const [listProgress, setListProgress] = useState(null);
 
@@ -272,7 +273,7 @@ export default function VocabView() {
     let list;
     if (source !== 'bank') {
       // 按考试词表学：先复习这个词表里到期的词，再补还没学过的新词（常用词在前，受每日新词配额限制）
-      const due = await api.srsDue({ limit: size, tag: source }).catch(() => ({ words: [], newLeft: size }));
+      const due = await api.srsDue({ limit: size, tag: source, kind: studyKind }).catch(() => ({ words: [], newLeft: size }));
       const reviews = (due.words || []).filter((w) => w.fsrs);
       const room = Math.min(size - reviews.length, due.newLeft == null ? size : due.newLeft);
       const fresh = room > 0 ? await api.wordlistFresh(source, room).catch(() => []) : [];
@@ -283,15 +284,16 @@ export default function VocabView() {
       }
     } else if (order === 'due') {
       // 2.3.1：今日到期的词（按到期时间）+ 新词配额
-      const due = await api.srsDue({ limit: size }).catch(() => null);
+      const due = await api.srsDue({ limit: size, kind: studyKind }).catch(() => null);
       list = (due && due.words) || [];
       if (!list.length) {
-        notify(bankList.length ? tr('今天到期的词都复习完了，新词配额也用完了。想多背可以把「背的顺序」换成随机') : tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info');
+        notify(studyKind === 'phrase' ? tr('今天没有要复习的整句表达') : bankList.length ? tr('今天到期的词都复习完了，新词配额也用完了。想多背可以把「背的顺序」换成随机') : tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info');
         return;
       }
     } else {
-      if (!bankList.length) { notify(tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info'); return; }
-      list = sortWords(bankList.map((x) => ({ ...x })), order);
+      const pool = bankList.filter((x) => studyKind === 'all' || (studyKind === 'phrase') === /\s/.test(String(x.word || '').trim()));
+      if (!pool.length) { notify(bankList.length ? tr('这一类里还没有内容：单词和整句表达是分开复习的，可以在「复习内容」里切换') : tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info'); return; }
+      list = sortWords(pool.map((x) => ({ ...x })), order);
     }
     setSession(list.slice(0, size));
     setPos(0);
@@ -683,6 +685,12 @@ export default function VocabView() {
               {lists.filter((l) => l.count).map((l) => (
                 <option key={l.tag} value={l.tag}>{l.name}（{l.count}）</option>
               ))}
+            </select>
+            <span className="ctrl-label">{tr('复习内容')}</span>
+            <select className="mini-select kind-select" value={studyKind} onChange={(e) => setStudyKind(e.target.value)} title={tr('单词和整句 / 短语表达分开复习；整句表达来自「更地道的说法」等手动加入的内容')}>
+              <option value="word">{tr('单词')}</option>
+              <option value="phrase">{tr('整句 / 短语表达（{a}）', { a: bankList.filter((x) => /\s/.test(String(x.word || '').trim())).length })}</option>
+              <option value="all">{tr('单词 + 表达')}</option>
             </select>
             <span className="ctrl-label">{tr('背的顺序')}</span>
             <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? tr('按词表学新词时按词频从常用到少用') : ''}>

@@ -1,6 +1,6 @@
 /**
  * 间隔重复 IPC（规划 2.3.1）
- * srs:due     ({ limit, tag }) → { words: [...], dueCount, newCount, newLeft }
+ * srs:due     ({ limit, tag, kind }) → { words: [...], dueCount, newCount, newLeft }
  * srs:review  ({ word, rating, zh, source }) → 更新后的条目
  * srs:regrade ({ word, rating }) → 用复习前的状态按新评级重算（拼对后改判“太简单”）
  * srs:stats   () → 各状态词数、今天到期数、剩余新词配额
@@ -18,9 +18,11 @@ function register(ipcMain, ctx) {
     } catch (_) {}
   };
 
-  ipcMain.handle('srs:due', (e, { limit = 50, tag = '' } = {}) => {
+  ipcMain.handle('srs:due', (e, { limit = 50, tag = '', kind = 'word' } = {}) => {
     const entries = Object.values(vocab().all());
-    const filter = tag ? (x) => x.source === 'wordlist:' + tag : null;
+    const byTag = tag ? (x) => x.source === 'wordlist:' + tag : null;
+    const byKind = srs.kindFilter(kind);
+    const filter = byTag && byKind ? (x) => byTag(x) && byKind(x) : byTag || byKind;
     const r = srs.dueList(entries, { limit, newPerDay: newPerDay(), filter });
     return { words: [...r.due, ...r.fresh], dueCount: r.due.length, newCount: r.fresh.length, newLeft: r.newLeft };
   });

@@ -107,3 +107,16 @@ test('localDay 按本地时区取日期', () => {
   assert.match(srs.localDay(T0), /^\d{4}-\d{2}-\d{2}$/);
   assert.throws(() => srs.toRating('meh'));
 });
+
+test('Q14：整句 / 短语表达和单词分开复习（默认只出单词），额度共用', () => {
+  const mk = (word, extra = {}) => ({ word, createdAt: '2026-11-10T00:00:00Z', ...extra });
+  const entries = [mk('apple'), mk('take it for granted'), mk('banana')];
+  assert.equal(srs.isPhrase(entries[1]), true);
+  assert.equal(srs.isPhrase(entries[0]), false);
+  const words = (kind) =>
+    srs.dueList(entries, { now: T0, filter: srs.kindFilter(kind) }).fresh.map((x) => x.word).sort();
+  assert.deepEqual(words(undefined), ['apple', 'banana']);
+  assert.deepEqual(words('word'), ['apple', 'banana']);
+  assert.deepEqual(words('phrase'), ['take it for granted']);
+  assert.deepEqual(words('all'), ['apple', 'banana', 'take it for granted']);
+});

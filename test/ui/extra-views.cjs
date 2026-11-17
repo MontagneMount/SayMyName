@@ -123,6 +123,37 @@ module.exports = [
     expect: `!!document.querySelector('.wordlist-progress') && !!document.querySelector('.vocab-card')`,
     after: `${clickText('.vocab-bar .btn', '取消')}; ${setSelect('.wordlist-select', 'bank')}`,
   },
+  // Q14：整句 / 短语表达和单词分开复习：加一条表达，「复习内容」选「整句 / 短语表达」后开始，只复习这条；选「单词」时不出现
+  {
+    name: 'vocab-phrases',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await window.api.vocabAdd({ word: 'take it for granted', reason: 'manual', sentence: 'Do not take it for granted.', senZh: '' });
+      document.querySelectorAll('.tab')[2].click();
+      await sleep(400);
+      ${setSelect('.kind-select', 'phrase')};
+      await sleep(200);
+      ${clickText('.vocab-bar .btn.primary', '开始')};
+      for (let i = 0; i < 30 && !document.querySelector('.vocab-card'); i++) await sleep(100);
+      await sleep(300);
+      window.__phraseCard = document.querySelector('.vocab-card') ? document.querySelector('.vocab-card').textContent : '';
+      ${clickText('.vocab-bar .btn', '取消')};
+      await sleep(200);
+      ${setSelect('.kind-select', 'word')};
+      await sleep(200);
+      ${clickText('.vocab-bar .btn.primary', '开始')};
+      await sleep(600);
+      window.__wordCard = document.querySelector('.vocab-card') ? document.querySelector('.vocab-card').textContent : '';
+      ${clickText('.vocab-bar .btn', '取消')};
+      await sleep(200);
+      ${setSelect('.kind-select', 'phrase')};
+      await sleep(200);
+    })()`,
+    wait: 400,
+    check: ['.kind-select', '.vocab-bar'],
+    expect: `document.querySelector('.kind-select').value === 'phrase' && document.querySelector('.kind-select').selectedOptions[0].textContent.includes('（1）') && window.__phraseCard.toLowerCase().includes('take it for granted') && !window.__wordCard.toLowerCase().includes('take it for granted')`,
+    after: `(async () => { ${setSelect('.kind-select', 'word')}; await window.api.vocabRemove('take it for granted'); })()`,
+  },
   // 2.3.1 FSRS：默认顺序是「今日到期 + 新词」，开始后显示“新词/复习”标签和今日待复习计数；点不认识后进入揭晓页
   {
     name: 'vocab-srs',
