@@ -1407,11 +1407,21 @@ module.exports = [
         await sleep(100);
         document.querySelector('.gen-run').click();
         for (let i = 0; i < 100 && !document.querySelector('.gen-preview'); i++) await sleep(100);
+        // Q55：重试由用户点「重新生成」触发，上一版留着，可以翻回去
+        window.__genVer = [];
+        document.querySelector('.gen-run').click();
+        for (let i = 0; i < 100 && !document.querySelector('.gen-versions'); i++) await sleep(100);
+        window.__genVer.push(document.querySelector('.gen-ver').textContent);
+        document.querySelector('.gen-prev').click();
+        await sleep(100);
+        window.__genVer.push(document.querySelector('.gen-ver').textContent);
+        document.querySelector('.gen-next').click();
+        await sleep(100);
       })()`;
     },
     wait: 300,
-    check: ['.gen-modal .modal-title', '.gen-title', '.gen-meta', '.gen-warn', '.gen-text p', '.gen-form label'],
-    expect: `document.querySelector('.gen-title').textContent === 'A Day at the Market' && document.querySelectorAll('.gen-text p').length === 2 && !!document.querySelector('.gen-warn') && ['A1', 'A2', 'B1'].includes(document.querySelector('.gen-level-tag').textContent) && !!document.querySelector('.gen-import')`,
+    check: ['.gen-modal .modal-title', '.gen-title', '.gen-meta', '.gen-warn', '.gen-text p', '.gen-form label', '.gen-versions', '.gen-prev', '.gen-next'],
+    expect: `window.__genVer.join('|') === '第 2 / 2 版|第 1 / 2 版' && document.querySelector('.gen-ver').textContent === '第 2 / 2 版' && document.querySelector('.gen-title').textContent === 'A Day at the Market' && document.querySelectorAll('.gen-text p').length === 2 && !!document.querySelector('.gen-warn') && ['A1', 'A2', 'B1'].includes(document.querySelector('.gen-level-tag').textContent) && !!document.querySelector('.gen-import')`,
     after: `(async () => {
       ${clickText('.gen-modal .modal-foot .btn', '关闭')};
       await new Promise((r) => setTimeout(r, 200));

@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import { parseAiError } from '../lib/ai.js';
+import { addDraft, stepDraft } from '../lib/genDrafts.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform } from '../platform/index.js';
 
@@ -19,7 +20,8 @@ export default function GenerateModal({ onClose }) {
   const setView = useStore((s) => s.setView);
   const [p, setP] = useState({ topic: '', level: 'B1', words: 150, genre: 'narrative' });
   const [state, setState] = useState('idle'); // idle | loading | done | error | nollm
-  const [draft, setDraft] = useState(null);
+  const [drafts, setDrafts] = useState({ list: [], index: 0 }); // Q55：每次生成的草稿都留着，可以翻回上一版
+  const draft = drafts.list[drafts.index] || null;
   const [error, setError] = useState('');
   const [importing, setImporting] = useState(false);
   const reqRef = useRef(null);
@@ -32,7 +34,7 @@ export default function GenerateModal({ onClose }) {
     try {
       const r = await getPlatform().aiGenerateDoc({ reqId, ...p });
       if (reqRef.current !== reqId) return;
-      setDraft(r);
+      setDrafts((d) => addDraft(d.list, r));
       setState('done');
     } catch (e) {
       if (reqRef.current !== reqId) return;
@@ -60,6 +62,7 @@ export default function GenerateModal({ onClose }) {
   }
 
   const chk = draft && draft.check;
+  const total = drafts.list.length;
   return (
     <div className="modal-mask" onClick={onClose}>
       <div className="modal gen-modal" onClick={(e) => e.stopPropagation()}>
@@ -96,18 +99,32 @@ export default function GenerateModal({ onClose }) {
             <button className="btn" onClick={() => { onClose(); setView('settings'); }}>{tr('去设置')}</button>
           </div>
         )}
-        {state === 'error' && <div className="gen-msg error">{error}</div>}
+        {state === 'error' && (
+          <div className="gen-msg error">
+            {error}
+            {draft ? ` ${tr('（上一版草稿还在，可以继续用）')}` : ''}
+          </div>
+        )}
         {state === 'loading' && <div className="gen-msg">{tr('正在生成，一般 10–30 秒…')}</div>}
 
-        {draft && state !== 'loading' && (
-          <div className="gen-preview">
+        {draft && (
+          <div className={`gen-preview${state === 'loading' ? ' busy' : ''}`}>
             <div className="gen-preview-head">
               <b className="gen-title">{draft.title}</b>
+              {total > 1 && (
+                <span className="gen-versions">
+                  <button className="btn sm gen-prev" disabled={drafts.index === 0} onClick={() => setDrafts((d) => ({ ...d, index: stepDraft(d.index, -1, d.list.length) }))} aria-label={tr('上一版')}>‹</button>
+                  <span className="gen-ver">{tr('第 {a} / {b} 版', { a: drafts.index + 1, b: total })}</span>
+                  <button className="btn sm gen-next" disabled={drafts.index === total - 1} onClick={() => setDrafts((d) => ({ ...d, index: stepDraft(d.index, 1, d.list.length) }))} aria-label={tr('下一版')}>›</button>
+                </span>
+              )}
               <span className="gen-meta">{tr('{a} 词 · 目标 {b} · 复核', { a: draft.words, b: draft.params.level })} <span className={`gen-level-tag ${chk.ok ? 'ok' : 'warn'}`}>{chk.level}</span></span>
             </div>
             {!chk.ok && (
               <div className="gen-msg warn gen-warn">
-                自动定级是 {chk.level}，和目标 {draft.params.level} 差了 {Math.abs(chk.diff)} 级{chk.diff > 0 ? tr('（偏难）') : tr('（偏简单）')}，建议重新生成；也可以直接导入。
+                {tr('自动定级是 {a}，和目标 {b} 差了 {c} 级', { a: chk.level, b: draft.params.level, c: Math.abs(chk.diff) })}
+                {chk.diff > 0 ? tr('（偏难）') : tr('（偏简单）')}
+                {tr('。不会自动重试：可以直接导入，也可以点下面的「重新生成」再来一版（上一版会留着）。')}
               </div>
             )}
             <div className="gen-text">
@@ -120,7 +137,7 @@ export default function GenerateModal({ onClose }) {
         <div className="modal-foot">
           <span className="modal-tip">{draft && draft.model ? tr('模型：{a}', { a: draft.model }) : ''}</span>
           <button className="btn" onClick={state === 'loading' ? cancel : onClose}>{state === 'loading' ? tr('停止') : tr('关闭')}</button>
-          <button className="btn gen-run" disabled={state === 'loading'} onClick={run}>{draft ? tr('重新生成') : tr('生成')}</button>
+          <button className="btn gen-run" disabled={state === 'loading'} onClick={run}>{draft ? tr('重新生成（再来一版）') : tr('生成')}</button>
           {draft && (
             <button className="btn primary gen-import" disabled={importing || state === 'loading'} onClick={doImport}>
               {importing ? tr('导入中…') : tr('导入')}

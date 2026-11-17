@@ -1420,5 +1420,12 @@
   "每天用量超过": "Alert me when daily usage exceeds",
   "不提醒": "No alert",
   "tokens 时提醒我（留空或 0 = 不提醒；只提醒，不会停用 AI）": "tokens (empty or 0 = no alert; it only reminds you and never turns AI off)",
-  "今天已超过": "Exceeded today"
+  "今天已超过": "Exceeded today",
+  "（上一版草稿还在，可以继续用）": "(the previous draft is still here and can be used)",
+  "上一版": "Previous version",
+  "下一版": "Next version",
+  "第 {a} / {b} 版": "Version {a} / {b}",
+  "自动定级是 {a}，和目标 {b} 差了 {c} 级": "Auto level is {a}, {c} level(s) away from the target {b}",
+  "。不会自动重试：可以直接导入，也可以点下面的「重新生成」再来一版（上一版会留着）。": ". It will not retry by itself: import it as is, or press \"Generate again\" below for another version (the previous one is kept).",
+  "重新生成（再来一版）": "Generate again (new version)"
 }
