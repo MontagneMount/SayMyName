@@ -7,6 +7,7 @@ import { TOUR_STEPS } from '../../src/lib/tour.js';
 const en = JSON.parse(fs.readFileSync(new URL('../../src/i18n/locales/en.json', import.meta.url), 'utf8'));
 // 已经接入多语言的组件：里面所有 t('…') / tr('…') 都必须有英文
 const DONE = [
+  'src/components/ProtocolImport.jsx',
   'src/components/PitchChart.jsx',
   'src/components/MiniView.jsx',
   'src/components/quiz/ChoiceCard.jsx',

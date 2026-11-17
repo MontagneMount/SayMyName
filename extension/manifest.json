@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "M-shadow Studio 导入助手",
+  "description": "把当前视频（或当前位置附近的一段）一键送进 M-shadow Studio 桌面端导入。",
+  "version": "0.1.0",
+  "permissions": ["activeTab", "contextMenus", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "送到 M-shadow Studio（整个视频）", "default_icon": "icon.png" },
+  "icons": { "128": "icon.png" }
+}

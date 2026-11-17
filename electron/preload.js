@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-const invoke = (ch, arg) => ipcRenderer.invoke(ch, arg);
+const invoke = (ch, ...args) => ipcRenderer.invoke(ch, ...args);
 
 function mediaUrl(p) {
   if (!p) return '';
@@ -200,6 +200,14 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('vocab-export-progress', handler);
   },
   /** 双击 .mspack 打开 / 已经开着时再次双击：主进程把文件路径发过来 */
+  // 3.3 浏览器插件发来的导入请求
+  protocolPending: () => invoke('protocol:pending'),
+  protocolTest: (raw) => invoke('protocol:test', raw),
+  onProtocolImport: (cb) => {
+    const handler = (e, req) => cb(req);
+    ipcRenderer.on('protocol-import', handler);
+    return () => ipcRenderer.removeListener('protocol-import', handler);
+  },
   onOpenFiles: (cb) => {
     const handler = (e, d) => cb(d);
     ipcRenderer.on('open-files', handler);

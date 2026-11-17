@@ -1885,3 +1885,9 @@ textarea:focus-visible,
 .report-modal { width: min(720px, 94vw); max-height: 90vh; overflow: auto; }
 .report-modal .report-card { margin: 0; box-shadow: none; }
 .queue-pause, .queue-resume { background: none; border: 0; padding: 0; font-size: 12px; color: var(--accent); cursor: pointer; margin-right: 10px; }
+/* 3.3 浏览器插件导入确认 */
+.proto-import { display: flex; flex-direction: column; gap: 6px; }
+.proto-host { font-weight: 600; color: var(--ink); }
+.proto-url { font-size: 12px; color: var(--ink-2); word-break: break-all; }
+.proto-part { color: var(--accent); }
+.proto-tip { font-size: 12px; color: var(--ink-3); }
