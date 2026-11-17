@@ -1,4 +1,5 @@
 import BRAND from './brand.js';
+import { enqueuePick, nextPick } from './lib/packQueue.js';
 import { applyTheme } from './lib/theme.js';
 import { create } from 'zustand';
 import * as player from './lib/player.js';
@@ -179,7 +180,7 @@ export const useStore = create((set, get) => ({
           if (api.packPreview && (platformName() !== 'web' || (p && p.bytes)) && String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
             // 素材包（桌面版 1.1.6 / 网页版 3.2）：先弹逐篇选择框（PackPicker），选好再导入
             const preview = await api.packPreview(p);
-            set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId), packPick: { file: p, ...preview } }));
+            set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId), ...enqueuePick(st, { file: p, ...preview, seq: taskId }) }));
             continue;
           }
           if (String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
@@ -223,7 +224,8 @@ export const useStore = create((set, get) => ({
 
   // 3.2 网页版素材包逐篇选择：packPick = { file, pack, docs }；确认后只导入选中的篇目
   packPick: null,
-  closePackPick: () => set({ packPick: null }),
+  packQueue: [],
+  closePackPick: () => set((st) => nextPick(st)),
   importPackPicked: async (ids) => {
     const pick = get().packPick;
     if (!pick || !ids || !ids.length) return;
@@ -234,7 +236,7 @@ export const useStore = create((set, get) => ({
       const fresh = await api.getDocs();
       const lastId = r.docs[r.docs.length - 1].id;
       const last = fresh.find((d) => d.id === lastId) || r.docs[r.docs.length - 1];
-      set({ docs: fresh, packPick: null, doc: last, activeId: last.id, currentIdx: 0, view: 'study' });
+      set((st) => ({ docs: fresh, ...nextPick(st), doc: last, activeId: last.id, currentIdx: 0, view: 'study' }));
       if (last.playbackPath) get().patchSettings({ voice: 'original' }).catch(() => {});
       const en = get().settings && get().settings.uiLang === 'en' ? enDict : null;
       get().notify(

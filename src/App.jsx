@@ -240,7 +240,7 @@ export default function App() {
           {view === 'settings' && <SettingsView />}
           {tourOn && <Tour onDone={finishTour} />}
           {ready && <ProtocolImport />}
-          {packPick && <PackPicker />}
+          {packPick && <PackPicker key={packPick.seq || 0} />}
           {autoReport && <ReportModal kind={autoReport.kind} onClose={closeReport} />}
         </main>
       </div>

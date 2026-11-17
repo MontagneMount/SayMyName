@@ -258,6 +258,38 @@ module.exports = [
     expect: `window.__pickGo === '导入所选（1 篇）' && !window.__pickFilter && window.__pickAfter === window.__pickBefore + 1 && !document.querySelector('.pack-pick-modal') && window.__pickPack === window.__pickSrc && !document.querySelector('.doc-pack')`,
     after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState({ docs: window.__pickDocsPrev }); await S.getState().selectDoc(window.__pickPrev); })()`,
   },
+  // 审查 2026-11-17：一次选两个 .mspack，两个包依次弹选择框（之前只剩最后一个）；第一个取消，第二个标「后面还有」之前先显示
+  {
+    name: 'pack-pick-multi',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      const docs = await window.api.getDocs();
+      const info = await window.api.vocabExportInfo();
+      const a = info.dir + '/ui-multi-a-' + Date.now() + '.mspack';
+      const b = info.dir + '/ui-multi-b-' + Date.now() + '.mspack';
+      await window.api.packExport({ docIds: [docs[0].id], out: a, title: 'Multi A' });
+      await window.api.packExport({ docIds: [docs[docs.length > 1 ? 1 : 0].id], out: b, title: 'Multi B' });
+      S.getState().importPaths([a, b]);
+      for (let i = 0; i < 60 && !(S.getState().packQueue || []).length; i++) await sleep(100);
+      await sleep(200);
+      window.__multiFirst = document.querySelector('.pack-pick-modal .modal-title').textContent;
+      window.__multiQueue = (S.getState().packQueue || []).length;
+    })()`,
+    wait: 300,
+    check: ['.pack-pick-modal', '.pack-queue-note'],
+    expect: `window.__multiQueue === 1 && window.__multiFirst.includes('后面还有 1 个包')`,
+    after: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      S.getState().closePackPick();
+      await sleep(300);
+      window.__multiSecond = !!document.querySelector('.pack-pick-modal') && !document.querySelector('.pack-queue-note');
+      S.getState().closePackPick();
+      await sleep(200);
+      if (!window.__multiSecond || document.querySelector('.pack-pick-modal')) throw new Error('第二个包没有接着弹出');
+    })()`,
+  },
   // 1.1.1 素材库：A2 / B1 / B2 三个分级包；点一篇“导入”后变成“去学习”
   {
     name: 'library',
