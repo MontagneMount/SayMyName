@@ -87,3 +87,142 @@ export function buildWebDoc(rawText, { title = '', lang = 'en', wpm = 150, gap =
     ...(lang && lang !== 'en' ? { lang } : {}),
   };
 }
+
+/* ---------- 3.2 网页版文件导入（TXT / SRT / VTT / LRC，Q82） ---------- */
+
+/** "00:00:01,000" / "00:01,00" / "0:01.5" → 秒（和 electron/lib/import.js 的 parseTs 一致） */
+function parseTs(str) {
+  const parts = String(str).trim().replace(',', '.').split(':');
+  let h = 0;
+  let m = 0;
+  let sec = 0;
+  if (parts.length === 3) {
+    h = parseFloat(parts[0]) || 0;
+    m = parseFloat(parts[1]) || 0;
+    sec = parseFloat(parts[2]) || 0;
+  } else if (parts.length === 2) {
+    m = parseFloat(parts[0]) || 0;
+    sec = parseFloat(parts[1]) || 0;
+  } else {
+    sec = parseFloat(parts[0]) || 0;
+  }
+  return h * 3600 + m * 60 + sec;
+}
+const TS_RE = /(\d{1,3}:\d{2}(?::\d{2})?[.,]\d{1,3}|\d{1,3}:\d{2}(?::\d{2})?)/;
+
+/** SRT / VTT（和桌面端 parseSubtitle 同一算法，单元测试比对） */
+export function parseSubtitleWeb(raw) {
+  let s = String(raw).replace(/\r/g, '');
+  s = s.replace(/^WEBVTT.*$/m, '');
+  s = s.replace(/^NOTE[\s\S]*?\n\n/gm, '');
+  const cues = [];
+  for (const b of s.split(/\n{2,}/)) {
+    const lines = b.split('\n').filter((l) => l.trim() !== '');
+    if (!lines.length) continue;
+    const idx = lines.findIndex((l) => l.includes('-->'));
+    if (idx < 0) continue;
+    const [a, z] = lines[idx].split('-->');
+    const startM = a && a.match(TS_RE);
+    const endM = z && z.match(TS_RE);
+    if (!startM || !endM) continue;
+    const start = parseTs(startM[1]);
+    const end = parseTs(endM[1]);
+    if (!(end > start)) continue;
+    const text = lines
+      .slice(idx + 1)
+      .join(' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/\{[^}]*\}/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text) cues.push({ start: round2(start), end: round2(end), text });
+  }
+  return cues;
+}
+
+/** LRC（和桌面端 parseLrc 同一算法） */
+export function parseLrcWeb(raw) {
+  const cues = [];
+  const lines = String(raw).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,2}))?\]\s*(.+)$/);
+    if (!m) continue;
+    const start = +m[1] * 60 + +m[2] + (m[3] ? +m[3] / 100 : 0);
+    const text = m[4].trim();
+    if (!text) continue;
+    const next = i + 1 < lines.length ? lines[i + 1].match(/^\[(\d{1,2}):(\d{2})/) : null;
+    const end = next ? +next[1] * 60 + +next[2] : start + 3;
+    cues.push({ start, end: Math.max(start + 1, end), text });
+  }
+  return cues;
+}
+
+const SENT_END = /[.?!。？！…"”」』)）]$/;
+
+/** 字幕条 → 句子：相邻的字幕条拼到句末标点为止（最长 200 字），时间取首尾字幕条（网页版简化：不按词拆分时间） */
+export function cuesToSegments(cues, lang = 'en') {
+  const sep = lang === 'en' ? ' ' : '';
+  const out = [];
+  let cur = null;
+  for (const c of cues) {
+    if (!cur) cur = { text: c.text, start: c.start, end: c.end };
+    else {
+      cur.text += sep + c.text;
+      cur.end = c.end;
+    }
+    if (SENT_END.test(cur.text) || cur.text.length >= 200) {
+      out.push(cur);
+      cur = null;
+    }
+  }
+  if (cur) out.push(cur);
+  return out.map((s, idx) => ({
+    id: `s${idx + 1}`,
+    idx,
+    text: s.text,
+    start: round2(s.start),
+    end: round2(s.end),
+    timed: true,
+    zh: '',
+  }));
+}
+
+const TEXT_EXT = ['txt', 'md', 'text'];
+const SUB_EXT = ['srt', 'vtt', 'lrc'];
+export const WEB_FILE_ACCEPT = [...TEXT_EXT, ...SUB_EXT].map((x) => '.' + x).join(',');
+
+/** 一个文件（名字 + 文字内容）→ 素材；不支持的格式报错，提示用桌面版 */
+export function buildWebFileDoc(
+  { name = '', text = '' } = {},
+  { lang = 'en', wpm = 150, gap = 0.35, now = () => new Date() } = {},
+) {
+  const ext = (String(name).split('.').pop() || '').toLowerCase();
+  const title = String(name).replace(/\.[^.]+$/, '') || '素材';
+  if (TEXT_EXT.includes(ext)) {
+    const doc = buildWebDoc(text, { title, lang, wpm, gap, now });
+    const { pasted: _pasted, ...rest } = doc;
+    return { ...rest, sourceType: 'text', sourceName: name };
+  }
+  if (SUB_EXT.includes(ext)) {
+    const cues = ext === 'lrc' ? parseLrcWeb(text) : parseSubtitleWeb(text);
+    if (!cues.length) throw new Error('字幕文件里没有解析到时间轴，请确认是标准 SRT/VTT/LRC');
+    const segments = cuesToSegments(cues, lang);
+    const d = now();
+    return {
+      id: 'w' + d.getTime().toString(36) + Math.random().toString(36).slice(2, 6),
+      title,
+      sourcePath: null,
+      sourceName: name,
+      sourceType: 'subtitle',
+      createdAt: d.toISOString(),
+      segments,
+      playbackPath: null,
+      duration: segments[segments.length - 1].end,
+      hasTiming: true,
+      textLength: segments.reduce((n, s) => n + s.text.length, 0),
+      ...(lang && lang !== 'en' ? { lang } : {}),
+    };
+  }
+  throw new Error('网页版只能导入 TXT / SRT / VTT / LRC；音视频、PDF、Word 请用桌面版');
+}

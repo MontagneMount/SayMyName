@@ -159,6 +159,42 @@ app.whenReady().then(async () => {
       return { itemsAfterDelete: document.querySelectorAll('.lib-item').length, recsAfterDelete: recs };
     })()`),
   );
+  // 3.2 文件导入：点「导入文件」→ 浏览器选文件框（测试里拦下 click，塞一个 SRT 进去）→ 字幕拼成整句、带时间轴
+  info.fileImport = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const srt = '1\\n00:00:01,000 --> 00:00:02,500\\nI like tea,\\n\\n2\\n00:00:02,600 --> 00:00:04,000\\nbut I love coffee.\\n\\n3\\n00:00:04,500 --> 00:00:06,000\\nDo you?\\n';
+    const orig = HTMLInputElement.prototype.click;
+    let accept = '';
+    HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return orig.call(this);
+      accept = this.accept;
+      const dt = new DataTransfer();
+      dt.items.add(new File([srt], 'movie.srt', { type: 'text/plain' }));
+      this.files = dt.files;
+      this.dispatchEvent(new Event('change'));
+    };
+    [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('导入文件')).click();
+    for (let i = 0; i < 50 && document.querySelectorAll('.sentence-row').length !== 2; i++) await sleep(100);
+    HTMLInputElement.prototype.click = orig;
+    await sleep(300);
+    const rows = [...document.querySelectorAll('.sentence-row')];
+    return {
+      accept,
+      items: document.querySelectorAll('.lib-item').length,
+      title: document.querySelector('.lib-item .lib-title') ? document.querySelector('.lib-item .lib-title').textContent : '',
+      rows: rows.map((r) => r.querySelector('.row-en') ? r.querySelector('.row-en').textContent : ''),
+      times: rows.map((r) => r.querySelector('.row-sub span') ? r.querySelector('.row-sub span').textContent : ''),
+    };
+  })()`);
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 300));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-file-import.png`);
+      fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
+      out[theme + 'File'] = f;
+    }
+  }
   console.log('WEB_RESULT ' + JSON.stringify({ ...info, errors, shots: out }));
   app.exit(0);
 });

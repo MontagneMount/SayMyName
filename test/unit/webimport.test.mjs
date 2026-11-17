@@ -49,3 +49,69 @@ test('3.2 网页版日语断句和桌面端算法结果一致', () => {
   ];
   for (const t of corpus) assert.deepEqual(splitSentencesCjkWeb(t), splitSentencesCjk(t), t);
 });
+
+const SRT = `1
+00:00:01,000 --> 00:00:02,500
+I like tea,
+
+2
+00:00:02,600 --> 00:00:04,000
+<i>but I love coffee.</i>
+
+3
+00:00:04,500 --> 00:00:06,000
+[music] Do you?
+`;
+const VTT = `WEBVTT
+
+NOTE comment here
+
+00:01.000 --> 00:02.000
+Hello there.
+
+00:02.500 --> 00:03.000 align:start
+How are you?
+`;
+const LRC = '[00:01.00]First line.\n[00:03.50]Second line.\n';
+
+test('3.2 网页版字幕解析和桌面端结果一致（SRT / VTT / LRC）', async () => {
+  const { parseSubtitleWeb, parseLrcWeb } = await import('../../src/platform/webImport.js');
+  const desk = require('../../electron/lib/import.js');
+  for (const raw of [SRT, VTT]) assert.deepEqual(parseSubtitleWeb(raw), desk.parseSubtitle(raw));
+  assert.deepEqual(parseLrcWeb(LRC), desk.parseLrc(LRC));
+});
+
+test('3.2 网页版文件导入：TXT 按文字断句、字幕拼成整句带真实时间轴、其他格式提示用桌面版', async () => {
+  const { buildWebFileDoc } = await import('../../src/platform/webImport.js');
+  const t = buildWebFileDoc({ name: 'notes.txt', text: 'I like tea. Do you?' });
+  assert.equal(t.title, 'notes');
+  assert.equal(t.sourceType, 'text');
+  assert.equal(t.segments.length, 2);
+  assert.equal('pasted' in t, false);
+  const s = buildWebFileDoc({ name: 'movie.srt', text: SRT });
+  assert.equal(s.sourceType, 'subtitle');
+  assert.equal(s.hasTiming, true);
+  assert.deepEqual(
+    s.segments.map((x) => [x.text, x.start, x.end, x.timed]),
+    [
+      ['I like tea, but I love coffee.', 1, 4, true],
+      ['Do you?', 4.5, 6, true],
+    ],
+  );
+  assert.equal(s.duration, 6);
+  const ja = buildWebFileDoc({ name: 'ja.lrc', text: '[00:01.00]今日は\n[00:02.00]晴れです。\n' }, { lang: 'ja' });
+  assert.equal(ja.lang, 'ja');
+  assert.deepEqual(
+    ja.segments.map((x) => x.text),
+    ['今日は晴れです。'],
+  );
+  assert.throws(() => buildWebFileDoc({ name: 'a.mp3', text: '' }), /桌面版/);
+  assert.throws(() => buildWebFileDoc({ name: 'b.srt', text: 'nothing' }), /时间轴/);
+});
+
+test('3.2 网页版平台：importFile 收 { name, text } 存进素材列表', async () => {
+  const p = createWebPlatform({ docs: createDocStore(createMemoryBackend()) });
+  const doc = await p.importFile({ name: 'movie.vtt', text: VTT });
+  assert.equal(doc.segments.length, 2);
+  assert.equal((await p.getDocs())[0].title, 'movie');
+});
