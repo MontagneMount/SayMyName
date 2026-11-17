@@ -26,7 +26,9 @@ function exposed() {
 function used() {
   const names = new Map();
   for (const f of walk('src')) {
-    const s = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const s = read(f)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
     for (const m of s.matchAll(/(?<![\w./])(?:window\.api|api|getPlatform\(\))\s*\??\.\s*([a-zA-Z]\w*)/g)) {
       if (!names.has(m[1])) names.set(m[1], f);
     }
