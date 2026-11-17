@@ -201,7 +201,7 @@ export function buildWebFileDoc(
   const title = String(name).replace(/\.[^.]+$/, '') || '素材';
   if (TEXT_EXT.includes(ext)) {
     const doc = buildWebDoc(text, { title, lang, wpm, gap, now });
-    const { pasted, ...rest } = doc;
+    const { pasted: _pasted, ...rest } = doc;
     return { ...rest, sourceType: 'text', sourceName: name };
   }
   if (SUB_EXT.includes(ext)) {
