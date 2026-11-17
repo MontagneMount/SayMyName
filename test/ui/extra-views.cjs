@@ -1092,6 +1092,7 @@ module.exports = [
     go: async () => {
       const prev = global.__smokeScoreHeard;
       global.__smokeScoreHeard = (t) => (t.includes('友達') ? '明日は晴れるかな' : prev ? prev(t) : t);
+      global.__smokeKeepHistory = 1; // 审查：这次评分写进历史，检查日语语速趋势按字/分
       return `(async () => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const S = window.__msStore;
@@ -1111,12 +1112,14 @@ module.exports = [
         await sleep(1500);
         ${clickText('.rec-actions .btn', '停止并评分')};
         for (let i = 0; i < 150 && !document.querySelector('.score-card'); i++) await sleep(100);
+        for (let i = 0; i < 30 && !document.querySelector('.pace-curve'); i++) await sleep(100);
+        window.__jsCurve = JSON.stringify(await window.api.historyProgress(window.__jsId));
         document.querySelector('.words-diff').scrollIntoView({ block: 'center' });
       })()`;
     },
     wait: 400,
     check: ['.score-card', '.word-chip.ok', '.word-chip.miss', '.sugg-item', '.pace-block', '.pace-wpm'],
-    expect: `(() => { const chips = [...document.querySelectorAll('.word-chip')].map((c) => c.textContent); const sug = [...document.querySelectorAll('.sugg-item')].map((x) => x.textContent).join(' '); return chips.join('|') === '明日は|晴れるかな|と|友達が|言いました' && sug.includes('有 1 处没读出来：「と友達が言いました」') && !sug.includes('言、いま') && /字\\/分/.test(document.querySelector('.score-note').textContent) && !/wpm/.test(document.querySelector('.score-note').textContent) && document.querySelectorAll('.pace-word').length === 4 && /字\\/分/.test(document.querySelector('.pace-wpm').textContent) && !sug.includes('语速偏快'); })()`,
+    expect: `(() => { const chips = [...document.querySelectorAll('.word-chip')].map((c) => c.textContent); const sug = [...document.querySelectorAll('.sugg-item')].map((x) => x.textContent).join(' '); return chips.join('|') === '明日は|晴れるかな|と|友達が|言いました' && sug.includes('有 1 处没读出来：「と友達が言いました」') && !sug.includes('言、いま') && /字\\/分/.test(document.querySelector('.score-note').textContent) && !/wpm/.test(document.querySelector('.score-note').textContent) && document.querySelectorAll('.pace-word').length === 4 && /字\\/分/.test(document.querySelector('.pace-wpm').textContent) && !sug.includes('语速偏快') && (() => { const pc = document.querySelector('.pace-curve .pc-title'); window.__diag = pc ? pc.textContent : 'no pace-curve ' + window.__jsCurve; return !!pc && pc.textContent.includes('字/分') && !pc.textContent.includes('词/分') && pc.textContent.includes('参考约 300'); })(); })()`,
     after: `(async () => {
       const S = window.__msStore;
       if (window.__jsPreOn) document.querySelector('.ctrl-line .toggle').click();

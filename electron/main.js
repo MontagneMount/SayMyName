@@ -1378,6 +1378,7 @@ function registerIpc() {
         duration: info.duration,
         target: text,
         referenceDuration: referenceDuration || (seg && seg.ttsDuration) || 0,
+        coverage: result.stats && result.stats.coverage != null ? result.stats.coverage / 100 : 1,
         ...(doc && doc.lang ? { lang: doc.lang } : {}),
       });
     } catch (_) {}
@@ -1418,7 +1419,10 @@ function registerIpc() {
       }
     } catch (_) {}
 
-    if (doc && seg && !smokeHeard) {
+    // 界面自检：global.__smokeKeepHistory 为正数时这几次假识别的评分也写进历史（看趋势图），用一次减一
+    const keepSmoke = smokeHeard && global.__smokeKeepHistory > 0;
+    if (keepSmoke) global.__smokeKeepHistory--;
+    if (doc && seg && (!smokeHeard || keepSmoke)) {
       const saved = history.add(docId, segId, rec);
       try {
         mywords.recordScore(result, { docId, segId, text });

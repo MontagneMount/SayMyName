@@ -146,7 +146,23 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
     ? referenceDuration
     : isEn ? (refLen / Math.max(80, wpm)) * 60 : (Math.max(1, chars) / 300) * 60;
   const dur = Math.max(0.3, duration || 0);
-  const ratio = dur / expected;
+  // 审查 2026-11-17（Q81）：漏读时录音只覆盖读到的部分，语速按「读到的词 / 读到的时长」算，
+  // 不再拿整句的参考时长比（之前读 2 词也会算成 600 词/分、流利度扣到 40）
+  const delIdx = new Set();
+  {
+    let ri = 0;
+    for (const o of ops) {
+      if (o.type === 'ins') continue;
+      if (o.type === 'del') delIdx.add(ri);
+      ri++;
+    }
+  }
+  const readTokens = ref.filter((_, i) => !delIdx.has(i));
+  const coverage = isEn
+    ? readTokens.length / refLen
+    : readTokens.join('').length / Math.max(1, chars);
+  const expectedRead = expected * coverage;
+  const ratio = coverage > 0 ? dur / Math.max(0.3, expectedRead) : 1;
   let fluency = 100;
   if (ratio < 0.7) fluency -= (0.7 - ratio) * 120;      // 太快/抢读
   else if (ratio > 1.35) fluency -= (ratio - 1.35) * 85; // 太慢/拖沓
@@ -194,8 +210,11 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
       duration: Math.round(dur * 100) / 100,
       expected: Math.round(expected * 100) / 100,
       speedRatio: Math.round(ratio * 100) / 100,
-      wpm: Math.round((ref.length / dur) * 60),
-      ...(isEn ? {} : { cpm: Math.round((chars / dur) * 60) }),
+      // 按读到的部分算（漏读的词不算进语速）
+      wpm: Math.round((readTokens.length / dur) * 60),
+      ...(isEn ? {} : { cpm: Math.round((readTokens.join('').length / dur) * 60) }),
+      readWords: readTokens.length,
+      coverage: Math.round(coverage * 100),
       silenceCount: audio.silenceCount || 0,
       silenceTotal: Math.round((audio.silenceTotal || 0) * 10) / 10,
       meanVolume: audio.meanVolume,
@@ -213,7 +232,7 @@ function scoreReading({ target, hypothesis, duration, referenceDuration, audio =
     },
     suggestions: buildSuggestions({
       total, accuracy, fluency, volumeScore, ratio, refLen,
-      subs: gSubs, dels: gDels, inss: gIns, audio, dur, expected,
+      subs: gSubs, dels: gDels, inss: gIns, audio, dur, expected: expectedRead || expected,
       spans: normLang(lang) === 'en' ? null : missingSpans(groups, lang),
       lang,
     }),
@@ -242,8 +261,8 @@ function buildSuggestions(p) {
   if (inss.length > 2) {
     out.push(`识别到 ${inss.length} 个多余的词（可能是口头填充词或停顿声），尽量保持句子干净。`);
   }
-  // 日语漏读一大截时录音自然短，不再提示「偏快」（英语暂不改）
-  const shortBecauseMissing = ja && p.refLen && dels.length && spans && spans.join('').length > 0 && p.accuracy < 60;
+  // 漏读一大截时录音自然短，不再提示「偏快」（Q81 选 A：英语和日语同样处理；语速本身也已按读到的部分算）
+  const shortBecauseMissing = p.refLen && dels.length && p.accuracy < 60;
   if (ratio < 0.75 && !shortBecauseMissing) {
     out.push(ja
       ? `语速偏快：录音 ${dur.toFixed(1)}s，参考约 ${expected.toFixed(1)}s。日语每一拍（假名）长短大致相同，放慢一点把每拍读满，特别是长音（ー）、促音（っ）和拨音（ん）各占一拍。`
