@@ -109,7 +109,7 @@ test('3.2 网页版存储：IndexedDB 后端（建表、读写、重开后数据
 });
 
 test('3.2 网页版平台：素材方法走存储，其余仍提示暂不支持', async () => {
-  const p = createWebPlatform({ docs: createDocStore(createMemoryBackend()) });
+  const p = createWebPlatform({ demo: false, docs: createDocStore(createMemoryBackend()) });
   assert.equal(p.storageBackend, 'memory');
   assert.deepEqual(await p.getDocs(), []);
   assert.equal(await p.updateDoc('x', {}), null);

@@ -58,7 +58,7 @@ test('3.1 / 3.2 平台适配层：src 里除了 src/platform 不再直接读 win
 
 test('3.2 网页版占位实现：实现了的方法能用，没实现的统一报「暂不支持」，订阅返回取消函数', async () => {
   const { createWebPlatform, UNSUPPORTED } = await import('../../src/platform/web.js');
-  const p = createWebPlatform({ storage: null });
+  const p = createWebPlatform({ storage: null, demo: false });
   assert.equal(p.platform, 'web');
   assert.deepEqual(await p.getSettings(), {});
   await p.setSettings({ uiLang: 'en' });
