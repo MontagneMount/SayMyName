@@ -1350,5 +1350,9 @@
   "删掉素材已经不在的录音": "Delete recordings whose material no longer exists",
   "清理无主录音": "Clean up orphaned recordings",
   "清理了 {a} 条录音，释放 {b}": "Removed {a} recordings, freed {b}",
-  "没有需要清理的录音": "No recordings to clean up"
+  "没有需要清理的录音": "No recordings to clean up",
+  "网页版只有学习语言可调；翻译、识别和链接导入请用桌面版。": "In the web version only the learning language can be set; use the desktop app for translation, recognition and link import.",
+  "四、学习语言": "4. Learning language",
+  "网页版预览": "web preview",
+  "网页版的数据存在这个浏览器里。": "In the web version your data lives in this browser."
 }
