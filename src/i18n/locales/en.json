@@ -1440,5 +1440,7 @@
   "保存练习摘要": "Save practice summary",
   "AI 评价": "AI evaluation",
   "关键词覆盖（本地计算）": "Keyword coverage (computed locally)",
-  "命中 {a} / {b} 个关键词": "{a} / {b} keywords hit"
+  "命中 {a} / {b} 个关键词": "{a} / {b} keywords hit",
+  "配音音色": "Voice",
+  "第 {a} 句": "Sentence {a}"
 }

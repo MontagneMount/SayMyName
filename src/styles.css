@@ -1964,3 +1964,5 @@ textarea:focus-visible,
 .retell-scores { align-items: flex-end; gap: 22px; }
 .retell-score { display: flex; flex-direction: column; align-items: flex-start; }
 .retell-score-cov .retell-total { color: var(--amber); }
+.sentence-row .score-slot { cursor: default; }
+.row-tap:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 8px; }

@@ -459,7 +459,7 @@ export default function StudyView() {
                 {tr('截取')}
               </button>
             )}
-            <select className="mini-select" value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
+            <select className="mini-select" aria-label={tr('导出格式')} value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
               {EXPORT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
             <button className="btn sm" disabled={busy} onClick={doExport}>
