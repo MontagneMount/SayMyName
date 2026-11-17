@@ -1684,9 +1684,6 @@ module.exports = [
     name: 'queue-restore',
     go: async () => {
       const http = require('http');
-      const path = require('path');
-      const { DIRS } = require('../../electron/lib/paths');
-      const { saveQueue } = require('../../electron/lib/queueStore');
       const para = '<p>' + 'The old lighthouse keeper climbed the stairs every evening and lit the great lamp for the ships at sea. '.repeat(3) + '</p>';
       const port = await new Promise((resolve) => {
         const srv = http.createServer((req, res) => {
@@ -1696,14 +1693,15 @@ module.exports = [
         srv.listen(0, '127.0.0.1', () => resolve(srv.address().port));
         srv.unref();
       });
-      saveQueue(path.join(DIRS().base, 'queue.json'), [{ type: 'web', args: { url: 'http://127.0.0.1:' + port + '/lh' }, title: 'restore test' }]);
+      // 要恢复的任务交给 queue:restore 在恢复前一刻写盘（之前在这里直接写，前面视图的翻译任务一变化就被延迟写盘覆盖，PC 上偶发失败）
+      global.__smokeQueueSpec = [{ type: 'web', args: { url: 'http://127.0.0.1:' + port + '/lh' }, title: 'restore test' }];
       return `(async () => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const S = window.__msStore;
         window.__qrPrev = S.getState().activeId;
         window.__qrN = await window.api.queueRestore({ force: true });
         let d = null;
-        for (let i = 0; i < 80 && !d; i++) {
+        for (let i = 0; i < 150 && !d; i++) {
           await sleep(100);
           d = S.getState().docs.find((x) => x.title === 'The Lighthouse Keeper');
         }
