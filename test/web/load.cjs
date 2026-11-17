@@ -6,6 +6,8 @@ const fs = require('fs');
 
 const root = path.join(__dirname, '..', '..');
 const errors = [];
+// 每次用全新的浏览器数据目录，IndexedDB 不带上一次的素材
+app.setPath('userData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'ms-web-')));
 app.whenReady().then(async () => {
   const win = new BrowserWindow({
     width: 1280,
@@ -26,8 +28,28 @@ app.whenReady().then(async () => {
     banner: !!document.querySelector('.web-banner'),
     text: document.body.innerText.slice(0, 200),
   }))()`);
+  // 3.2 粘贴导入：走网页版界面导入一段文字 → 素材列表出现 → 刷新页面后还在（IndexedDB）
+  const paste = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const btn = [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('粘贴文本'));
+    if (!btn) return { ok: false, why: 'no paste button' };
+    btn.click();
+    for (let i = 0; i < 20 && !document.querySelector('.modal-textarea'); i++) await sleep(100);
+    const ta = document.querySelector('.modal-textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'I like tea. Do you like coffee? Yes, I do.');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(100);
+    [...document.querySelectorAll('.modal-foot .btn.primary')].find((b) => b.textContent.includes('导入')).click();
+    for (let i = 0; i < 50 && !document.querySelector('.lib-item'); i++) await sleep(100);
+    return { ok: true, items: document.querySelectorAll('.lib-item').length };
+  })()`);
+  await win.webContents.reload();
+  await new Promise((r) => setTimeout(r, 2000));
+  paste.afterReload = await win.webContents.executeJavaScript(`document.querySelectorAll('.lib-item').length`);
+  info.paste = paste;
   const out = {};
   if (process.env.SHOT_DIR) {
+    fs.mkdirSync(process.env.SHOT_DIR, { recursive: true });
     for (const theme of ['light', 'dark']) {
       await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
       await new Promise((r) => setTimeout(r, 300));

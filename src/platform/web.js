@@ -5,6 +5,7 @@
  * （IndexedDB 存储、WebGPU 识别、代理 TTS 等，见 notes 里 3.2 的方案）。
  */
 import { createDocStore } from './webStore.js';
+import { buildWebDoc } from './webImport.js';
 
 const UNSUPPORTED = '网页版暂不支持这个功能';
 const SETTINGS_KEY = 'ms.settings';
@@ -38,6 +39,18 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       await docStore.removeDoc(id);
     },
     reorderDocs: (ids) => docStore.reorderDocs(ids),
+    // 3.2 粘贴导入：只断句和估算时间轴，存进 IndexedDB（翻译、配音要桌面版）
+    importText: async ({ text, title, lang } = {}) => {
+      const s = readSettings(store);
+      const doc = buildWebDoc(text, {
+        title,
+        lang: lang || s.learnLang || 'en',
+        wpm: s.wpm || 150,
+        gap: s.gap ?? 0.35,
+      });
+      await docStore.upsertDoc(doc);
+      return doc;
+    },
     queueList: async () => ({ jobs: [], limits: {} }),
     protocolPending: async () => [],
     packPending: async () => [],
