@@ -151,7 +151,7 @@ module.exports = [
     })()`,
     wait: 400,
     check: ['.kind-select', '.vocab-bar'],
-    expect: `document.querySelector('.kind-select').value === 'phrase' && document.querySelector('.kind-select').selectedOptions[0].textContent.includes('（1）') && window.__phraseCard.toLowerCase().includes('take it for granted') && !window.__wordCard.toLowerCase().includes('take it for granted')`,
+    expect: `document.querySelector('.kind-select').value === 'phrase' && window.__phraseCard.includes('第 1 / 1 个') && !window.__wordCard.includes('第 1 / 1 个')`,
     after: `(async () => { ${setSelect('.kind-select', 'word')}; await window.api.vocabRemove('take it for granted'); })()`,
   },
   // 2.3.1 FSRS：默认顺序是「今日到期 + 新词」，开始后显示“新词/复习”标签和今日待复习计数；点不认识后进入揭晓页

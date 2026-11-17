@@ -114,7 +114,10 @@ test('Q14：整句 / 短语表达和单词分开复习（默认只出单词）�
   assert.equal(srs.isPhrase(entries[1]), true);
   assert.equal(srs.isPhrase(entries[0]), false);
   const words = (kind) =>
-    srs.dueList(entries, { now: T0, filter: srs.kindFilter(kind) }).fresh.map((x) => x.word).sort();
+    srs
+      .dueList(entries, { now: T0, filter: srs.kindFilter(kind) })
+      .fresh.map((x) => x.word)
+      .sort();
   assert.deepEqual(words(undefined), ['apple', 'banana']);
   assert.deepEqual(words('word'), ['apple', 'banana']);
   assert.deepEqual(words('phrase'), ['take it for granted']);
