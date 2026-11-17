@@ -239,6 +239,7 @@ module.exports = [
       const info = await window.api.vocabExportInfo();
       const out = info.dir + '/ui-pick-' + Date.now() + '.mspack';
       await window.api.packExport({ docIds: [docs[0].id], out });
+      window.__pickDocsPrev = S.getState().docs; // 导入后 store 会从主进程重新拉列表，结束后恢复成原来的列表，免得后面的视图点到别的素材
       window.__pickPrev = S.getState().activeId; // 结束后切回原来的素材，后面的视图（历史、A/B）要用它
       window.__pickBefore = (await window.api.getDocs()).length; // 用主进程里的篇数：之前的视图可能直接走 IPC 导入过
       S.getState().importPaths([out]);
@@ -255,7 +256,7 @@ module.exports = [
     wait: 400,
     check: ['.lib-item'],
     expect: `window.__pickGo === '导入所选（1 篇）' && !window.__pickFilter && window.__pickAfter === window.__pickBefore + 1 && !document.querySelector('.pack-pick-modal') && window.__pickPack === window.__pickSrc && !document.querySelector('.doc-pack')`,
-    after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState((st) => ({ docs: st.docs.filter((d) => d.id !== window.__pickId) })); await S.getState().selectDoc(window.__pickPrev); })()`,
+    after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState({ docs: window.__pickDocsPrev }); await S.getState().selectDoc(window.__pickPrev); })()`,
   },
   // 1.1.1 素材库：A2 / B1 / B2 三个分级包；点一篇“导入”后变成“去学习”
   {
