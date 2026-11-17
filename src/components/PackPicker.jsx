@@ -15,6 +15,7 @@ export default function PackPicker() {
   const close = useStore((s) => s.closePackPick);
   const importPicked = useStore((s) => s.importPackPicked);
   const busy = useStore((s) => s.busy);
+  const queued = useStore((s) => (s.packQueue || []).length);
   const isWeb = platformName() === 'web';
   const [sel, setSel] = useState(() => new Set(pick.docs.filter((d) => !d.imported).map((d) => d.id)));
   const [q, setQ] = useState('');
@@ -49,7 +50,10 @@ export default function PackPicker() {
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-title">{tr('导入素材包：{a}', { a: p.title })}</div>
+        <div className="modal-title">
+          {tr('导入素材包：{a}', { a: p.title })}
+          {queued ? <span className="pack-queue-note">{tr('（后面还有 {n} 个包）', { n: queued })}</span> : null}
+        </div>
         <div className="modal-hint web-pack-source">
           {tr('来源：{a}', { a: LICENSE_TEXT[p.source] || p.source || tr('未注明') })}
           {' · '}
