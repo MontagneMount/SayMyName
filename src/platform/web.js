@@ -6,6 +6,7 @@
  */
 import { createDocStore } from './webStore.js';
 import { buildWebDoc } from './webImport.js';
+import { listVoices } from '../lib/webSpeech.js';
 
 const UNSUPPORTED = '网页版暂不支持这个功能';
 const SETTINGS_KEY = 'ms.settings';
@@ -39,6 +40,7 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       await docStore.removeDoc(id);
     },
     reorderDocs: (ids) => docStore.reorderDocs(ids),
+    voices: () => listVoices(),
     webRecSave: (req) => docStore.saveRec(req),
     webRecGet: (req) => docStore.getRec(req),
     // 3.2 粘贴导入：只断句和估算时间轴，存进 IndexedDB（翻译、配音要桌面版）

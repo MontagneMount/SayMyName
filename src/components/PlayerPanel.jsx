@@ -10,6 +10,7 @@ import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform, platformName } from '../platform/index.js';
 import { LANG_VOICES, voiceForDoc } from '../lib/learnLang.js';
+import { voicesForLang, webVoiceKey } from '../lib/webSpeech.js';
 
 const api = getPlatform();
 
@@ -129,7 +130,15 @@ export default function PlayerPanel() {
   }, [shadowToken]);
 
   const docLang = doc && LANG_VOICES[doc.lang] ? doc.lang : null; // 3.6：日语素材只列日语音色
+  const isWeb = platformName() === 'web';
+  const webLang = (doc && doc.lang) || 'en';
   const voiceGroups = useMemo(() => {
+    // 3.2 网页版：列浏览器 / 系统里和素材语言一致的语音，按语言代码分组
+    if (isWeb) {
+      const g = {};
+      voicesForLang(voices, webLang).forEach((v) => { (g[v.accent] = g[v.accent] || []).push(v); });
+      return Object.keys(g).sort().map((k) => ({ accent: k, list: g[k] }));
+    }
     if (docLang) return [{ accent: LANG_VOICES[docLang][0].accent, list: LANG_VOICES[docLang] }];
     const order = ['英音', '爱尔兰音', '美音', '澳音', '加音', '新西兰音', '南非音', '印度音'];
     const groups = {};
@@ -137,9 +146,9 @@ export default function PlayerPanel() {
     return Object.keys(groups)
       .sort((a, b) => (order.indexOf(a) + 99) - (order.indexOf(b) + 99))
       .map((k) => ({ accent: k, list: groups[k] }));
-  }, [voices, docLang]);
+  }, [voices, docLang, isWeb, webLang]);
 
-  const currentVoice = settings ? (docLang ? voiceForDoc(doc, settings) : settings.voice) : '';
+  const currentVoice = settings ? (isWeb ? settings[webVoiceKey(webLang)] || '' : docLang ? voiceForDoc(doc, settings) : settings.voice) : '';
 
   const scoredSegs = (doc && doc.segments ? doc.segments : []).filter((s) => s.bestScore);
   const avg = scoredSegs.length
@@ -345,7 +354,7 @@ export default function PlayerPanel() {
   }
 
   async function changeVoice(v) {
-    await patchSettings(docLang ? { [docLang + 'Voice']: v } : { voice: v }).catch(() => {});
+    await patchSettings(isWeb ? { [webVoiceKey(webLang)]: v } : docLang ? { [docLang + 'Voice']: v } : { voice: v }).catch(() => {});
     haltTransport();
     if (settings && settings.autoPreviewVoice === false) return;
     const i = useStore.getState().currentIdx;
@@ -461,10 +470,11 @@ export default function PlayerPanel() {
                 <option value="original">{tr('原声（素材里的原始人声）')}</option>
               </optgroup>
             ) : null}
+            {isWeb ? <option value="">{tr('浏览器默认语音')}</option> : null}
             {voiceGroups.map((g) => (
               <optgroup key={g.accent} label={tr(g.accent)}>
                 {g.list.map((v) => (
-                  <option key={v.name} value={v.name}>{tr('{a}（{b}）', { a: tr(v.label), b: tr(v.gender) })}{v.tag ? ' · ' + tr(v.tag) : ''}</option>
+                  <option key={v.name} value={v.name}>{v.gender ? tr('{a}（{b}）', { a: tr(v.label), b: tr(v.gender) }) : v.label}{v.tag ? ' · ' + tr(v.tag) : ''}</option>
                 ))}
               </optgroup>
             ))}
