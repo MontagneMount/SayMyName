@@ -26,7 +26,9 @@ export async function playSegTts(index, opts = {}) {
   // 3.2 网页版：用浏览器自带的语音合成朗读（不生成音频文件）
   if (platformName() === 'web') {
     player.stop();
-    webSpeech.speak(seg.text, { lang: doc.lang || 'en', rate, onEnd: opts.onEnd || null });
+    const lang = doc.lang || 'en';
+    const voice = opts.voice || (st.settings || {})[webSpeech.webVoiceKey(lang)] || '';
+    webSpeech.speak(seg.text, { lang, rate, voice, onEnd: opts.onEnd || null });
     return;
   }
   // 3.6：日语等素材用该语言的音色（jaVoice），英语素材不变

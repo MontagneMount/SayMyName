@@ -28,6 +28,7 @@ const ok =
   res.paste.afterReload === 1 &&
   res.practice.spoke === 'I like tea.' &&
   res.practice.recBytes > 2000 &&
-  res.practice.recAfterReload === true;
+  res.practice.recAfterReload === true &&
+  res.practice.voiceOpts[0] === '浏览器默认语音';
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);
