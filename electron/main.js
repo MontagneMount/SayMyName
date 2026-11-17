@@ -1004,7 +1004,7 @@ function registerIpc() {
 
   ipcMain.handle('import:text', async (e, { text, title, lang }) => {
     const s = settingsWithCache();
-    const doc = await importText(text, { settings: s, dirs, title, lang });
+    const doc = await importText(text, { settings: s, dirs, title, lang: lang || s.learnLang });
     store.upsertDoc(doc);
     activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
     return doc;

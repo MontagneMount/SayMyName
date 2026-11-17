@@ -1309,5 +1309,13 @@
   "只导入 {a} – {b} 这一段": "Only the part {a} – {b}",
   "导入整个视频": "The whole video",
   "从浏览器导入视频": "Import a video from the browser",
-  "这个请求来自浏览器插件（网页也能发出这种请求）。确认是你自己点的再导入。": "This request came from the browser extension (web pages can send it too). Import only if you clicked it yourself."
+  "这个请求来自浏览器插件（网页也能发出这种请求）。确认是你自己点的再导入。": "This request came from the browser extension (web pages can send it too). Import only if you clicked it yourself.",
+  "学习语言": "Learning language",
+  "默认学习语言": "Default learning language",
+  "粘贴文字时也可以单独选": "You can also pick it per paste",
+  "英语": "English",
+  "日语（试验）": "Japanese (experimental)",
+  "新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验，界面和讲解仍是中文。": "New materials are split, recognized, scored and voiced in this language; existing materials are unchanged. Japanese is experimental; the interface and explanations stay in Chinese.",
+  "粘贴日语文本": "Paste Japanese text",
+  "在这里粘贴日语内容…": "Paste Japanese text here…"
 }

@@ -497,6 +497,17 @@ button { cursor: pointer; }
   resize: vertical;
   line-height: 1.7;
 }
+/* 3.6 粘贴导入里的学习语言 */
+.modal-lang { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.modal-lang select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--panel, transparent);
+  font-family: inherit;
+}
 .modal-foot {
   display: flex;
   align-items: center;
