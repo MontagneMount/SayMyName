@@ -2,7 +2,8 @@
 import { useStore } from '../store.js';
 import * as player from './player.js';
 import { voiceForSeg } from './roleplay.js';
-import { getPlatform } from '../platform/index.js';
+import { getPlatform, platformName } from '../platform/index.js';
+import * as webSpeech from './webSpeech.js';
 import { voiceForDoc } from './learnLang.js';
 
 const api = getPlatform();
@@ -22,6 +23,12 @@ export async function playSegTts(index, opts = {}) {
   if (!doc || !doc.segments[index]) return;
   const seg = doc.segments[index];
   const rate = opts.rate || st.settings.rate;
+  // 3.2 网页版：用浏览器自带的语音合成朗读（不生成音频文件）
+  if (platformName() === 'web') {
+    player.stop();
+    webSpeech.speak(seg.text, { lang: doc.lang || 'en', rate, onEnd: opts.onEnd || null });
+    return;
+  }
   // 3.6：日语等素材用该语言的音色（jaVoice），英语素材不变
   const base = doc.lang ? voiceForDoc(doc, st.settings) : st.settings.voice === 'original' ? st.settings.lastVoice : st.settings.voice;
   // 1.1.3 对话素材按说话人分配音色（手动试听某个音色时 opts.voice 优先）
@@ -83,10 +90,12 @@ export async function refSource(index) {
 }
 
 export function stopAll() {
+  webSpeech.cancel();
   player.stop();
 }
 
 export function pauseAll() {
+  webSpeech.cancel();
   player.pause();
 }
 
