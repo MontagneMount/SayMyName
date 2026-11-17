@@ -6,6 +6,7 @@ import ProsodyText from '../ProsodyText.jsx';
 import { IconPlay } from '../Icons.jsx';
 import data from '../../../content/phonics/connected-speech.json';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
 export default function ConnectedSpeech() {
   const [key, setKey] = useState(data.groups[0].key);
@@ -15,7 +16,7 @@ export default function ConnectedSpeech() {
 
   useEffect(() => {
     let alive = true;
-    window.api
+    getPlatform()
       .prosodyAnnotate(group.sentences)
       .then((r) => alive && setPros(r || []))
       .catch(() => setPros([]));
@@ -30,8 +31,8 @@ export default function ConnectedSpeech() {
         settings && settings.voice && settings.voice !== 'original'
           ? settings.voice
           : (settings && settings.lastVoice) || 'en-GB-SoniaNeural';
-      const r = await window.api.ttsOne({ text, voice: v, rate: (settings && settings.rate) || 1 });
-      player.play({ src: window.api.mediaUrl(r.file), start: 0, rate: 1 });
+      const r = await getPlatform().ttsOne({ text, voice: v, rate: (settings && settings.rate) || 1 });
+      player.play({ src: getPlatform().mediaUrl(r.file), start: 0, rate: 1 });
     } catch (e) {
       useStore.getState().notify(e.message || tr('配音生成失败（检查网络）'), 'error');
     }

@@ -6,8 +6,9 @@ import ConfirmDialog from './ConfirmDialog.jsx';
 import { THEMES, ACCENTS } from '../lib/theme.js';
 import * as player from '../lib/player.js';
 import AiModelsCard from './settings/AiModelsCard.jsx';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 let lastScroll = { top: 0, at: 0 };
 
 function HotkeyInput({ label, value, onSet }) {
@@ -303,7 +304,7 @@ export default function SettingsView() {
                 {tr('开启')}
               </label>
               <ReminderTimes value={settings.reminderTimes} onSave={(v) => save({ reminderTimes: v })} />
-              <button className="btn sm reminder-test" onClick={() => window.api.reminderTest().then((ok) => !ok && notify(tr('这台电脑不支持系统通知'), 'error'))}>
+              <button className="btn sm reminder-test" onClick={() => getPlatform().reminderTest().then((ok) => !ok && notify(tr('这台电脑不支持系统通知'), 'error'))}>
                 {tr('试一下')}
               </button>
             </div>
@@ -708,7 +709,7 @@ function BackupPanel({ notify }) {
   const [busy, setBusy] = React.useState(false);
   const [confirm, setConfirm] = React.useState(null); // { file?, name }
   const [mode, setMode] = React.useState('merge'); // merge 合并 | overwrite 覆盖
-  const reload = () => window.api.backupList().then(setList).catch(() => {});
+  const reload = () => getPlatform().backupList().then(setList).catch(() => {});
   React.useEffect(() => {
     reload();
   }, []);
@@ -716,7 +717,7 @@ function BackupPanel({ notify }) {
   async function doBackup() {
     setBusy(true);
     try {
-      const r = await window.api.backupCreate({ recordings: rec, media });
+      const r = await getPlatform().backupCreate({ recordings: rec, media });
       if (r) notify(tr('已备份 {a} 个文件（{b}）', { a: r.files, b: mb(r.bytes) }), 'success');
       reload();
     } catch (e) {
@@ -728,7 +729,7 @@ function BackupPanel({ notify }) {
     setConfirm(null);
     setBusy(true);
     try {
-      const r = await window.api.backupRestore({ file, mode });
+      const r = await getPlatform().backupRestore({ file, mode });
       if (r) notify(tr('{a}，程序马上重启；恢复前的数据已备份到 backups 目录。API Key 不在备份里，换了电脑需要重新填写。', { a: mode === 'merge' ? tr('已合并 {a} 个数据文件、补上 {b} 个文件', { a: r.merged.length, b: r.added }) : tr('已恢复 {a} 个文件', { a: r.restored }) }), 'success');
     } catch (e) {
       notify(e.message || tr('恢复失败'), 'error');
@@ -801,7 +802,7 @@ function StoragePanel({ notify }) {
   const [u, setU] = React.useState(null);
   const [pick, setPick] = React.useState({ media: true, recordings: true, tmp: true, tts: false });
   const [busy, setBusy] = React.useState(false);
-  const load = () => window.api.storageUsage().then(setU).catch(() => {});
+  const load = () => getPlatform().storageUsage().then(setU).catch(() => {});
   React.useEffect(() => {
     load();
   }, []);
@@ -843,7 +844,7 @@ function StoragePanel({ notify }) {
               onClick={async () => {
                 setBusy(true);
                 try {
-                  const r = await window.api.storageCleanup({ kinds: chosen.map((g) => g.kind) });
+                  const r = await getPlatform().storageCleanup({ kinds: chosen.map((g) => g.kind) });
                   notify(tr('已清理 {a} 项，释放 {b}', { a: r.count, b: mb(r.bytes) }), 'success');
                   load();
                 } catch (e) {
@@ -875,7 +876,7 @@ function GlobalHotkeys({ settings, save, notify }) {
   async function apply(patch) {
     await save(patch);
     try {
-      const r = await window.api.hotkeysApply();
+      const r = await getPlatform().hotkeysApply();
       setStatus(r);
       if (r.failed && r.failed.length) notify(tr('有 {a} 个全局快捷键被别的程序占用：{b}，请换一个组合', { a: r.failed.length, b: r.failed.map((x) => x.accel).join('、') }), 'error');
     } catch (_) {}
@@ -913,10 +914,10 @@ function GlobalHotkeys({ settings, save, notify }) {
 function QueueLimits() {
   const [l, setL] = React.useState(null);
   React.useEffect(() => {
-    window.api.queueList().then((r) => setL(r.limits)).catch(() => {});
+    getPlatform().queueList().then((r) => setL(r.limits)).catch(() => {});
   }, []);
   if (!l) return null;
-  const set = (kind, v) => window.api.queueLimit(kind, v).then(setL).catch(() => {});
+  const set = (kind, v) => getPlatform().queueLimit(kind, v).then(setL).catch(() => {});
   return (
     <Field label={tr('后台任务并发数')} help={tr('导入时识别语音很吃 CPU，默认一次只做 1 个；下载链接等联网任务默认同时 3 个；翻译和配音默认各 2 个。')}>
       <div className="goal-inputs">

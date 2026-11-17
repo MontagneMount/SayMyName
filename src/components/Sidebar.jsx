@@ -7,6 +7,7 @@ import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx
 import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import QueuePanel from './QueuePanel.jsx';
+import { getPlatform } from '../platform/index.js';
 
 const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT', web: 'WEB', rss: 'POD', epub: 'EPUB' };
 
@@ -27,7 +28,7 @@ export default function Sidebar() {
   /** 1.1.6：导出为素材包（带每句配音；withMedia 时连原声一起放进去） */
   const exportPack = async (id, withMedia) => {
     try {
-      const r = await window.api.packExport({ docIds: [id], withAudio: true, withMedia });
+      const r = await getPlatform().packExport({ docIds: [id], withAudio: true, withMedia });
       if (r) notify(`已导出素材包（${(r.bytes / 1048576).toFixed(1)} MB，含 ${r.audio} 句配音）：${r.file}`);
     } catch (e) {
       notify(e.message || '导出失败', 'error');

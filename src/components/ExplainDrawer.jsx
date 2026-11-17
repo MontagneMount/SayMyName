@@ -4,6 +4,7 @@ import { IconClose } from './Icons.jsx';
 import { useStore } from '../store.js';
 import { parseAiError } from '../lib/ai.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 let seq = 0;
 
@@ -18,21 +19,21 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
   const notify = useStore((s) => s.notify);
 
   async function run(refresh = false) {
-    if (reqRef.current) window.api.aiCancel(reqRef.current);
+    if (reqRef.current) getPlatform().aiCancel(reqRef.current);
     const reqId = `ex-${Date.now()}-${++seq}`;
     reqRef.current = reqId;
     setText('');
     setError('');
     setState('loading');
     try {
-      const ready = await window.api.aiReady('explain');
+      const ready = await getPlatform().aiReady('explain');
       if (reqRef.current !== reqId) return;
       setInfo((i) => ({ ...i, provider: ready.provider }));
       if (!ready.ready) {
         setState('nollm');
         return;
       }
-      const r = await window.api.aiExplain({ reqId, text: seg.text, prev, next, title, refresh });
+      const r = await getPlatform().aiExplain({ reqId, text: seg.text, prev, next, title, refresh });
       if (reqRef.current !== reqId) return;
       setText(r.text);
       setInfo({ cached: r.cached, model: r.model, provider: ready.provider });
@@ -48,7 +49,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
   }
 
   useEffect(() => {
-    const off = window.api.onAiDelta(({ reqId, delta }) => {
+    const off = getPlatform().onAiDelta(({ reqId, delta }) => {
       if (reqId !== reqRef.current) return;
       setText((t) => t + delta);
       setState((s) => (s === 'loading' ? 'streaming' : s));
@@ -59,7 +60,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
     return () => {
       off();
       window.removeEventListener('keydown', onKey);
-      if (reqRef.current) window.api.aiCancel(reqRef.current);
+      if (reqRef.current) getPlatform().aiCancel(reqRef.current);
       reqRef.current = null;
     };
   }, [seg.id, seg.text]);
@@ -132,7 +133,7 @@ export default function ExplainDrawer({ seg, prev, next, title, onClose }) {
               <button
                 className="btn"
                 onClick={() => {
-                  window.api.aiCancel(reqRef.current);
+                  getPlatform().aiCancel(reqRef.current);
                   reqRef.current = null;
                   setState(text ? 'done' : 'error');
                   if (!text) setError(tr('已取消'));

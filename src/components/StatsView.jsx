@@ -7,6 +7,7 @@ import { computeStreak, dayKey, ruleFromSettings } from '../lib/streak.js';
 import BadgeWall from './stats/BadgeWall.jsx';
 import ReportCard from './stats/ReportCard.jsx';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const RANGES = [7, 30, 90];
 const SRS_PARTS = [
@@ -30,12 +31,12 @@ export default function StatsView() {
   const settings = useStore((s) => s.settings) || {};
 
   const load = useCallback(() => {
-    if (window.api.statsDays)
-      window.api
+    if (getPlatform().statsDays)
+      getPlatform()
         .statsDays()
         .then(setAllDays)
         .catch(() => {});
-    window.api
+    getPlatform()
       .statsSummary(days)
       .then((d) => {
         setData(d);

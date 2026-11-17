@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.js';
 import React, { useEffect, useState } from 'react';
 import { IconClose } from './Icons.jsx';
 import BRAND from '../brand.js';
+import { getPlatform } from '../platform/index.js';
 
 export const APP_AUTHOR = BRAND.author;
 export const APP_MAIL = BRAND.mail;
@@ -12,7 +13,7 @@ export default function AboutModal({ onClose }) {
   const [info, setInfo] = useState(null);
 
   useEffect(() => {
-    window.api.info().then(setInfo).catch(() => {});
+    getPlatform().info().then(setInfo).catch(() => {});
   }, []);
 
   const up = BRAND.upstream || {};

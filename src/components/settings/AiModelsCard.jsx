@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../ConfirmDialog.jsx';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
 /**
  * 设置页「AI 模型」卡片（规划 2.2.5）：添加多个 OpenAI 兼容服务、按用途指定、测试连通、看用量。
  * API Key 只进不出：已保存的 Key 不回显，输入框留空表示不改。
  */
-const api = typeof window !== 'undefined' ? window.api : null;
+const api = getPlatform();
 
 function Field({ label, help, children }) {
   return (

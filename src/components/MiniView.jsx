@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { IconPlay, IconMic, IconNext } from './Icons.jsx';
 import { applyTheme } from '../lib/theme.js';
 import { t as tr, setLang } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 /** 2.6.1 迷你窗：始终置顶的小悬浮窗，显示当前句和上一句 / 播放 / 跟读 / 下一句；控制都转发给主窗口执行 */
 export default function MiniView() {

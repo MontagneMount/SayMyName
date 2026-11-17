@@ -5,6 +5,7 @@ import { Recorder } from '../../lib/recorder.js';
 import { IconMic, IconStop } from '../Icons.jsx';
 import { examReducer, initialState, LIMITS, HARD, PART_LABEL, answersForScoring, fmtTime } from '../../lib/examFlow.js';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
 const BAND_ROWS = [
   ['fc', '流利与连贯', 'Fluency & Coherence'],
@@ -34,7 +35,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
     if (s.status !== 'scoring') return;
     const reqId = `ex-${Date.now()}`;
     reqRef.current = reqId;
-    window.api
+    getPlatform()
       .examScore({ reqId, exam: s.exam, answers: answersForScoring(s) })
       .then((result) => {
         if (reqRef.current !== reqId) return;
@@ -51,7 +52,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
 
   useEffect(
     () => () => {
-      if (reqRef.current) window.api.aiCancel(reqRef.current);
+      if (reqRef.current) getPlatform().aiCancel(reqRef.current);
       if (recRef.current) recRef.current.cancel();
     },
     [],
@@ -59,7 +60,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
 
   async function start() {
     try {
-      const exam = await window.api.examNew();
+      const exam = await getPlatform().examNew();
       dispatch({ type: 'start', exam });
     } catch (e) {
       notify(parseAiError(e).message, 'error');
@@ -79,7 +80,7 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
       }
       setRec('recognizing');
       try {
-        const res = await window.api.chatListen({
+        const res = await getPlatform().chatListen({
           reqId: `exl-${Date.now()}`,
           bytes: new Uint8Array(out.buffer),
           mime: out.mime,

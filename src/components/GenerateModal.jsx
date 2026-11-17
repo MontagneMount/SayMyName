@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import { parseAiError } from '../lib/ai.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const GENRES = [
@@ -29,7 +30,7 @@ export default function GenerateModal({ onClose }) {
     setState('loading');
     setError('');
     try {
-      const r = await window.api.aiGenerateDoc({ reqId, ...p });
+      const r = await getPlatform().aiGenerateDoc({ reqId, ...p });
       if (reqRef.current !== reqId) return;
       setDraft(r);
       setState('done');
@@ -45,7 +46,7 @@ export default function GenerateModal({ onClose }) {
   }
 
   function cancel() {
-    if (reqRef.current) window.api.aiCancel(reqRef.current).catch(() => {});
+    if (reqRef.current) getPlatform().aiCancel(reqRef.current).catch(() => {});
     reqRef.current = null;
     setState(draft ? 'done' : 'idle');
   }

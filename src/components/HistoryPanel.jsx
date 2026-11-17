@@ -4,6 +4,7 @@ import { IconPlay } from './Icons.jsx';
 import { scoreColor } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const fmt = (iso) => {
   const d = new Date(iso);
@@ -18,7 +19,7 @@ export default function HistoryPanel({ docId, seg, onClose }) {
 
   useEffect(() => {
     let alive = true;
-    window.api
+    getPlatform()
       .historyGet(docId, seg.id)
       .then((l) => alive && setList(l || []))
       .catch(() => alive && setList([]));
@@ -58,7 +59,7 @@ export default function HistoryPanel({ docId, seg, onClose }) {
                       className="icon-btn"
                       title={tr('回放这次录音')}
                       disabled={!r.wavPath}
-                      onClick={() => player.play({ src: window.api.mediaUrl(r.wavPath) })}
+                      onClick={() => player.play({ src: getPlatform().mediaUrl(r.wavPath) })}
                     >
                       <IconPlay size={12} />
                     </button>

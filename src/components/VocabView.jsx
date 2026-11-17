@@ -11,8 +11,9 @@ import ChoiceCard from './quiz/ChoiceCard.jsx';
 import MistakesView from './MistakesView.jsx';
 import MyWordsView from './MyWordsView.jsx';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 const DEFAULT_KEYS = {
   replay: '1', meaning: '0', hint: '2', next: 'ArrowRight',

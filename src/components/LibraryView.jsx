@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const LEVEL_HINT = {
   A1: '入门',
@@ -24,7 +25,7 @@ export default function LibraryView() {
   const [err, setErr] = useState('');
 
   const load = useCallback(() => {
-    window.api
+    getPlatform()
       .libraryList()
       .then((p) => {
         setPacks(p);

@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
 import { t as tr } from '../i18n/index.js';
 import { queueTitle } from '../lib/queueView.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 const KIND = { asr: '识别', net: '联网', cpu: '处理', translate: '翻译', tts: '配音' };
 const STATE = {
   queued: '排队中',

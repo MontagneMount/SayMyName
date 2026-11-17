@@ -2,6 +2,7 @@ import React from 'react';
 import { scoreColor } from '../lib/utils.js';
 import PitchChart from './PitchChart.jsx';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 export default function ScoreCard({ result, index = null }) {
   if (!result) return null;
@@ -181,7 +182,7 @@ export default function ScoreCard({ result, index = null }) {
       )}
 
       {index != null && result.recording && result.recording.wavPath ? (
-        <PitchChart index={index} mineUrl={window.api.mediaUrl(result.recording.wavPath)} />
+        <PitchChart index={index} mineUrl={getPlatform().mediaUrl(result.recording.wavPath)} />
       ) : null}
 
       {phonemes && phonemes.ok && (

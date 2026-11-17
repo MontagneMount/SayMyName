@@ -6,6 +6,7 @@ import { Recorder, warmupMic } from '../../lib/recorder.js';
 import * as player from '../../lib/player.js';
 import { createAudioQueue } from '../../lib/audioQueue.js';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
 const LEVELS = ['A2', 'B1', 'B2', 'C1'];
 let seq = 0;
@@ -63,18 +64,20 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   }
 
   useEffect(() => {
-    window.api.chatRoles().then(setRoles, () => setRoles([]));
-    const off = window.api.onAiDelta(({ reqId, delta }) => {
+    getPlatform()
+      .chatRoles()
+      .then(setRoles, () => setRoles([]));
+    const off = getPlatform().onAiDelta(({ reqId, delta }) => {
       if (reqId === reqRef.current) setStreaming((t) => (t == null ? delta : t + delta));
     });
-    const offAudio = window.api.onChatAudio(({ reqId, idx, file }) => {
+    const offAudio = getPlatform().onChatAudio(({ reqId, idx, file }) => {
       if (reqId === reqRef.current && voiceRef.current)
-        queueRef.current.add(idx, file ? window.api.mediaUrl(file) : '');
+        queueRef.current.add(idx, file ? getPlatform().mediaUrl(file) : '');
     });
     return () => {
       off();
       offAudio();
-      if (reqRef.current) window.api.aiCancel(reqRef.current);
+      if (reqRef.current) getPlatform().aiCancel(reqRef.current);
       queueRef.current.reset();
       if (recRef.current) recRef.current.cancel();
     };
@@ -95,7 +98,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       setPhase('thinking');
     }
     try {
-      const out = await window.api.chatTurn({
+      const out = await getPlatform().chatTurn({
         reqId,
         roleId: r.id,
         scene: r.id === 'custom' ? scene : '',
@@ -150,7 +153,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   }
 
   function stop() {
-    if (reqRef.current) window.api.aiCancel(reqRef.current);
+    if (reqRef.current) getPlatform().aiCancel(reqRef.current);
     queueRef.current.reset();
     setPhase('idle');
   }
@@ -171,16 +174,18 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
       return;
     }
     setVoice(true);
-    window.api.chatWarm().catch(() => {}); // 预热识别模型，第一句不用等加载
+    getPlatform()
+      .chatWarm()
+      .catch(() => {}); // 预热识别模型，第一句不用等加载
     // 把最后一句 AI 的话读出来（通常是开场白）
     const last = history[history.length - 1];
     if (last && last.role === 'assistant' && streaming == null) {
       try {
-        const a = await window.api.ttsOne({ text: last.content, voice: role.voice || undefined });
+        const a = await getPlatform().ttsOne({ text: last.content, voice: role.voice || undefined });
         // 配音回来前用户已经开始说话或者 AI 已经在回复了，就不再播开场白
         if (recRef.current || reqRef.current || !voiceRef.current) return;
         queueRef.current.reset();
-        queueRef.current.add(0, window.api.mediaUrl(a.file));
+        queueRef.current.add(0, getPlatform().mediaUrl(a.file));
         queueRef.current.finish(1);
       } catch (_) {}
     }
@@ -217,7 +222,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
     }
     setPhase('recognizing');
     try {
-      const r = await window.api.chatListen({
+      const r = await getPlatform().chatListen({
         reqId: `li-${Date.now()}`,
         bytes: new Uint8Array(out.buffer),
         mime: out.mime,
@@ -294,7 +299,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
   async function correctMine() {
     setReporting(true);
     try {
-      const r = await window.api.aiCorrect({
+      const r = await getPlatform().aiCorrect({
         reqId: `co-${Date.now()}`,
         text: userTurns.map((m) => m.content.trim()).join(' '),
         mode: 'spoken',
@@ -309,7 +314,7 @@ export default function ChatPanel({ onNoLlm, onLlmOk }) {
 
   async function addPhrase(phrase, sentence) {
     try {
-      await window.api.vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
+      await getPlatform().vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
       notify(tr('已加入生词本'), 'success');
     } catch (_) {
       notify(tr('加入生词本失败'), 'error');

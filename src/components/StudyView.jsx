@@ -13,6 +13,7 @@ import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const MODES = [
   { key: 'both', label: '中英' },
@@ -75,7 +76,7 @@ export default function StudyView() {
     const m = normalizeMode(mode || s.abMode);
     setCurrentIdx(idx);
     setAb({ idx, rec, mode: m, step: null });
-    const players = createAbPlayers({ index: idx, mineUrl: window.api.mediaUrl(rec.wavPath), balance: s.abBalance });
+    const players = createAbPlayers({ index: idx, mineUrl: getPlatform().mediaUrl(rec.wavPath), balance: s.abBalance });
     const cancel = runSequence(buildSequence(m, s.abLoops), players, {
       onStep: (step) => setAb((a) => (a && a.idx === idx ? { ...a, step } : a)),
       onDone: () => {
@@ -92,10 +93,10 @@ export default function StudyView() {
   const prosOn = !!(settings && settings.prosodyMarks);
   const prosKey = doc && doc.segments ? doc.segments.map((x) => x.id + ':' + x.text).join('|') : '';
   useEffect(() => {
-    if (!prosOn || !doc || !window.api.prosodyAnnotate) { setPros(null); return; }
+    if (!prosOn || !doc || !getPlatform().prosodyAnnotate) { setPros(null); return; }
     let alive = true;
     const list = doc.segments || [];
-    window.api.prosodyAnnotate(list.map((x) => x.text)).then((r) => {
+    getPlatform().prosodyAnnotate(list.map((x) => x.text)).then((r) => {
       if (!alive) return;
       const m = {};
       list.forEach((x, i) => { m[x.id] = r[i]; });
@@ -115,14 +116,14 @@ export default function StudyView() {
     const live = useStore.getState().doc;
     if (!live) return;
     const fixed = next.map((x, i) => ({ ...x, idx: i }));
-    await window.api.updateDoc(live.id, { segments: fixed });
+    await getPlatform().updateDoc(live.id, { segments: fixed });
     await refreshDoc(live.id);
     const nextIdx = Math.min(useStore.getState().currentIdx, Math.max(0, fixed.length - 1));
     useStore.setState({ currentIdx: nextIdx });
     if (retranslate) {
       // 改过文字的句子清空译文/配音，后台补齐，不阻塞继续使用
-      window.api.translateDoc(live.id, 'missing', true)
-        .then(() => window.api.ttsDoc(live.id, true, true))
+      getPlatform().translateDoc(live.id, 'missing', true)
+        .then(() => getPlatform().ttsDoc(live.id, true, true))
         .then(() => refreshDoc(live.id))
         .catch(() => {});
     }
@@ -239,7 +240,7 @@ export default function StudyView() {
   useEffect(() => {
     if (!wordPop || wordPop.detail || wordPop.loading === 'done') return;
     let alive = true;
-    window.api.vocabDefine({ word: wordPop.word, phrase: !!wordPop.phrase }).then((d) => {
+    getPlatform().vocabDefine({ word: wordPop.word, phrase: !!wordPop.phrase }).then((d) => {
       if (alive) setWordPop((p) => (p && p.word === wordPop.word ? { ...p, detail: d, loading: 'done' } : p));
     }).catch(() => {
       if (alive) setWordPop((p) => (p && p.word === wordPop.word ? { ...p, detail: null, loading: 'done' } : p));
@@ -261,7 +262,7 @@ export default function StudyView() {
   async function addPopWord() {
     if (!wordPop) return;
     try {
-      await window.api.vocabAdd({ word: wordPop.word, reason: 'manual', sentence: '', senZh: '' });
+      await getPlatform().vocabAdd({ word: wordPop.word, reason: 'manual', sentence: '', senZh: '' });
       setWordPop((p) => ({ ...p, added: true }));
       notify(tr('「{a}」已加入生词库', { a: wordPop.word }), 'success');
     } catch (_) { notify(tr('加入生词库失败'), 'error'); }
@@ -272,15 +273,15 @@ export default function StudyView() {
     const s = useStore.getState().settings || {};
     const voice = s.voice === 'original' ? (s.lastVoice || 'en-GB-SoniaNeural') : (s.voice || 'en-GB-SoniaNeural');
     try {
-      const r = await window.api.ttsOne({ text: wordPop.word, voice, rate: s.rate || 1 });
-      player.play({ src: window.api.mediaUrl(r.file) });
+      const r = await getPlatform().ttsOne({ text: wordPop.word, voice, rate: s.rate || 1 });
+      player.play({ src: getPlatform().mediaUrl(r.file) });
     } catch (_) {}
   }
 
   // 2.6.1：迷你窗 / 全局快捷键发来的命令在这里执行；当前句变化时广播给迷你窗
   useEffect(
     () =>
-      window.api.onRemote((d) => {
+      getPlatform().onRemote((d) => {
         const st = useStore.getState();
         const cur = st.doc;
         if (!d || !cur) return;
@@ -298,7 +299,7 @@ export default function StudyView() {
   useEffect(() => {
     if (!doc) return;
     const seg = doc.segments[currentIdx] || {};
-    window.api
+    getPlatform()
       .miniState({ title: doc.title, idx: currentIdx, total: doc.segments.length, en: seg.text || '', zh: seg.zh || '', theme: document.documentElement.getAttribute('data-theme') || 'light' })
       .catch(() => {});
   }, [doc && doc.id, currentIdx, doc && doc.segments[currentIdx] && doc.segments[currentIdx].zh]);
@@ -394,7 +395,7 @@ export default function StudyView() {
             >
               {tr('发音标注')}
             </button>
-            <button className="btn sm mini-open" title={tr('缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）')} onClick={() => window.api.miniToggle(true)}>
+            <button className="btn sm mini-open" title={tr('缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）')} onClick={() => getPlatform().miniToggle(true)}>
               {tr('迷你窗')}
             </button>
             {doc.segments.length > 1 && (
@@ -428,7 +429,7 @@ export default function StudyView() {
               onSelect={(k) => setCurrentIdx(k)}
               onPlay={(k) => { setCurrentIdx(k); playSeg(k); }}
               onShadow={(k) => requestShadow(k)}
-              onReplay={(rec) => player.play({ src: window.api.mediaUrl(rec.wavPath) })}
+              onReplay={(rec) => player.play({ src: getPlatform().mediaUrl(rec.wavPath) })}
               onCompare={(k, rec) => (ab && ab.idx === k ? stopAb() : startAb(k, rec))}
               comparing={!!ab && ab.idx === i}
               onHistory={(k) => setHistoryIdx(k)}
