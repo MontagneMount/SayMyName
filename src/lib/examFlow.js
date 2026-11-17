@@ -80,6 +80,9 @@ export function examReducer(s, a) {
       return { ...s, status: 'failed', error: a.error };
     case 'retry':
       return s.status === 'failed' ? { ...s, status: 'scoring', error: '' } : s;
+    case 'rescore':
+      // 审查 2026-11-17：模型漏给了某项分数时，用户可以手动重新评分（不自动重试，避免重复扣费）
+      return s.status === 'done' ? { ...s, status: 'scoring', result: null, error: '' } : s;
     case 'reset':
       return initialState;
     default:

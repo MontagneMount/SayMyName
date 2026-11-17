@@ -655,8 +655,8 @@ module.exports = [
       for (let i = 0; i < 80 && !document.querySelector('.exam-report'); i++) await new Promise((r) => setTimeout(r, 100));
     })()`,
     wait: 400,
-    check: ['.exam-overall-num', '.exam-overall-label', '.exam-band-name', '.exam-band-val', '.exam-disclaimer', '.exam-comment', '.exam-list li', '.exam-better-text'],
-    expect: `document.querySelector('.exam-overall-num').textContent === '6.0' && document.querySelectorAll('.exam-band-row').length === 4 && /仅供练习参考/.test(document.querySelector('.exam-report .exam-disclaimer').textContent) && /indie pop/.test(document.querySelector('.exam-better-text').textContent) && /8 题/.test(document.querySelector('.exam-transcript summary').textContent)`,
+    check: ['.exam-overall-num', '.exam-overall-label', '.exam-band-name', '.exam-band-val', '.exam-band-na', '.exam-disclaimer', '.exam-comment', '.exam-list li', '.exam-better-text'],
+    expect: `document.querySelector('.exam-overall-num').textContent === '6.0' && document.querySelector('.exam-overall-label').textContent.includes('不是雅思总分') && document.querySelector('.exam-band-na').textContent === '发音未评估' && !/粗估/.test(document.querySelector('.exam-disclaimer').textContent) && document.querySelectorAll('.exam-band-row').length === 4 && /仅供练习参考/.test(document.querySelector('.exam-report .exam-disclaimer').textContent) && /indie pop/.test(document.querySelector('.exam-better-text').textContent) && /8 题/.test(document.querySelector('.exam-transcript summary').textContent)`,
     after: `(async () => { ${clickText('.exam-actions .btn', '再考一次')}; ${clickText('.ai-tabs .mode-btn', '对话陪练')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
   {

@@ -11,7 +11,7 @@ const BAND_ROWS = [
   ['fc', '流利与连贯', 'Fluency & Coherence'],
   ['lr', '词汇丰富度', 'Lexical Resource'],
   ['gra', '语法多样性与准确性', 'Grammatical Range & Accuracy'],
-  ['p', '发音（参考）', 'Pronunciation'],
+  ['p', '发音', 'Pronunciation'],
 ];
 
 /** 雅思口语模考（规划 2.2.2）：三部分计时答题 → AI 按转写评 FC / LR / GRA，发音用本地指标估 */
@@ -252,9 +252,14 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
   return (
     <div className="ai-card exam-card exam-report">
       <div className="exam-report-head">
+        {/* 审查 2026-11-17：发音没有可靠证据时不给看似完整的总分，只给已评项目的平均并写明 */}
         <div className="exam-overall">
-          <span className="exam-overall-num">{r.overall == null ? '—' : r.overall.toFixed(1)}</span>
-          <span className="exam-overall-label">{tr('总分（估）')}</span>
+          <span className="exam-overall-num">
+            {r.overall != null ? r.overall.toFixed(1) : r.assessedAvg != null ? r.assessedAvg.toFixed(1) : '—'}
+          </span>
+          <span className="exam-overall-label">
+            {r.overall != null ? tr('总分（估）') : tr('已评 {n} 项平均（不是雅思总分）', { n: r.assessed || 0 })}
+          </span>
         </div>
         <div className="exam-bands">
           {BAND_ROWS.map(([k, zh, en]) => (
@@ -263,14 +268,33 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
               <div className="bar-track">
                 <div className="bar-fill" style={{ width: `${((r.bands[k] || 0) / 9) * 100}%` }} />
               </div>
-              <span className="exam-band-val">{r.bands[k] == null ? '—' : r.bands[k].toFixed(1)}</span>
+              <span className={`exam-band-val ${r.bands[k] == null ? 'exam-band-na' : ''}`}>
+                {r.bands[k] != null
+                  ? r.bands[k].toFixed(1)
+                  : k === 'p'
+                    ? tr('发音未评估')
+                    : (r.missing || []).includes(k)
+                      ? tr('模型没给出')
+                      : '—'}
+              </span>
             </div>
           ))}
         </div>
       </div>
       <div className="exam-disclaimer">
-        仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{r.model || tr('模型')}）；发音分只根据语速
-        {r.stats.wpm ? tr(' {a} 词/分钟', { a: r.stats.wpm }) : ''}和停顿词粗估。
+        {tr(
+          '仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{a}）。AI 听不到声音，发音未评估，所以没有雅思总分。',
+          { a: r.model || tr('模型') },
+        )}
+        {r.stats && r.stats.wpm
+          ? tr('练习反馈：语速约 {a} 词/分钟，停顿词占 {b}%。', {
+              a: r.stats.wpm,
+              b: Math.round((r.stats.fillerRate || 0) * 100),
+            })
+          : ''}
+        {r.missing && r.missing.length
+          ? tr('有 {n} 项模型没给出分数，可以点「重新评分」再试。', { n: r.missing.length })
+          : ''}
       </div>
       {['fc', 'lr', 'gra'].map((k) =>
         r.comments[k] ? (
@@ -318,6 +342,11 @@ export default function MockExamView({ onNoLlm, onLlmOk }) {
         ))}
       </details>
       <div className="exam-actions">
+        {r.missing && r.missing.length ? (
+          <button className="btn exam-rescore" onClick={() => dispatch({ type: 'rescore' })}>
+            {tr('重新评分')}
+          </button>
+        ) : null}
         <button className="btn primary" onClick={() => dispatch({ type: 'reset' })}>
           {tr('再考一次')}
         </button>

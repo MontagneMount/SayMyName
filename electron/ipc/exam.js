@@ -1,7 +1,7 @@
 /**
  * 雅思口语模考 IPC（规划 2.2.2）
  * exam:new   ()                               → 抽好的一套题（{ placeholder, part1, part2, part3 }）
- * exam:score ({ reqId, exam, answers })       → { bands:{fc,lr,gra,p}, overall, comments, strengths, improve, betterAnswer, stats }
+ * exam:score ({ reqId, exam, answers })       → { bands:{fc,lr,gra,p:null}, overall:null, assessedAvg, missing, comments, strengths, improve, betterAnswer, stats }
  *            answers: [{ part, question, text, seconds }]；取消用 ai:cancel
  */
 const path = require('path');
@@ -31,7 +31,7 @@ function register(ipcMain, ctx) {
     if (ctx.aiRunning) ctx.aiRunning.set(id, ac);
     try {
       const r = await scoreExam(ctx.getLlm(), exam, Array.isArray(answers) ? answers : [], { signal: ac.signal });
-      if (ctx.onEvent) ctx.onEvent({ type: 'ai.exam', overall: r.overall });
+      if (ctx.onEvent) ctx.onEvent({ type: 'ai.exam', overall: r.overall, assessedAvg: r.assessedAvg });
       return r;
     } catch (err) {
       throw new Error(`${(err && err.code) || 'ERROR'}|${(err && err.message) || err}`);

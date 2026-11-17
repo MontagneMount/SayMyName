@@ -1383,5 +1383,12 @@
   "（后面还有 {n} 个包）": " ({n} more pack(s) after this)",
   "语速趋势 · 平均 ": "Pace trend · average ",
   " 字/分": " chars/min",
-  "按天统计：当天每次跟读的语速（每分钟字数）求平均": "Daily average of your shadowing pace (characters per minute)"
+  "按天统计：当天每次跟读的语速（每分钟字数）求平均": "Daily average of your shadowing pace (characters per minute)",
+  "已评 {n} 项平均（不是雅思总分）": "Average of {n} rated parts (not an IELTS overall band)",
+  "发音未评估": "Not assessed",
+  "模型没给出": "Not given",
+  "仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{a}）。AI 听不到声音，发音未评估，所以没有雅思总分。": "For practice only, not an official score. The three bands come from the AI reading the transcript ({a}). The AI cannot hear you, so pronunciation is not assessed and there is no IELTS overall band.",
+  "练习反馈：语速约 {a} 词/分钟，停顿词占 {b}%。": "Practice feedback: about {a} words per minute, fillers {b}%.",
+  "有 {n} 项模型没给出分数，可以点「重新评分」再试。": "The model did not give {n} band(s); click \"Score again\" to retry.",
+  "重新评分": "Score again"
 }

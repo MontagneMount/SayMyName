@@ -115,12 +115,15 @@ test('ielts：validate 清洗分数、buildMessages 不让模型评发音', () =
     },
     { wpm: 120, fillerRate: 0 },
   );
-  assert.deepEqual(r.bands, { fc: 6.5, lr: 7, gra: 9, p: 6.5 });
-  assert.equal(r.overall, 7.5); // 7.25 → 7.5
+  // 审查 2026-11-17：发音没有可靠证据 → 未评估（null），不给雅思总分，只给已评三项平均
+  assert.deepEqual(r.bands, { fc: 6.5, lr: 7, gra: 9, p: null });
+  assert.equal(r.overall, null);
+  assert.equal(r.assessedAvg, 7.5);
+  assert.equal(r.pronunciation, 'unassessed');
   assert.equal(r.improve.length, 3);
   assert.equal(r.betterAnswer.answer, 'Model answer.');
   assert.throws(
-    () => ielts.validate({ fc: 6 }, {}),
+    () => ielts.validate({}, {}),
     (e) => e.code === 'BAD_JSON',
   );
   const msgs = ielts.buildMessages(EXAM, [{ part: 'Part 1', question: 'q1', text: '' }]);
@@ -142,4 +145,23 @@ test('ielts：scoreExam 调模型（json 路由 explain），没回答时报 EMP
   assert.equal(r.bands.gra, 5.5);
   assert.equal(r.model, 'm');
   await assert.rejects(ielts.scoreExam(llm, EXAM, [{ text: ' ' }]), (e) => e.code === 'EMPTY');
+});
+
+test('审查：模型返回 fc: null 时不当 0 分；只给已评项目，标出缺的', () => {
+  const r = ielts.validate({ fc: null, lr: 7, gra: 7 }, { wpm: 120, fillerRate: 0 });
+  assert.equal(r.bands.fc, null);
+  assert.deepEqual(r.missing, ['fc']);
+  assert.equal(r.assessed, 2);
+  assert.equal(r.assessedAvg, 7); // 之前把 null 当 0，总分显示 5
+  assert.equal(r.overall, null);
+  const r2 = ielts.validate({ fc: '', lr: undefined, gra: 6 }, {});
+  assert.deepEqual(r2.missing, ['fc', 'lr']);
+  assert.equal(r2.assessedAvg, 6);
+});
+
+test('审查：评分结果页可以手动重新评分', async () => {
+  const { examReducer } = await import('../../src/lib/examFlow.js');
+  const done = { status: 'done', result: { overall: null }, error: '' };
+  assert.equal(examReducer(done, { type: 'rescore' }).status, 'scoring');
+  assert.equal(examReducer({ status: 'running' }, { type: 'rescore' }).status, 'running');
 });
