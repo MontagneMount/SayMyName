@@ -21,6 +21,7 @@ import ProtocolImport from './components/ProtocolImport.jsx';
 import { BadgeWatcher } from './components/stats/BadgeWall.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
 import { applyReading, labelIconButtons } from './lib/a11y.js';
+import WebPackPicker from './components/WebPackPicker.jsx';
 import { IconBook, IconEdit, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
 import { getPlatform, platformName } from './platform/index.js';
 
@@ -45,6 +46,7 @@ export default function App() {
   const busy = useStore((s) => s.busy);
   const progress = useStore((s) => s.progress);
   const toast = useStore((s) => s.toast);
+  const packPick = useStore((s) => s.packPick);
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -238,6 +240,7 @@ export default function App() {
           {view === 'settings' && <SettingsView />}
           {tourOn && <Tour onDone={finishTour} />}
           {ready && <ProtocolImport />}
+          {packPick && <WebPackPicker />}
           {autoReport && <ReportModal kind={autoReport.kind} onClose={closeReport} />}
         </main>
       </div>

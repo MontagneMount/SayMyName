@@ -7,7 +7,7 @@
 import { createDocStore } from './webStore.js';
 import { buildWebDoc, buildWebFileDoc, WEB_FILE_ACCEPT } from './webImport.js';
 import { listVoices } from '../lib/webSpeech.js';
-import { exportWebPack, importWebPack, FORMAT } from './webPack.js';
+import { exportWebPack, importWebPack, previewWebPack, FORMAT } from './webPack.js';
 
 const UNSUPPORTED = '网页版暂不支持这个功能';
 const SETTINGS_KEY = 'ms.settings';
@@ -95,9 +95,18 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       downloadBytes(r.bytes, r.name);
       return { file: r.name, bytes: r.bytes.length, docs: r.docs, audio: 0, web: true };
     },
-    packImport: async (file) => {
+    // 3.2 导入前逐篇预览（Q85）：标出这个浏览器里已经导入过的篇目（同一个包 id + 包内 id）
+    packPreview: async (file) => {
       if (!file || !(file.bytes instanceof Uint8Array)) throw new Error(UNSUPPORTED);
-      const r = importWebPack(file.bytes);
+      const r = previewWebPack(file.bytes);
+      const have = new Set(
+        (await docStore.getDocs()).filter((d) => d.pack && d.pack.id).map((d) => `${d.pack.id}/${d.pack.docId}`),
+      );
+      return { ...r, docs: r.docs.map((d) => ({ ...d, imported: have.has(`${r.pack.id}/${d.id}`) })) };
+    },
+    packImport: async (file, { only = null } = {}) => {
+      if (!file || !(file.bytes instanceof Uint8Array)) throw new Error(UNSUPPORTED);
+      const r = importWebPack(file.bytes, { only });
       for (const d of r.docs) await docStore.upsertDoc(d);
       return r;
     },

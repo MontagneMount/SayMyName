@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import * as player from './lib/player.js';
 import { translate } from './i18n/translate.js';
 import enDict from './i18n/locales/en.json';
-import { getPlatform } from './platform/index.js';
+import { getPlatform, platformName } from './platform/index.js';
 import { voiceForDoc } from './lib/learnLang.js';
 
 const api = getPlatform();
@@ -176,6 +176,12 @@ export const useStore = create((set, get) => ({
         const name = String(p).split(/[\\/]/).pop() || '素材';
         set((st) => ({ tasks: [{ id: taskId, title: name, kind: 'file', percent: 15, phase: '读取素材…' }, ...st.tasks] }));
         try {
+          if (platformName() === 'web' && p && p.bytes && String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
+            // 3.2 网页版素材包：先弹逐篇选择框（WebPackPicker），选好再导入
+            const preview = await api.packPreview(p);
+            set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId), packPick: { file: p, ...preview } }));
+            continue;
+          }
           if (String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
             // 1.1.6 素材包：一个包里可能有多篇，配音和译文通常已经带着
             const r = await api.packImport(p);
@@ -212,6 +218,32 @@ export const useStore = create((set, get) => ({
       }
     } finally {
       set({ busy: false, progress: null });
+    }
+  },
+
+  // 3.2 网页版素材包逐篇选择：packPick = { file, pack, docs }；确认后只导入选中的篇目
+  packPick: null,
+  closePackPick: () => set({ packPick: null }),
+  importPackPicked: async (ids) => {
+    const pick = get().packPick;
+    if (!pick || !ids || !ids.length) return;
+    set({ busy: true });
+    try {
+      const r = await api.packImport(pick.file, { only: ids });
+      const fresh = await api.getDocs();
+      set({ docs: fresh, packPick: null });
+      const last = fresh.find((d) => d.id === r.docs[r.docs.length - 1].id) || r.docs[r.docs.length - 1];
+      set({ doc: last, activeId: last.id, currentIdx: 0, view: 'study' });
+      const en = get().settings && get().settings.uiLang === 'en' ? enDict : null;
+      get().notify(
+        r.skippedAudio
+          ? translate(en, '已导入 {n} 个素材（{a} 句配音没带过来，网页版只取文字）', { n: r.docs.length, a: r.skippedAudio })
+          : `已导入 ${r.docs.length} 个素材`,
+      );
+    } catch (e) {
+      get().notify(e.message || '导入失败', 'error');
+    } finally {
+      set({ busy: false });
     }
   },
 

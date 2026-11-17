@@ -1360,5 +1360,15 @@
   "换浏览器或换电脑前备份；桌面版也能导入": "Back up before switching browser or computer; the desktop app can import it too",
   "网页版的素材、设置和跟读录音都存在这个浏览器里；清除浏览器数据或换浏览器就没了，请定期「导出全部素材」备份（录音不在包里）。": "On the web, materials, settings and recordings live in this browser; clearing browser data or switching browsers loses them, so use \"Export all materials\" to back up regularly (recordings are not included).",
   "已导入 {n} 个素材（{a} 句配音没带过来，网页版只取文字）": "Imported {n} materials ({a} voice clips skipped; the web version imports text only)",
-  "素材包格式不对：": "Invalid pack format: "
+  "素材包格式不对：": "Invalid pack format: ",
+  "导入素材包：{a}": "Import pack: {a}",
+  "来源：{a}": "Source: {a}",
+  "许可证：{a}": "License: {a}",
+  "包里有 {a} 句配音，网页版只导入文字和时间轴。": "The pack has {a} voice clips; the web version imports text and timing only.",
+  "全选（{a} 篇）": "Select all ({a})",
+  "导入所选（{a} 篇）": "Import selected ({a})",
+  "来自「{a}」": "From \"{a}\"",
+  "素材包里没有要导入的素材": "The pack has nothing to import",
+  "导入失败": "Import failed",
+  "{a} 字 · {b} 句": "{a} chars · {b} sentences"
 }

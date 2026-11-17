@@ -1925,3 +1925,15 @@ textarea:focus-visible,
   box-shadow: var(--shadow, 0 2px 10px rgba(0, 0, 0, 0.12));
   pointer-events: none;
 }
+/* 3.2 网页版素材包逐篇选择 */
+.web-pack-modal { width: min(680px, 92vw); }
+.web-pack-source div { margin-top: 2px; }
+.web-pack-all { font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; }
+.web-pack-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
+.web-pack-item { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; background: var(--panel-2); cursor: pointer; }
+.web-pack-item.on { border-color: var(--accent); }
+.web-pack-item input { margin-top: 3px; }
+.web-pack-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.web-pack-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.web-pack-title { font-weight: 600; color: var(--ink); font-size: 13.5px; }
+.doc-pack { color: var(--ink-3); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

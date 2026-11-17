@@ -158,8 +158,8 @@ export function exportWebPack(docs, { meta = {}, app = {}, now = () => new Date(
   return { bytes, name: `${safeName}.${FORMAT}`, docs: list.length, manifest };
 }
 
-/** 导入：返回 { manifest, docs, skippedAudio }；每篇分配新 id，配音 / 原声跳过 */
-export function importWebPack(input, { now = () => new Date() } = {}) {
+/** 读包（只解 JSON）+ 校验 manifest，返回 { manifest, json } */
+function readWebPack(input) {
   const buf = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (buf.length > LIMITS.packBytes) throw new PackError(`素材包太大（${Math.round(buf.length / 1048576)} MB）`);
   let total = 0;
@@ -198,7 +198,57 @@ export function importWebPack(input, { now = () => new Date() } = {}) {
   if (manifest === undefined) throw new PackError('素材包缺少 manifest.json');
   const errs = validateManifest(manifest);
   if (errs.length) throw new PackError('素材包格式不对：' + errs.join('；'));
-  const items = manifest.docs.map((d) => {
+  return { manifest, json };
+}
+
+/** 包信息（来源、许可证、作者），预览和导入后的 doc.pack 共用 */
+const packInfo = (m) => ({
+  id: m.id,
+  title: m.title,
+  version: m.version,
+  license: m.license || '',
+  source: m.source || '',
+  author: m.author || '',
+  description: m.description || '',
+});
+
+/**
+ * 3.2 导入前预览（和桌面版素材库一样逐篇选）：每篇的标题、句数、词数、第一句和译文
+ * @returns {{ pack: object, docs: { id, title, level, sentences, words, preview, previewZh, audio }[] }}
+ */
+export function previewWebPack(input) {
+  const { manifest, json } = readWebPack(input);
+  const docs = manifest.docs.map((d) => {
+    const doc = json(d.file);
+    if (doc === undefined) throw new PackError(`素材包缺少 ${d.file}`);
+    const e = validateDoc(doc, d.id);
+    if (e.length) throw new PackError(e.join('；'));
+    const texts = doc.segments.map((s) => s.text);
+    const words = texts.reduce(
+      (n, t) => n + (String(t).match(/[A-Za-z0-9'’-]+|[\u3040-\u30ff\u4e00-\u9fff]/g) || []).length,
+      0,
+    );
+    return {
+      id: d.id,
+      title: doc.title || d.title || '',
+      level: doc.level || d.level || '',
+      lang: doc.lang || 'en',
+      sentences: texts.length,
+      words,
+      preview: texts[0] || '',
+      previewZh: (doc.segments[0] && doc.segments[0].zh) || '',
+      audio: doc.segments.filter((s) => s.audio).length,
+    };
+  });
+  return { pack: { ...packInfo(manifest), createdAt: manifest.createdAt || '' }, docs };
+}
+
+/** 导入：返回 { manifest, docs, skippedAudio }；每篇分配新 id，配音 / 原声跳过；only：只导入这几篇 */
+export function importWebPack(input, { now = () => new Date(), only = null } = {}) {
+  const { manifest, json } = readWebPack(input);
+  const wanted = Array.isArray(only) ? manifest.docs.filter((d) => only.includes(d.id)) : manifest.docs;
+  if (!wanted.length) throw new PackError('素材包里没有要导入的素材');
+  const items = wanted.map((d) => {
     const doc = json(d.file);
     if (doc === undefined) throw new PackError(`素材包缺少 ${d.file}`);
     const e = validateDoc(doc, d.id);
@@ -232,6 +282,7 @@ export function importWebPack(input, { now = () => new Date() } = {}) {
         docId: d.id,
         license: manifest.license || '',
         source: manifest.source || '',
+        author: manifest.author || '',
       },
     };
   });
