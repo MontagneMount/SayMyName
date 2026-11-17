@@ -86,9 +86,8 @@ export default function SpellingView() {
   const [hintText, setHintText] = useState('');
   const [peeked, setPeeked] = useState(false);
   const [viewedHint, setViewedHint] = useState(false);
-  const [bankCount, setBankCount] = useState(0);
+  const [, setBankCount] = useState(0);
   const reinserted = useRef(new Set());
-  const mounted = useRef(false);
   const inputRef = useRef(null);
 
   const keys = {

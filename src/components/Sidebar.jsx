@@ -3,7 +3,7 @@ import GenerateModal from './GenerateModal.jsx';
 import SourcesModal from './SourcesModal.jsx';
 import { useStore } from '../store.js';
 import { useT } from '../i18n/index.js';
-import { IconPlus, IconLink, IconTrash, IconText, IconSearch } from './Icons.jsx';
+import { IconPlus, IconLink, IconText, IconSearch } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import QueuePanel from './QueuePanel.jsx';
@@ -172,7 +172,6 @@ export default function Sidebar() {
         )}
         {shownDocs.map((d) => {
           const isPinned = pinned.includes(d.id);
-          const baseIdx = docs.findIndex((x) => x.id === d.id);
           return (
             <div
               key={d.id}

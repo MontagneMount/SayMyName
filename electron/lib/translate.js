@@ -6,7 +6,6 @@ const crypto = require('crypto');
 const { extractJson } = require('./llm');
 
 const cache = new Map();
-const EMIT = 1000;
 
 function key(text, provider) {
   return crypto.createHash('sha1').update(provider + '|' + text).digest('hex');
