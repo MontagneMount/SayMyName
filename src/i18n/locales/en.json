@@ -1411,5 +1411,9 @@
   "美式示范": "US demo",
   "示范用美音 Jenny 朗读，音标按美式（CMUdict）": "The demo is read by Jenny (American accent); phonetics follow American CMUdict",
   "美式规则": "US rules",
-  "连读、弱读、闪音按美式规则标注；英式口音不含闪音，可以忽略": "Linking, weak forms and flaps follow American rules; British accents have no flap, so you can ignore it"
+  "连读、弱读、闪音按美式规则标注；英式口音不含闪音，可以忽略": "Linking, weak forms and flaps follow American rules; British accents have no flap, so you can ignore it",
+  "跟读录音没有词级时间戳，词边界按字母数比例估算，可能差一两个词": "Recordings have no word-level timestamps; word boundaries are estimated from word length and may be off by a word or two",
+  "词边界（估算）": "Word boundaries (estimated)",
+  "跟读录音没有词级时间戳，停顿位置按有声时长和词长比例估算": "Recordings have no word-level timestamps; pause positions are estimated from speech duration and word length",
+  "位置为估算": "Positions estimated"
 }

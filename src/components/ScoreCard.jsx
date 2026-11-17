@@ -138,6 +138,11 @@ export default function ScoreCard({ result, index = null }) {
         <div className="pace-block">
           <div className="pace-head">
             <span className="pace-title">{tr('语速与停顿')}</span>
+            {pace.estimated ? (
+              <span className="pace-est" title={tr('跟读录音没有词级时间戳，停顿位置按有声时长和词长比例估算')}>
+                {tr('位置为估算')}
+              </span>
+            ) : null}
             <span className="pace-wpm">
               {tr('你')} <b>{pace.wpm}</b> {pace.unit === 'cpm' ? tr('字/分') : tr('词/分')}
               {pace.refWpm ? (
@@ -165,7 +170,7 @@ export default function ScoreCard({ result, index = null }) {
                   <span className="pace-word">{w}</span>
                   {p ? (
                     <span
-                      className={`pace-mark ${p.kind}`}
+                      className={`pace-mark ${p.kind}${pace.estimated ? ' est' : ''}`}
                       title={
                         pace.unit === 'cpm'
                           ? p.kind === 'ok'
@@ -176,7 +181,7 @@ export default function ScoreCard({ result, index = null }) {
                             : tr('停在了意群中间，读的时候尽量连起来')
                       }
                     >
-                      | {p.duration}s
+                      {pace.estimated ? '≈' : '|'} {p.duration}s
                     </span>
                   ) : null}{' '}
                 </React.Fragment>
