@@ -43,6 +43,19 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
     voices: () => listVoices(),
     webRecSave: (req) => docStore.saveRec(req),
     webRecGet: (req) => docStore.getRec(req),
+    // 3.2 浏览器存储情况 + 清理无主录音；quota / usage 来自 navigator.storage.estimate（浏览器给的估算，没有就不显示）
+    webStorageInfo: async () => {
+      const u = await docStore.usage();
+      let est = null;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate)
+          est = await navigator.storage.estimate();
+      } catch (_) {
+        est = null;
+      }
+      return { ...u, backend: docStore.backend, used: est ? est.usage || 0 : null, quota: est ? est.quota || 0 : null };
+    },
+    webCleanup: () => docStore.cleanupRecs(),
     // 3.2 粘贴导入：只断句和估算时间轴，存进 IndexedDB（翻译、配音要桌面版）
     importText: async ({ text, title, lang } = {}) => {
       const s = readSettings(store);

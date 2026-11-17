@@ -44,8 +44,11 @@ export default function AiModelsCard({ notify }) {
 
   useEffect(() => {
     if (!api || !api.llmPresets) return;
-    api.llmPresets().then(setPresets);
-    refresh();
+    api
+      .llmPresets()
+      .then(setPresets)
+      .catch(() => {});
+    refresh().catch(() => {});
   }, [refresh]);
 
   if (!data) return null;

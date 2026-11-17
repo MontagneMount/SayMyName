@@ -153,3 +153,18 @@ test('3.2 网页版删素材：连同它的跟读录音一起删，别的素材�
     assert.deepEqual([...(await st.getRec({ docId: 'b', segId: 's1' })).bytes], [3]);
   }
 });
+
+test('3.2 网页版存储情况和清理无主录音', async () => {
+  for (const backend of [createMemoryBackend(), createIdbBackend(fakeIdb(), 'recs3')]) {
+    const st = createDocStore(backend);
+    await st.upsertDoc({ id: 'a', title: 'A', segments: [] });
+    await st.saveRec({ docId: 'a', segId: 's1', bytes: new Uint8Array(10) });
+    // 模拟老版本：素材删了录音还在
+    await st.saveRec({ docId: 'gone', segId: 's1', bytes: new Uint8Array(30) });
+    await st.saveRec({ docId: 'gone', segId: 's2', bytes: new Uint8Array(5) });
+    assert.deepEqual(await st.usage(), { docs: 1, recs: 3, recBytes: 45 });
+    assert.deepEqual(await st.cleanupRecs(), { removed: 2, bytes: 35 });
+    assert.deepEqual(await st.usage(), { docs: 1, recs: 1, recBytes: 10 });
+    assert.deepEqual(await st.cleanupRecs(), { removed: 0, bytes: 0 });
+  }
+});

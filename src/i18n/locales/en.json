@@ -1341,5 +1341,14 @@
   "停顿 {a} 处：合理 {b} 处，不太自然 {c} 处": "{a} pauses: {b} natural, {c} awkward",
   "（停顿位置按时长比例估算，可能差一个文节）": " (pause positions are estimated from timing and may be off by one phrase)",
   "网页版只能导入 TXT / SRT / VTT / LRC；音视频、PDF、Word 请用桌面版": "The web version can only import TXT / SRT / VTT / LRC; use the desktop app for audio, video, PDF and Word",
-  "网页版可导入 TXT / SRT / VTT / LRC 文件或粘贴文字；音视频、链接、AI 生成请用桌面版": "The web version imports TXT / SRT / VTT / LRC files or pasted text; use the desktop app for audio, video, links and AI generation"
+  "网页版可导入 TXT / SRT / VTT / LRC 文件或粘贴文字；音视频、链接、AI 生成请用桌面版": "The web version imports TXT / SRT / VTT / LRC files or pasted text; use the desktop app for audio, video, links and AI generation",
+  "浏览器存储": "Browser storage",
+  "网页版的素材、设置和跟读录音都存在这个浏览器里；清除浏览器数据或换浏览器就没了，重要的素材请用桌面版。": "In the web version, materials, settings and recordings live in this browser; clearing browser data or switching browsers loses them. Use the desktop app for anything important.",
+  "素材 {a} 篇 · 录音 {b} 条（{c}）": "{a} materials · {b} recordings ({c})",
+  " · 本站已用 {a} / 可用约 {b}": " · this site uses {a} of about {b}",
+  " · 当前浏览器不能长期保存（隐私模式？），关掉页面就没了": " · this browser can't keep data (private mode?); it will be lost when the page closes",
+  "删掉素材已经不在的录音": "Delete recordings whose material no longer exists",
+  "清理无主录音": "Clean up orphaned recordings",
+  "清理了 {a} 条录音，释放 {b}": "Removed {a} recordings, freed {b}",
+  "没有需要清理的录音": "No recordings to clean up"
 }

@@ -235,6 +235,42 @@ app.whenReady().then(async () => {
       out[theme + 'Ja'] = f;
     }
   }
+  // 3.2 设置里的「浏览器存储」：塞一条没有素材的旧录音 → 显示条数 → 点「清理无主录音」→ 少一条
+  info.storage = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    await new Promise((resolve) => {
+      const r = indexedDB.open('m-shadow');
+      r.onsuccess = () => {
+        const tx = r.result.transaction('recs', 'readwrite');
+        tx.objectStore('recs').put({ id: 'gone:s1', docId: 'gone', segId: 's1', mime: 'audio/webm', bytes: new Uint8Array(2048), at: Date.now() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      };
+      r.onerror = () => resolve();
+    });
+    document.querySelector('.top-right .iconb[title="设置"]').click();
+    for (let i = 0; i < 30 && !document.querySelector('.web-storage-line'); i++) await sleep(100);
+    for (let i = 0; i < 30 && /读取中/.test(document.querySelector('.web-storage-line').textContent); i++) await sleep(100);
+    const before = document.querySelector('.web-storage-line').textContent;
+    document.querySelector('.web-storage-card').scrollIntoView({ block: 'center' });
+    return { before };
+  })()`);
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 400));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-storage.png`);
+      fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
+      out[theme + 'Storage'] = f;
+    }
+  }
+  info.storage.after = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const before = document.querySelector('.web-storage-line').textContent;
+    document.querySelector('.web-cleanup').click();
+    for (let i = 0; i < 30 && document.querySelector('.web-storage-line').textContent === before; i++) await sleep(100);
+    return document.querySelector('.web-storage-line').textContent;
+  })()`);
   console.log('WEB_RESULT ' + JSON.stringify({ ...info, errors, shots: out }));
   app.exit(0);
 });
