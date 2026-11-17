@@ -30,6 +30,10 @@ const EXPORT_OPTIONS = [
   { key: 'srt', label: 'SRT 字幕' },
 ];
 
+// 素材包里的来源 / 许可证代号显示成中文（和 PackPicker 一致）
+const PACK_TEXT = { 'CC0-1.0': 'CC0 公有领域', original: '原创' };
+const packText = (v) => (v ? tr(PACK_TEXT[v] || v) : '');
+
 export default function StudyView() {
   const doc = useStore((s) => s.doc);
   const currentIdx = useStore((s) => s.currentIdx);
@@ -387,13 +391,15 @@ export default function StudyView() {
               <span>{tr('{a} 句', { a: segs.length })}</span>
               {doc.duration ? <span>{fmtTime(doc.duration)}</span> : null}
               {scored ? <span>{tr('均分 {a}', { a: avg })}</span> : null}
-              {isWeb && doc.pack && doc.pack.title ? (
+              {/* Q85 选 B：桌面版也显示素材来自哪个包和原始署名 */}
+              {doc.pack && doc.pack.title ? (
                 <span
                   className="doc-pack"
-                  title={[doc.pack.source, doc.pack.license, doc.pack.author].filter(Boolean).join(' · ')}
+                  title={[packText(doc.pack.source), packText(doc.pack.license), doc.pack.author].filter(Boolean).join(' · ')}
                 >
                   {tr('来自「{a}」', { a: doc.pack.title })}
-                  {doc.pack.source ? ` · ${doc.pack.source}` : ''}
+                  {doc.pack.source ? ` · ${packText(doc.pack.source)}` : ''}
+                  {doc.pack.author ? ` · ${doc.pack.author}` : ''}
                 </span>
               ) : null}
             </div>
