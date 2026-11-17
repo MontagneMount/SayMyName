@@ -11,3 +11,18 @@ test('3.6 学习语言选项：英语排第一（默认），每个选项在主�
   assert.equal(learnLangLabel('xx'), '英语');
   assert.equal(learnLangLabel('ja'), '日语（试验）');
 });
+
+test('3.6 日语素材显示：音色和按钮名按素材语言，英语素材完全不变', async () => {
+  const { voiceForDoc, modeLabel, LANG_VOICES } = await import('../../src/lib/learnLang.js');
+  const s = { voice: 'en-GB-SoniaNeural' };
+  assert.equal(voiceForDoc({ id: 'a' }, s), 'en-GB-SoniaNeural');
+  assert.equal(voiceForDoc(null, s), 'en-GB-SoniaNeural');
+  assert.equal(voiceForDoc({ lang: 'ja' }, s), LANG_VOICES.ja[0].name);
+  assert.equal(voiceForDoc({ lang: 'ja' }, { ...s, jaVoice: 'ja-JP-KeitaNeural' }), 'ja-JP-KeitaNeural');
+  assert.equal(voiceForDoc({ lang: 'ja' }, { ...s, jaVoice: 'en-US-AriaNeural' }), 'ja-JP-NanamiNeural');
+  assert.equal(modeLabel('both', '中英'), '中英');
+  assert.equal(modeLabel('en', '英文', 'en'), '英文');
+  assert.equal(modeLabel('both', '中英', 'ja'), '中日');
+  assert.equal(modeLabel('en', '英文', 'ja'), '原文');
+  assert.equal(modeLabel('zh', '中文', 'ja'), '中文');
+});

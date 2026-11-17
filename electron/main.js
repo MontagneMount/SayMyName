@@ -1210,7 +1210,7 @@ function registerIpc() {
     if (!doc) throw new Error('素材不存在');
     const s = { ...store.getSettings() };
     if (s.voice === 'original') s.voice = s.lastVoice || tts.DEFAULT_VOICE;
-    s.voice = voiceFor(doc.lang, s.voice); // 3.6：日语素材用日语音色，英语不变
+    if (doc.lang) s.voice = voiceFor(doc.lang, s[doc.lang + 'Voice'] || s.voice); // 3.6：日语素材用日语音色，英语不变
     const list = onlyMissing ? doc.segments.filter((x) => !x.ttsFile) : doc.segments;
     let done = 0;
     for (const seg of list) {

@@ -14,6 +14,7 @@ import { fmtTime } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform } from '../platform/index.js';
+import { modeLabel } from '../lib/learnLang.js';
 
 const MODES = [
   { key: 'both', label: '中英' },
@@ -374,7 +375,7 @@ export default function StudyView() {
                   className={`mode-btn ${displayMode === m.key ? 'on' : ''}`}
                   onClick={() => setDisplayMode(m.key)}
                 >
-                  {tr(m.label)}
+                  {tr(modeLabel(m.key, m.label, doc && doc.lang))}
                 </button>
               ))}
             </div>

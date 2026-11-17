@@ -5,6 +5,7 @@ import * as player from './lib/player.js';
 import { translate } from './i18n/translate.js';
 import enDict from './i18n/locales/en.json';
 import { getPlatform } from './platform/index.js';
+import { voiceForDoc } from './lib/learnLang.js';
 
 const api = getPlatform();
 
@@ -404,14 +405,14 @@ export const useStore = create((set, get) => ({
   ensureSegTts: async (seg, opts = {}) => {
     const s = get().settings;
     const doc = get().doc;
-    const wanted = opts.voice || s.voice;
+    const wanted = opts.voice || voiceForDoc(doc, s); // 3.6：日语素材用 jaVoice，英语不变
     // 「原声」：直接返回片段坐标，由调用方播放素材音轨（视频/音频/链接导入才有）
     if (wanted === 'original') {
       if (doc && doc.playbackPath) {
         return { original: true, file: doc.playbackPath, start: seg.start || 0, end: seg.end || null, duration: seg.ttsDuration };
       }
       // 纯文本素材没有原声 → 回落到上次用的配音音色
-      return get().ensureSegTts(seg, { ...opts, voice: s.lastVoice || 'en-GB-SoniaNeural' });
+      return get().ensureSegTts(seg, { ...opts, voice: doc && doc.lang ? voiceForDoc(doc, s) : s.lastVoice || 'en-GB-SoniaNeural' });
     }
     const rate = opts.rate || s.rate;
     const voice = wanted;
