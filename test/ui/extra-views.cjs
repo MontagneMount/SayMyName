@@ -1046,6 +1046,36 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
+  // 3.6 假名注音（Q79）：日语素材的学习页有「假名注音」开关，打开后汉字上方出平假名（送假名不重复标）；英语的「发音标注」不出现
+  {
+    name: 'ja-furigana',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      ${clickText('.tab', '学习跟读')};
+      await sleep(200);
+      window.__jfPrev = S.getState().activeId;
+      const doc = await window.api.importText({ text: '「明日は晴れるかな？」と友達が言いました。毎日少しずつ練習するのが大切です。', title: '日本語ふりがな', lang: 'ja' });
+      S.setState((st) => ({ docs: [doc, ...st.docs], doc, activeId: doc.id, currentIdx: 0, view: 'study' }));
+      window.__jfId = doc.id;
+      for (let i = 0; i < 30 && !document.querySelector('.furi-toggle'); i++) await sleep(100);
+      window.__jf = { pros: !!document.querySelector('.prosody-toggle'), offRuby: document.querySelectorAll('.sentence-row ruby').length };
+      document.querySelector('.furi-toggle').click();
+      for (let i = 0; i < 50 && !document.querySelector('.sentence-row ruby'); i++) await sleep(100);
+      await sleep(200);
+    })()`,
+    wait: 300,
+    check: ['.furi-toggle.on', '.furi-text', '.sentence-row ruby rt'],
+    expect: `(() => { const rubies = [...document.querySelectorAll('.sentence-row ruby')].map((r) => r.firstChild.textContent + ':' + r.querySelector('rt').textContent); const row = document.querySelector('.sentence-row .furi-text'); return window.__jf.pros === false && window.__jf.offRuby === 0 && rubies.includes('明日:あした') && rubies.includes('晴:は') && rubies.includes('友達:ともだち') && rubies.includes('練習:れんしゅう') && !!row && row.textContent.replace(/[ぁ-ゖ]+(?=[^ぁ-ゖ])/g, (m) => m).length > 0; })()`,
+    after: `(async () => {
+      const S = window.__msStore;
+      await S.getState().patchSettings({ furigana: false });
+      S.getState().removeDoc(window.__jfId);
+      if (window.__jfPrev) S.getState().selectDoc(window.__jfPrev);
+      delete window.__jfId; delete window.__jfPrev; delete window.__jf;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
   // 3.6 学习语言：粘贴框里有学习语言下拉，默认跟设置（英语）；主进程按 lang 导入日语（带 lang、按「。」断句），不传就是英语、不带 lang
   {
     name: 'learn-lang-paste',
