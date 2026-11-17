@@ -425,8 +425,9 @@ export default function PlayerPanel() {
     // 3.2 网页版：暂不评分，直接回放自己的录音（对比着听）
     if (platformName() === 'web') {
       const url = URL.createObjectURL(new Blob([payload.buffer], { type: payload.mime || 'audio/webm' }));
-      window.__msLastRec = { bytes: payload.buffer.byteLength, url };
-      api.webRecSave({ docId: doc.id, segId: seg.id, bytes: new Uint8Array(payload.buffer), mime: payload.mime }).catch(() => {});
+      // saved：网页版自检刷新前要等录音真的写进浏览器存储（之前直接刷新，PC 上偶尔还没写完）
+      const saved = api.webRecSave({ docId: doc.id, segId: seg.id, bytes: new Uint8Array(payload.buffer), mime: payload.mime }).catch(() => {});
+      window.__msLastRec = { bytes: payload.buffer.byteLength, url, saved };
       setWebRec(url);
       setMode('idle');
       notify(tr('网页版暂不评分：正在回放你的录音'));

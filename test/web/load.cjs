@@ -71,6 +71,7 @@ app.whenReady().then(async () => {
     await sleep(1500);
     document.querySelector('.sentence-row .icon-btn.rec').click();
     for (let i = 0; i < 50 && !window.__msLastRec; i++) await sleep(100);
+    if (window.__msLastRec && window.__msLastRec.saved) await window.__msLastRec.saved;
     const sel = document.querySelector('.voice-select');
     const voiceOpts = sel ? [...sel.querySelectorAll('option')].map((o) => o.textContent) : [];
     return { ok: true, spoke, recBytes: window.__msLastRec ? window.__msLastRec.bytes : 0, voiceOpts };
