@@ -4,7 +4,6 @@ import { t as tr, useT, LANGS } from '../i18n/index.js';
 import BRAND from '../brand.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { THEMES, ACCENTS } from '../lib/theme.js';
-import * as player from '../lib/player.js';
 import AiModelsCard from './settings/AiModelsCard.jsx';
 import { getPlatform, platformName } from '../platform/index.js';
 import WebStorageCard from './settings/WebStorageCard.jsx';

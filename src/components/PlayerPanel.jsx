@@ -4,7 +4,7 @@ import { playSeg, stopAll } from '../lib/playActions.js';
 import { Recorder } from '../lib/recorder.js';
 import * as player from '../lib/player.js';
 import ScoreCard from './ScoreCard.jsx';
-import { IconPlay, IconMic, IconRepeat, IconStop, IconPause } from './Icons.jsx';
+import { IconPlay, IconMic, IconRepeat, IconStop } from './Icons.jsx';
 import LineChart from './charts/LineChart.jsx';
 import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
 import { t as tr } from '../i18n/index.js';
@@ -64,7 +64,7 @@ export default function PlayerPanel() {
   // 3.2 网页版：这一句最近一次的录音（存在浏览器 IndexedDB 里），可以再听
   const [webRec, setWebRec] = useState('');
   const [playing, setPlaying] = useState(false);
-  const [playIdx, setPlayIdx] = useState(null);
+  const [, setPlayIdx] = useState(null);
   const recRef = useRef(null);
   const recIdxRef = useRef(-1);
   const runRef = useRef({ id: 0 });

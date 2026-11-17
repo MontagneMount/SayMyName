@@ -1,6 +1,5 @@
 /** 生成一份演示素材，灌入应用数据目录，便于界面自检与截图 */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 

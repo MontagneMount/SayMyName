@@ -21,7 +21,7 @@ import ProtocolImport from './components/ProtocolImport.jsx';
 import { BadgeWatcher } from './components/stats/BadgeWall.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
 import { applyReading, labelIconButtons } from './lib/a11y.js';
-import { IconBook, IconEdit, IconGear, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
+import { IconBook, IconEdit, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
 import { getPlatform, platformName } from './platform/index.js';
 
 const TABS = [

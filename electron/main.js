@@ -7,7 +7,7 @@ const BRAND = require('./brand');
 const { PROTOCOL, parseProtocolUrl, protocolArg } = require('./lib/protocol');
 // 打包后的 package.json 里没有 build 字段（electron-builder 会去掉），不能在运行时读 build.appId
 const APP_ID = 'com.shadowing.studio';
-const { ensureDirs, DIRS } = require('./lib/paths');
+const { ensureDirs } = require('./lib/paths');
 const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx, clipDoc } = require('./lib/import');
 const { asrModelFor, asrLanguageFor, voiceFor } = require('./lib/lang');
@@ -58,9 +58,6 @@ const MIME = {
   '.mp4': 'video/mp4', '.webm': 'video/webm', '.m4v': 'video/mp4', '.mov': 'video/mp4',
 };
 
-function encodePath(p) {
-  return Buffer.from(p, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
 function decodePath(s) {
   const b = s.replace(/-/g, '+').replace(/_/g, '/');
   return Buffer.from(b, 'base64').toString('utf8');
@@ -186,7 +183,6 @@ function createWindow() {
   if (process.env.ELECTRON_DEBUG || process.env.SMOKE_TEST) {
     win.webContents.on('console-message', (...args) => {
       const msg = args.find((a) => typeof a === 'string' && a.length > 0);
-      // eslint-disable-next-line no-console
       console.log('[renderer]', args[2] || args[1] || msg);
     });
     win.webContents.on('did-finish-load', async () => {

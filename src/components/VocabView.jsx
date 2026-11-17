@@ -101,7 +101,6 @@ export default function VocabView() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [rate, setRate] = useState(1);
   const [busy, setBusy] = useState(false);
-  const mounted = useRef(false);
   const inputRef = useRef(null);
 
   // 生词本

@@ -1,7 +1,6 @@
 /** 素材导入：文本 / PDF / Word / 字幕 / 音频 / 视频 / 视频网站链接 */
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const { spawn } = require('child_process');
 const mammoth = require('mammoth');
 const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath, run: runFfmpeg } = require('./ffmpeg');
@@ -9,7 +8,7 @@ const { prepareVideo } = require('./video');
 const { findSidecar, pickEmbedded, extractArgs } = require('./subtitles');
 const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
-const { buildSegments, cleanText } = require('./text');
+const { buildSegments } = require('./text');
 const { asrModelFor, asrLanguageFor, docLangField } = require('./lang');
 const { parseDialogue, dialogueSegments } = require('./dialogue');
 
@@ -362,7 +361,7 @@ async function transcribeToDoc(base, { settings, onProgress }) {
 /** 用户经常整段粘贴分享文案，这里把真正的链接抠出来 */
 function extractUrl(raw) {
   const t = String(raw || '');
-  const m = t.match(/https?:\/\/[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+/);
+  const m = t.match(/https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/);
   if (!m) return '';
   let u = m[0];
   // 去掉中文标点、右括号等尾巴

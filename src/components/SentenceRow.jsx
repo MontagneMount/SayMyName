@@ -60,9 +60,9 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
               className={`row-en ${mode === 'blur' ? 'blurred' : ''}`}
               onDoubleClick={(e) => {
                 if (!onWord) return;
-                const w = String(window.getSelection() || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z'’\-]+$/g, '');
+                const w = String(window.getSelection() || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z'’-]+$/g, '');
                 // 双击只取一个单词；短语/长句走「拖选 + 右键」
-                if (!/^[A-Za-z][A-Za-z'’\-]*$/.test(w)) return;
+                if (!/^[A-Za-z][A-Za-z'’-]*$/.test(w)) return;
                 e.stopPropagation();
                 onWord(w, e.clientX, e.clientY, seg);
               }}
@@ -70,7 +70,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
                 if (!onWord) return;
                 const sel = window.getSelection();
                 let w = String(sel || '').trim();
-                w = w.replace(/^[^A-Za-z]+/, '').replace(/[^A-Za-z.!?,;:'’\-]+$/g, '').replace(/\s+/g, ' ').trim();
+                w = w.replace(/^[^A-Za-z]+/, '').replace(/[^A-Za-z.!?,;:'’-]+$/g, '').replace(/\s+/g, ' ').trim();
                 if (!/\s/.test(w)) return;
                 if (!/^[A-Za-z]/.test(w)) return;
                 if (sel.anchorNode && !e.currentTarget.contains(sel.anchorNode)) return;

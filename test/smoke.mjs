@@ -170,7 +170,7 @@ await okAsync('mp3 拼接导出', async () => {
   const a = await tts.ensure('First sentence.', { voice: 'en-GB-SoniaNeural', rate: 1 }, tmp);
   const b = await tts.ensure('Second sentence.', { voice: 'en-GB-SoniaNeural', rate: 1 }, tmp);
   const out = path.join(tmp, 'out.mp3');
-  const r = await ff.concatToMp3([a.file, b.file], out, { gap: 0.3 });
+  await ff.concatToMp3([a.file, b.file], out, { gap: 0.3 });
   assert.ok(fs.statSync(out).size > 5000);
   const info = await ff.probe(out);
   assert.ok(info.duration > 1.5, String(info.duration));
