@@ -26,6 +26,19 @@ export default function Sidebar() {
   const renameDoc = useStore((s) => s.renameDoc);
   const togglePinDoc = useStore((s) => s.togglePinDoc);
   const notify = useStore((s) => s.notify);
+  // 3.2 网页版：素材包导入的素材，鼠标悬停显示包名、来源、许可证（桌面版维持原来的提示）
+  const libItemTip = (d) => {
+    const base = t('右键可改名 / 置顶 / 删除');
+    if (platformName() !== 'web' || !d.pack || !d.pack.title) return base;
+    const lic = { 'CC0-1.0': 'CC0 公有领域', original: '原创' };
+    const parts = [
+      t('来自「{a}」', { a: d.pack.title }),
+      t('来源：{a}', { a: lic[d.pack.source] || d.pack.source || t('未注明') }),
+      t('许可证：{a}', { a: lic[d.pack.license] || d.pack.license || t('未注明') }),
+    ];
+    if (d.pack.author) parts.push(d.pack.author);
+    return parts.join(' · ') + '\n' + base;
+  };
   /** 1.1.6：导出为素材包（带每句配音；withMedia 时连原声一起放进去） */
   const exportPack = async (id, withMedia) => {
     try {
@@ -177,7 +190,7 @@ export default function Sidebar() {
               key={d.id}
               className={`lib-item ${d.id === activeId ? 'active' : ''} ${dragId === d.id ? 'dragging' : ''} ${overId === d.id && dragId !== d.id ? 'drop-target' : ''}`}
               draggable={!isPinned}
-              title={t('右键可改名 / 置顶 / 删除')}
+              title={libItemTip(d)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setCtx({ id: d.id, x: Math.min(e.clientX, window.innerWidth - 150), y: Math.min(e.clientY, window.innerHeight - 130) });

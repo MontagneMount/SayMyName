@@ -349,6 +349,7 @@ app.whenReady().then(async () => {
         titles: [...document.querySelectorAll('.lib-item .lib-title')].map((x) => x.textContent),
         toast2: document.querySelector('.toast') ? document.querySelector('.toast').textContent : '',
         docPack: document.querySelector('.doc-pack') ? document.querySelector('.doc-pack').textContent : '',
+        tip: document.querySelector('.lib-item.active') ? document.querySelector('.lib-item.active').title : '',
       };
     })()`),
   );
