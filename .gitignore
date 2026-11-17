@@ -35,3 +35,4 @@ desktop.ini
 !.vscode/extensions.json
 test/ui/screenshots/
 dist-web/
+release-linux/
