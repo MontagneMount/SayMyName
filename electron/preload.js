@@ -26,7 +26,8 @@ contextBridge.exposeInMainWorld('api', {
 
   pickFiles: () => invoke('import:pickFiles'),
   importFile: (p) => invoke('import:file', p),
-  packImport: (p) => invoke('pack:import', p),
+  packImport: (p, opts) => invoke('pack:import', p, opts),
+  packPreview: (p) => invoke('pack:preview', p),
   packExport: (payload) => invoke('pack:export', payload),
   packExt: () => invoke('pack:ext'),
   packPending: () => invoke('pack:pending'),

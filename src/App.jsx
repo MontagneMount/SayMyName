@@ -21,7 +21,7 @@ import ProtocolImport from './components/ProtocolImport.jsx';
 import { BadgeWatcher } from './components/stats/BadgeWall.jsx';
 import { startHeartbeat } from './lib/heartbeat.js';
 import { applyReading, labelIconButtons } from './lib/a11y.js';
-import WebPackPicker from './components/WebPackPicker.jsx';
+import PackPicker from './components/PackPicker.jsx';
 import { IconBook, IconEdit, IconHelp, IconCards, IconSun, IconMoon, IconCog, IconChart, IconLibrary, IconSpark, IconMic } from './components/Icons.jsx';
 import { getPlatform, platformName } from './platform/index.js';
 
@@ -240,7 +240,7 @@ export default function App() {
           {view === 'settings' && <SettingsView />}
           {tourOn && <Tour onDone={finishTour} />}
           {ready && <ProtocolImport />}
-          {packPick && <WebPackPicker />}
+          {packPick && <PackPicker />}
           {autoReport && <ReportModal kind={autoReport.kind} onClose={closeReport} />}
         </main>
       </div>

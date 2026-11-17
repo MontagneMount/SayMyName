@@ -176,8 +176,8 @@ export const useStore = create((set, get) => ({
         const name = String(p).split(/[\\/]/).pop() || '素材';
         set((st) => ({ tasks: [{ id: taskId, title: name, kind: 'file', percent: 15, phase: '读取素材…' }, ...st.tasks] }));
         try {
-          if (platformName() === 'web' && p && p.bytes && String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
-            // 3.2 网页版素材包：先弹逐篇选择框（WebPackPicker），选好再导入
+          if (api.packPreview && (platformName() !== 'web' || (p && p.bytes)) && String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
+            // 素材包（桌面版 1.1.6 / 网页版 3.2）：先弹逐篇选择框（PackPicker），选好再导入
             const preview = await api.packPreview(p);
             set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId), packPick: { file: p, ...preview } }));
             continue;
@@ -228,12 +228,14 @@ export const useStore = create((set, get) => ({
     const pick = get().packPick;
     if (!pick || !ids || !ids.length) return;
     set({ busy: true });
+    let r = null;
     try {
-      const r = await api.packImport(pick.file, { only: ids });
+      r = await api.packImport(pick.file, { only: ids });
       const fresh = await api.getDocs();
-      set({ docs: fresh, packPick: null });
-      const last = fresh.find((d) => d.id === r.docs[r.docs.length - 1].id) || r.docs[r.docs.length - 1];
-      set({ doc: last, activeId: last.id, currentIdx: 0, view: 'study' });
+      const lastId = r.docs[r.docs.length - 1].id;
+      const last = fresh.find((d) => d.id === lastId) || r.docs[r.docs.length - 1];
+      set({ docs: fresh, packPick: null, doc: last, activeId: last.id, currentIdx: 0, view: 'study' });
+      if (last.playbackPath) get().patchSettings({ voice: 'original' }).catch(() => {});
       const en = get().settings && get().settings.uiLang === 'en' ? enDict : null;
       get().notify(
         r.skippedAudio
@@ -244,6 +246,13 @@ export const useStore = create((set, get) => ({
       get().notify(e.message || '导入失败', 'error');
     } finally {
       set({ busy: false });
+    }
+    // 桌面版：缺译文或配音的篇目在后台补翻译、补配音（和整包导入时一样）；网页版没有这两样，跳过
+    if (r && platformName() !== 'web') {
+      for (const d of r.docs) {
+        const needs = d.segments.some((x) => !x.zh) || (!d.playbackPath && d.segments.some((x) => !x.ttsFile));
+        if (needs) await get().enrichDoc(d.id).catch(() => null);
+      }
     }
   },
 

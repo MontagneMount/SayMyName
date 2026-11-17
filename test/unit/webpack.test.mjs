@@ -165,3 +165,49 @@ test('3.2 网页版素材包逐篇选择：预览带来源和每篇第一句，o
     [true, false],
   );
 });
+
+test('1.1.6 桌面版素材包预览：字段和网页版一致，带配音 / 原声计数', async () => {
+  const { filterPackDocs, packLevels } = await import('../../src/lib/packFilter.js');
+  const dir = tmp();
+  const mp3 = path.join(dir, 's0.mp3');
+  fs.writeFileSync(mp3, Buffer.from([1, 2, 3]));
+  const a = doc('a');
+  a.segments[0].ttsFile = mp3;
+  const out = path.join(dir, 'p.mspack');
+  packs.exportPack([a, { ...doc('b'), title: 'Second', level: 'B1' }], {
+    out,
+    meta: { id: 'graded', title: 'Graded', source: 'original', license: 'CC0-1.0', author: 'Team' },
+  });
+  const desk = packs.previewPack(out);
+  const web = previewWebPack(new Uint8Array(fs.readFileSync(out)));
+  const pick = (d) => [d.id, d.title, d.level, d.lang, d.sentences, d.words, d.preview, d.previewZh, d.audio];
+  assert.deepEqual(desk.docs.map(pick), web.docs.map(pick));
+  assert.equal(desk.docs[0].audio, 1);
+  assert.equal(desk.docs[0].media, false);
+  assert.equal(desk.pack.author, 'Team');
+  const r = packs.importPack(out, { dirs: { media: path.join(dir, 'm'), tts: path.join(dir, 't') }, only: ['b'] });
+  assert.deepEqual(
+    r.docs.map((d) => [d.title, d.pack.author]),
+    [['Second', 'Team']],
+  );
+  // 搜索 + 等级筛选
+  const docs = [
+    { id: '1', title: 'The Weekend Market', level: 'A2', preview: 'I go.', previewZh: '' },
+    { id: '2', title: 'My Family', level: 'B1', preview: 'We buy fish at the market.', previewZh: '' },
+    { id: '3', title: 'School', level: 'A2', preview: 'Hi.', previewZh: '学校' },
+  ];
+  assert.deepEqual(
+    filterPackDocs(docs, { q: 'MARKET' }).map((d) => d.id),
+    ['1', '2'],
+  );
+  assert.deepEqual(
+    filterPackDocs(docs, { q: 'market', level: 'A2' }).map((d) => d.id),
+    ['1'],
+  );
+  assert.deepEqual(
+    filterPackDocs(docs, { q: '学校' }).map((d) => d.id),
+    ['3'],
+  );
+  assert.equal(filterPackDocs(docs, {}).length, 3);
+  assert.deepEqual(packLevels([...docs, { level: 'X' }, { level: 'A1' }]), ['A1', 'A2', 'B1', 'X']);
+});
