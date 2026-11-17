@@ -1318,5 +1318,6 @@
   "新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验，界面和讲解仍是中文。": "New materials are split, recognized, scored and voiced in this language; existing materials are unchanged. Japanese is experimental; the interface and explanations stay in Chinese.",
   "粘贴日语文本": "Paste Japanese text",
   "在这里粘贴日语内容…": "Paste Japanese text here…",
-  "网页版预览：素材和设置只存在这个浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。": "Web preview: materials and settings are stored only in this browser; use the desktop app for audio/video import, voice-over, recognition and AI features."
+  "网页版预览：素材和设置只存在这个浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。": "Web preview: materials and settings are stored only in this browser; use the desktop app for audio/video import, voice-over, recognition and AI features.",
+  "这段文字里没有识别到句子": "No sentences were found in this text"
 }

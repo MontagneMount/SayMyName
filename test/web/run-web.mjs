@@ -18,6 +18,13 @@ if (!line) {
 }
 const res = JSON.parse(line.slice('WEB_RESULT '.length));
 console.log(JSON.stringify(res, null, 1));
-const ok = !res.hasApi && res.rendered && res.tabs > 0 && res.banner && res.errors.length === 0;
+const ok =
+  !res.hasApi &&
+  res.rendered &&
+  res.tabs > 0 &&
+  res.banner &&
+  res.errors.length === 0 &&
+  res.paste.items === 1 &&
+  res.paste.afterReload === 1;
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);
