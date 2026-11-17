@@ -1,0 +1,23 @@
+// npm run test:web：先 build:web，再用 Electron 打开网页版检查（见 load.cjs）
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const electron = require('electron');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = [path.join(here, 'load.cjs')];
+if (process.platform === 'linux') args.unshift('--no-sandbox');
+const r = spawnSync(electron, args, { encoding: 'utf8', timeout: 60000 });
+const line = (r.stdout || '').split('\n').find((l) => l.startsWith('WEB_RESULT '));
+if (!line) {
+  console.log('FAIL 没有拿到网页版自检结果');
+  console.log((r.stderr || '').slice(-2000));
+  process.exit(1);
+}
+const res = JSON.parse(line.slice('WEB_RESULT '.length));
+console.log(JSON.stringify(res, null, 1));
+const ok = !res.hasApi && res.rendered && res.tabs > 0 && res.banner && res.errors.length === 0;
+console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
+process.exit(ok ? 0 : 1);

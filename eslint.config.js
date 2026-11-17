@@ -5,7 +5,7 @@ const react = require('eslint-plugin-react');
 const reactHooks = require('eslint-plugin-react-hooks');
 
 module.exports = [
-  { ignores: ['node_modules/**', 'dist/**', 'release/**', 'userdata/**', 'resources/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'dist-web/**', 'release/**', 'userdata/**', 'resources/**'] },
   js.configs.recommended,
   {
     // 主进程与 Node 脚本（CommonJS）
@@ -13,12 +13,12 @@ module.exports = [
     languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
-    files: ['**/*.mjs', 'vite.config.js'],
+    files: ['**/*.mjs', 'vite.config.js', 'vite.web.config.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node } },
   },
   {
     // 主进程侧的界面自检脚本（SMOKE_SCRIPT）
-    files: ['test/ui/**/*.cjs', 'scripts/**/*.cjs'],
+    files: ['test/ui/**/*.cjs', 'test/web/**/*.cjs', 'scripts/**/*.cjs'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
