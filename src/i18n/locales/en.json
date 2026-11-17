@@ -207,9 +207,6 @@
   "关闭弹窗，导出放到后台继续，不影响其他操作": "Close the dialog; the export continues in the background",
   "关闭循环": "No loop",
   "其中新词 {a} 个，忘记 {b} 次": "{a} new, forgotten {b} times",
-  "内置 small.en（推荐，最准）和 tiny.en（最快），装好就能离线识别，不需要 Python、不需要联网。": "Built-in small.en (recommended, most accurate) and tiny.en (fastest) work offline right after install — no Python, no internet.",
-  "内置模型可直接用；只有选中的模型本地没有、需要联网下载时才会用到": "Built-in models work directly; only used when the selected model isn't on this computer and must be downloaded",
-  "内置的可以直接用；列表里的「自定义」是你自己放进模型目录的": "Built-in models work directly; \"Custom\" entries are ones you put in the model folder yourself",
   "再听": "Listen again",
   "再听一遍": "Listen again",
   "再听一遍单词": "Hear the word again",
@@ -1376,5 +1373,11 @@
   "带配音": "voiced",
   "带原声": "original audio",
   "这台电脑上系统加密不可用：Key 只在本次运行期间有效，不会写进磁盘，关掉程序后要重新填。": "System encryption isn't available on this computer: the key is kept for this session only, never written to disk, and must be re-entered after restarting.",
-  "地址改了，请重新填 Key": "URL changed, re-enter the key"
+  "地址改了，请重新填 Key": "URL changed, re-enter the key",
+  "small.en（推荐，最准）和 tiny.en（最快）都在本机识别，不需要 Python。安装包里带了模型时标「内置」，可以直接离线用；没带的话第一次跟读评分要联网下载一次（约 250 MB / 42 MB），之后就能离线。": "small.en (recommended, most accurate) and tiny.en (fastest) run on this computer, no Python needed. Models shipped with the installer are marked \"built-in\" and work offline; otherwise the first scoring downloads the model once (about 250 MB / 42 MB) and it works offline afterwards.",
+  "（已下载": " (downloaded",
+  "（未下载，首次使用需联网": " (not downloaded, needs internet on first use",
+  "「内置」「已下载」的可以离线用；「未下载」的第一次评分时联网下载；「自定义」是你自己放进模型目录的": "\"Built-in\" and \"downloaded\" work offline; \"not downloaded\" downloads on first scoring; \"custom\" is one you put in the models folder",
+  "这个模型还不在本机：第一次跟读评分要联网下载，没网时评分用不了。": "This model isn't on this computer yet: the first scoring needs to download it, so scoring won't work offline until then.",
+  "只有选中的模型本地没有、需要联网下载时才会用到": "Only used when the selected model is not on this computer and has to be downloaded"
 }

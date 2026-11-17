@@ -61,19 +61,22 @@ for (const r of required) {
 }
 
 const modelsDir = path.join(ROOT, 'resources', 'models');
-const hasModel = (() => {
-  try {
-    const x = path.join(modelsDir, 'Xenova');
-    return fs.readdirSync(x).some((n) => fs.existsSync(path.join(x, n, 'config.json')));
-  } catch (_) {
-    return false;
+// 审查 2026-11-17 高优先级 d：逐个检查默认识别模型，缺了就明确警告（不默认打包大模型，Q5 / Q30）
+const DEFAULT_MODELS = ['whisper-small.en', 'whisper-tiny.en'];
+const bundled = DEFAULT_MODELS.filter((n) => fs.existsSync(path.join(modelsDir, 'Xenova', n, 'config.json')));
+const absent = DEFAULT_MODELS.filter((n) => !bundled.includes(n));
+for (const n of bundled) console.log(`  OK   resources/models/Xenova/${n}（会作为「内置」模型打包）`);
+if (absent.length) {
+  console.warn(`\n  ⚠ 警告：resources/models 里没有 ${absent.join('、')}。`);
+  console.warn(
+    '    这样打出来的安装包不带这些识别模型，设置页会显示「未下载」，第一次跟读评分要联网下载；没网时评分用不了。',
+  );
+  console.warn('    需要离线可用就先运行 npm run prepare:models；只是自己用、能联网可以忽略这条。');
+  if (process.argv.includes('--require-models')) {
+    console.error('  --require-models：缺少内置模型，停止打包。');
+    process.exit(1);
   }
-})();
-console.log(
-  hasModel
-    ? '  OK   resources/models 里有内置模型（跟读评分可离线）'
-    : '  提示 resources/models 里没有内置模型：首次跟读评分时会联网下载（npm run prepare:models 可以内置）',
-);
+}
 
 if (missing) {
   console.error('\n打包前资源不齐。运行 npm run prepare:bin 自动下载，或手动把文件放进 resources\\bin\\。');

@@ -96,11 +96,11 @@ export default function SettingsView() {
   const save = (patch) => patchSettings(patch).catch((e) => notify(e.message, 'error'));
 
   const asrOptions = (asrModels.length ? asrModels : [
-    { id: 'Xenova/whisper-small.en', name: 'small.en', size: 250 * 1024 * 1024, builtin: true },
-    { id: 'Xenova/whisper-tiny.en', name: 'tiny.en', size: 42 * 1024 * 1024, builtin: true },
+    { id: 'Xenova/whisper-small.en', name: 'small.en', size: 250 * 1024 * 1024, builtin: false, status: 'download' },
+    { id: 'Xenova/whisper-tiny.en', name: 'tiny.en', size: 42 * 1024 * 1024, builtin: false, status: 'download' },
   ]).slice();
   if (settings && settings.asrModel && !asrOptions.some((m) => m.id === settings.asrModel)) {
-    asrOptions.push({ id: settings.asrModel, name: String(settings.asrModel).split('/').pop(), size: 0, builtin: false });
+    asrOptions.push({ id: settings.asrModel, name: String(settings.asrModel).split('/').pop(), size: 0, builtin: false, status: 'custom' });
   }
 
   async function testTranslate() {
@@ -588,21 +588,33 @@ export default function SettingsView() {
         <div className="setting-card">
           <h3>{tr('语音识别（跟读评分 / 音频素材转文字）')}</h3>
           <p className="setting-desc">
-            {tr('内置 small.en（推荐，最准）和 tiny.en（最快），装好就能离线识别，不需要 Python、不需要联网。')}
+            {tr('small.en（推荐，最准）和 tiny.en（最快）都在本机识别，不需要 Python。安装包里带了模型时标「内置」，可以直接离线用；没带的话第一次跟读评分要联网下载一次（约 250 MB / 42 MB），之后就能离线。')}
             {tr('也可以自己下载别的 Whisper 模型包，放进程序目录的「userdata\\models\\Xenova\\模型文件夹」，')}
             {tr('回到这里点开下拉就能选中。')}
           </p>
 
-          <Field label={tr('识别模型')} help={tr('内置的可以直接用；列表里的「自定义」是你自己放进模型目录的')}>
-            <select value={settings.asrModel} onChange={(e) => save({ asrModel: e.target.value })}>
+          <Field label={tr('识别模型')} help={tr('「内置」「已下载」的可以离线用；「未下载」的第一次评分时联网下载；「自定义」是你自己放进模型目录的')}>
+            <select className="asr-model-select" value={settings.asrModel} onChange={(e) => save({ asrModel: e.target.value })}>
               {asrOptions.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {String(m.name).replace(/^whisper-/, '')}{m.builtin ? tr('（内置') : tr('（自定义')}
+                  {String(m.name).replace(/^whisper-/, '')}
+                  {m.status === 'builtin' || (!m.status && m.builtin)
+                    ? tr('（内置')
+                    : m.status === 'downloaded'
+                      ? tr('（已下载')
+                      : m.status === 'download'
+                        ? tr('（未下载，首次使用需联网')
+                        : tr('（自定义')}
                   {m.size ? tr('，约 {a}MB', { a: Math.max(1, Math.round(m.size / 1024 / 1024)) }) : ''}）
                   {m.id === 'Xenova/whisper-small.en' ? tr(' · 推荐') : ''}
                 </option>
               ))}
             </select>
+            {(asrOptions.find((m) => m.id === settings.asrModel) || {}).status === 'download' ? (
+              <div className="field-warn asr-missing">
+                {tr('这个模型还不在本机：第一次跟读评分要联网下载，没网时评分用不了。')}
+              </div>
+            ) : null}
           </Field>
 
           <Field
@@ -617,7 +629,7 @@ export default function SettingsView() {
             </button>
           </Field>
 
-          <Field label={tr('模型下载源')} help={tr('内置模型可直接用；只有选中的模型本地没有、需要联网下载时才会用到')}>
+          <Field label={tr('模型下载源')} help={tr('只有选中的模型本地没有、需要联网下载时才会用到')}>
             <select value={settings.modelHost} onChange={(e) => save({ modelHost: e.target.value })}>
               <option value="https://hf-mirror.com">{tr('hf-mirror.com（国内镜像）')}</option>
               <option value="https://huggingface.co">{tr('huggingface.co（官方）')}</option>
