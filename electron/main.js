@@ -10,6 +10,7 @@ const APP_ID = 'com.shadowing.studio';
 const { ensureDirs, DIRS } = require('./lib/paths');
 const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx, clipDoc } = require('./lib/import');
+const { asrModelFor, asrLanguageFor, voiceFor } = require('./lib/lang');
 const { parseRange } = require('./lib/clip');
 const backup = require('./lib/backup');
 const { mergeBackup } = require('./lib/backupMerge');
@@ -1001,9 +1002,9 @@ function registerIpc() {
     return packs.exportPack(docs, { out: file, withAudio, withMedia, app: { name: BRAND.name, version: app.getVersion() } });
   });
 
-  ipcMain.handle('import:text', async (e, { text, title }) => {
+  ipcMain.handle('import:text', async (e, { text, title, lang }) => {
     const s = settingsWithCache();
-    const doc = await importText(text, { settings: s, dirs, title });
+    const doc = await importText(text, { settings: s, dirs, title, lang });
     store.upsertDoc(doc);
     activity.log('doc.import', { docId: doc.id, sourceType: doc.sourceType });
     return doc;
@@ -1209,6 +1210,7 @@ function registerIpc() {
     if (!doc) throw new Error('素材不存在');
     const s = { ...store.getSettings() };
     if (s.voice === 'original') s.voice = s.lastVoice || tts.DEFAULT_VOICE;
+    s.voice = voiceFor(doc.lang, s.voice); // 3.6：日语素材用日语音色，英语不变
     const list = onlyMissing ? doc.segments.filter((x) => !x.ttsFile) : doc.segments;
     let done = 0;
     for (const seg of list) {
@@ -1328,11 +1330,13 @@ function registerIpc() {
     const smokeHeard = !!process.env.SMOKE_SCRIPT && typeof global.__smokeScoreHeard === 'function';
     if (smokeHeard) heard = global.__smokeScoreHeard(text);
     else try {
+      const model = asrModelFor(doc && doc.lang, s.asrModel); // 3.6：非英语素材换多语种模型
       const r = await transcribe(wavPath, {
-        model: s.asrModel,
+        model,
+        ...(asrLanguageFor(doc && doc.lang) ? { language: asrLanguageFor(doc.lang) } : {}),
         remoteHost: s.modelHost,
         cacheDir: dirs.models,
-        localDir: modelLocalDir(s.asrModel),
+        localDir: modelLocalDir(model),
         timestamps: false, // 跟读评分只要文字
         onProgress: (m) => {
           if (m.type === 'stage' && m.stage === 'transcribe') {
@@ -1352,8 +1356,9 @@ function registerIpc() {
       referenceDuration: referenceDuration || (seg && seg.ttsDuration) || 0,
       audio,
       wpm: s.wpm,
+      ...(doc && doc.lang ? { lang: doc.lang } : {}),
     });
-    annotatePron(result); // 补音标和「哪个音读错了」（规划 2.1.1）
+    if (!doc || !doc.lang) annotatePron(result); // 补音标和「哪个音读错了」（规划 2.1.1；音标只有英语）
     // 语速与停顿（规划 2.1.3）：停顿位置按比例估算，失败不影响评分
     try {
       result.pace = analyzePauses({

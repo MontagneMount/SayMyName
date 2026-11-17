@@ -10,6 +10,7 @@ const { findSidecar, pickEmbedded, extractArgs } = require('./subtitles');
 const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
 const { buildSegments, cleanText } = require('./text');
+const { asrModelFor, asrLanguageFor, docLangField } = require('./lang');
 const { parseDialogue, dialogueSegments } = require('./dialogue');
 
 const TEXT_EXT = ['.txt', '.md', '.text'];
@@ -139,7 +140,7 @@ function runYtdlp(bin, args, { proxy } = {}) {
  * @returns {Promise<doc>}
  */
 /** 从粘贴的文字创建素材（不需要文件） */
-async function importText(rawText, { settings, dirs, title = '' }) {
+async function importText(rawText, { settings, dirs, title = '', lang } = {}) {
   const text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
   if (text.length < 3) throw new Error('粘贴的内容太短了');
   const id = newId();
@@ -148,7 +149,7 @@ async function importText(rawText, { settings, dirs, title = '' }) {
   const dlg = parseDialogue(text);
   const segs = dlg
     ? dialogueSegments(dlg, { wpm: settings.wpm, gap: settings.gap })
-    : buildSegments(text, { wpm: settings.wpm, gap: settings.gap });
+    : buildSegments(text, { wpm: settings.wpm, gap: settings.gap, ...(docLangField(lang).lang ? { lang } : {}) });
   if (!segs.length) throw new Error('这段文字里没有识别到英文句子，请粘贴英文内容');
   const head = dlg ? dlg.map((l) => l.text).join(' ') : text; // 对话不拿「Waiter:」当标题
   const autoTitle = title
@@ -165,6 +166,7 @@ async function importText(rawText, { settings, dirs, title = '' }) {
     hasTiming: false,
     textLength: text.length,
     pasted: true,
+    ...docLangField(lang),
   };
 }
 
@@ -322,7 +324,8 @@ async function transcribeToDoc(base, { settings, onProgress }) {
 
   onProgress({ phase: 'asr', percent: 35, message: '正在识别语音…' });
   const res = await transcribe(asrWav, {
-    model: settings.asrModel,
+    model: asrModelFor(base.lang, settings.asrModel),
+    ...(asrLanguageFor(base.lang) ? { language: asrLanguageFor(base.lang) } : {}),
     remoteHost: settings.modelHost,
     cacheDir: settings.modelCacheDir,
     localDir: settings.localModelDir,
@@ -343,6 +346,7 @@ async function transcribeToDoc(base, { settings, onProgress }) {
     duration: res.duration || base.duration,
     wpm: settings.wpm,
     gap: settings.gap,
+    ...(docLangField(base.lang).lang ? { lang: base.lang } : {}),
   });
   onProgress({ phase: 'done', percent: 100, message: '识别完成' });
   const { docDir: _drop, ...rest } = base;

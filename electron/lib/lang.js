@@ -4,7 +4,14 @@
  */
 const LANGS = {
   en: { code: 'en', name: 'English', spaced: true, asrModel: 'Xenova/whisper-small.en', voicePrefix: 'en-' },
-  ja: { code: 'ja', name: '日本語', spaced: false, asrModel: 'Xenova/whisper-small', voicePrefix: 'ja-' },
+  ja: {
+    code: 'ja',
+    name: '日本語',
+    spaced: false,
+    asrModel: 'Xenova/whisper-small',
+    voicePrefix: 'ja-',
+    defaultVoice: 'ja-JP-NanamiNeural',
+  },
 };
 
 const normLang = (l) => (l && LANGS[String(l).toLowerCase()] ? String(l).toLowerCase() : 'en');
@@ -49,4 +56,33 @@ function splitSentencesCjk(input) {
   return out.map((x) => x.replace(/[ \t\u3000]+/g, ' ').trim()).filter((x) => x && /[\p{L}\p{N}]/u.test(x));
 }
 
-module.exports = { LANGS, normLang, langInfo, segmentWords, splitSentencesCjk };
+/**
+ * 3.6 第二步：按学习语言选识别模型 / 识别语言 / 配音音色。英语一律原样返回（默认行为不变）。
+ * 其他语言：设置里的模型若是只认英语的 *.en 模型，换成该语言的多语种模型；音色不是该语言的就换成默认音色。
+ */
+function asrModelFor(lang, configured) {
+  const l = normLang(lang);
+  if (l === 'en') return configured;
+  if (configured && !/\.en$/i.test(configured)) return configured;
+  return LANGS[l].asrModel;
+}
+const asrLanguageFor = (lang) => (normLang(lang) === 'en' ? undefined : normLang(lang));
+function voiceFor(lang, voice) {
+  const l = normLang(lang);
+  if (l === 'en') return voice;
+  return voice && String(voice).startsWith(LANGS[l].voicePrefix) ? voice : LANGS[l].defaultVoice;
+}
+/** 写进素材的语言字段：英语不写（老素材、英语素材数据结构完全不变） */
+const docLangField = (lang) => (normLang(lang) === 'en' ? {} : { lang: normLang(lang) });
+
+module.exports = {
+  LANGS,
+  normLang,
+  langInfo,
+  segmentWords,
+  splitSentencesCjk,
+  asrModelFor,
+  asrLanguageFor,
+  voiceFor,
+  docLangField,
+};
