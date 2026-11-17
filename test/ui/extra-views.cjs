@@ -190,7 +190,7 @@ module.exports = [
     expect: `document.querySelectorAll('.stat-card').length === 4 && !!document.querySelector('.stats-wrap .line-chart') && !!document.querySelector('.srs-bar') && /跟读 3 次/.test(document.querySelector('.stats-foot').textContent) && document.querySelectorAll('.hm-cell').length >= 358 && document.querySelectorAll('.hm-cell.hm-l1').length >= 3 && /今天/.test(document.querySelector('.streak-today').textContent)`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
-  // 1.1.6 素材包：右键菜单有“导出为素材包”；通过 IPC 导出第一篇再导入，检查往返（配音文件也带上）
+  // 1.1.6 素材包：右键菜单有“导出素材”（Q84）；通过 IPC 导出第一篇再导入，检查往返（配音文件也带上）
   {
     name: 'lib-menu-pack',
     go: `(async () => {
@@ -207,7 +207,7 @@ module.exports = [
     })()`,
     wait: 500,
     check: ['.lib-menu button'],
-    expect: `!!window.__pack && window.__pack.n === 1 && window.__pack.same && window.__pack.title && [...document.querySelectorAll('.lib-menu button')].some((b) => b.textContent.includes('导出为素材包'))`,
+    expect: `!!window.__pack && window.__pack.n === 1 && window.__pack.same && window.__pack.title && [...document.querySelectorAll('.lib-menu button')].some((b) => b.textContent.includes('导出素材'))`,
     after: `document.querySelector('.menu-mask').click()`,
   },
   // 1.1.6 打开素材包先逐篇选择：50 篇的分级包显示来源 / 许可证 / 作者，带搜索；搜 market 只剩含 market 的篇目

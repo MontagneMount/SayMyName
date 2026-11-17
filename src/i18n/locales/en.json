@@ -414,8 +414,6 @@
   "导出 MP3 时句与句之间的基本停顿（会按标点自动微调）": "Base pause between sentences in exported MP3s (adjusted by punctuation)",
   "导出 PDF": "Export PDF",
   "导出中 {a}%": "Exporting {a}%",
-  "导出为素材包": "Export as pack",
-  "导出为素材包（含原声）": "Export as pack (with original audio)",
   "导出单词本": "Export word list",
   "导出图片": "Export image",
   "导出失败": "Export failed",
@@ -1349,7 +1347,6 @@
   "四、学习语言": "4. Learning language",
   "网页版预览": "web preview",
   "网页版的数据存在这个浏览器里。": "In the web version your data lives in this browser.",
-  "导出为素材包（只含文字）": "Export as pack (text only)",
   "已下载素材包 {a}（{b} 篇，只含文字和时间轴）": "Downloaded pack {a} ({b} materials, text and timing only)",
   "网页版可导入 TXT / SRT / VTT / LRC 文件、素材包（.mspack，只取文字）或粘贴文字；音视频、链接、AI 生成请用桌面版": "The web version imports TXT / SRT / VTT / LRC files, packs (.mspack, text only) or pasted text; use the desktop app for audio/video, links and AI generation",
   "导出全部素材": "Export all materials",
@@ -1398,5 +1395,8 @@
   "网址格式不对": "The link is not a valid URL",
   "只支持 http / https 网址": "Only http / https links are supported",
   "跳转次数太多": "Too many redirects",
-  "检查链接": "Checking link"
+  "检查链接": "Checking link",
+  "导出素材（只含文字）": "Export material (text only)",
+  "导出素材": "Export material",
+  "导出素材（含原声）": "Export material (with original audio)"
 }

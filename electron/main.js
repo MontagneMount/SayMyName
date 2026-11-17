@@ -1013,7 +1013,7 @@ function registerIpc() {
     if (!file) {
       const safe = String(docs[0].title || 'pack').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
       const r = await dialog.showSaveDialog(win, {
-        title: '导出为素材包',
+        title: '导出素材',
         defaultPath: path.join(dirs['export'] || dirs.base, `${safe}${PACK_EXT}`),
         filters: [{ name: '素材包', extensions: [PACK_EXT.slice(1)] }],
       });
