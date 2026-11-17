@@ -6,7 +6,8 @@ import ConfirmDialog from './ConfirmDialog.jsx';
 import { THEMES, ACCENTS } from '../lib/theme.js';
 import * as player from '../lib/player.js';
 import AiModelsCard from './settings/AiModelsCard.jsx';
-import { getPlatform } from '../platform/index.js';
+import { getPlatform, platformName } from '../platform/index.js';
+import WebStorageCard from './settings/WebStorageCard.jsx';
 import { LEARN_LANGS } from '../lib/learnLang.js';
 
 const api = getPlatform();
@@ -554,7 +555,7 @@ export default function SettingsView() {
           </Field>
         </div>
 
-        <AiModelsCard notify={notify} />
+        {platformName() === 'web' ? <WebStorageCard notify={notify} /> : <AiModelsCard notify={notify} />}
 
         <div className="setting-card">
           <h3>{tr('学习语言')}</h3>

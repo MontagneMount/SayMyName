@@ -130,6 +130,33 @@ export function createDocStore(backend = defaultBackend()) {
     async getRec({ docId, segId }) {
       return (await backend.getRec(`${docId}:${segId}`)) || null;
     },
+    /** 3.2 存储情况：素材篇数、录音条数和大小（只算录音字节） */
+    async usage() {
+      const docs = await backend.getAll();
+      const keys = backend.recKeys ? await backend.recKeys() : [];
+      let recBytes = 0;
+      for (const k of keys) {
+        const r = await backend.getRec(k);
+        if (r && r.bytes) recBytes += r.bytes.byteLength || r.bytes.length || 0;
+      }
+      return { docs: docs.length, recs: keys.length, recBytes };
+    },
+    /** 3.2 清理：删掉素材已经不在的录音（老版本删素材时没连带删），返回删了几条 */
+    async cleanupRecs() {
+      if (!backend.recKeys) return { removed: 0, bytes: 0 };
+      const ids = new Set((await backend.getAll()).map((d) => d.id));
+      let removed = 0;
+      let bytes = 0;
+      for (const k of await backend.recKeys()) {
+        const docId = String(k).split(':')[0];
+        if (ids.has(docId)) continue;
+        const r = await backend.getRec(k);
+        bytes += (r && r.bytes && (r.bytes.byteLength || r.bytes.length)) || 0;
+        await backend.deleteRec(k);
+        removed++;
+      }
+      return { removed, bytes };
+    },
     async reorderDocs(ids) {
       const all = await sorted();
       if (!Array.isArray(ids) || !ids.length) return all.map(strip);

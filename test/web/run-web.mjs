@@ -49,6 +49,8 @@ const ok =
   res.ja.rows.join('|') === '「明日は晴れるかな？」と友達が言いました。|毎日少しずつ練習するのが大切です。' &&
   res.ja.modes.join() === '原文,模糊' &&
   res.ja.spokeLang === 'ja' &&
-  res.ja.furi === false;
+  res.ja.furi === false &&
+  /素材 2 篇 · 录音 1 条/.test(res.storage.before) &&
+  /素材 2 篇 · 录音 0 条（0 MB）/.test(res.storage.after);
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);
