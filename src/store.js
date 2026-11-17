@@ -169,6 +169,7 @@ export const useStore = create((set, get) => ({
     if (!paths || !paths.length) return;
     set({ busy: true });
     const added = [];
+    let skippedAudio = 0;
     try {
       for (const p of paths) {
         const taskId = 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
@@ -179,6 +180,7 @@ export const useStore = create((set, get) => ({
             // 1.1.6 素材包：一个包里可能有多篇，配音和译文通常已经带着
             const r = await api.packImport(p);
             set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId) }));
+            skippedAudio += r.skippedAudio || 0; // 3.2 网页版导入素材包只取文字
             for (const d of r.docs) {
               const needs = d.segments.some((s) => !s.zh) || (!d.playbackPath && d.segments.some((s) => !s.ttsFile));
               const ready = needs ? (await get().enrichDoc(d.id).catch(() => null)) || d : d;
@@ -204,7 +206,9 @@ export const useStore = create((set, get) => ({
         const fresh = docs.find((d) => d.id === last.id) || last;
         set({ doc: fresh, activeId: fresh.id, currentIdx: 0, view: 'study' });
         if (fresh.playbackPath) get().patchSettings({ voice: 'original' }).catch(() => {});
-        get().notify(`已导入 ${added.length} 个素材`);
+        if (skippedAudio)
+          get().notify(translate(get().settings && get().settings.uiLang === 'en' ? enDict : null, '已导入 {n} 个素材（{a} 句配音没带过来，网页版只取文字）', { n: added.length, a: skippedAudio }));
+        else get().notify(`已导入 ${added.length} 个素材`);
       }
     } finally {
       set({ busy: false, progress: null });

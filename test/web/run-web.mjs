@@ -31,7 +31,8 @@ const ok =
   res.practice.recAfterReload === true &&
   res.practice.voiceOpts[0] === '浏览器默认语音' &&
   res.manage.items.includes('改名') &&
-  !res.manage.items.some((x) => x.includes('导出为素材包')) &&
+  res.manage.items.includes('导出为素材包（只含文字）') &&
+  !res.manage.items.includes('导出为素材包（含原声）') &&
   res.manage.titleAfterReload === 'My tea dialogue' &&
   res.manage.confirm.includes('从这个浏览器里删除') &&
   res.manage.itemsAfterDelete === 0 &&
@@ -55,6 +56,14 @@ const ok =
   res.storage.h3.includes('浏览器存储') &&
   res.storage.h3.includes('学习语言') &&
   !res.storage.h3.some((h) => /翻译通道|语音识别|视频链接导入|AI 模型/.test(h)) &&
-  res.storage.labels.length === 0;
+  res.storage.labels.length === 0 &&
+  /^素材备份_\d{4}-\d\d-\d\d\.mspack$/.test(res.pack.name) &&
+  res.pack.dl === res.pack.name &&
+  res.pack.size > 200 &&
+  /已下载素材包.*2 篇/.test(res.pack.toast) &&
+  res.pack.accept.includes('.mspack') &&
+  res.pack.after === res.pack.before + 2 &&
+  /已导入 2 个素材/.test(res.pack.toast2) &&
+  res.pack.menu.includes('导出为素材包（只含文字）');
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);

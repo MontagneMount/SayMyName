@@ -1341,9 +1341,7 @@
   "停顿 {a} 处：合理 {b} 处，不太自然 {c} 处": "{a} pauses: {b} natural, {c} awkward",
   "（停顿位置按时长比例估算，可能差一个文节）": " (pause positions are estimated from timing and may be off by one phrase)",
   "网页版只能导入 TXT / SRT / VTT / LRC；音视频、PDF、Word 请用桌面版": "The web version can only import TXT / SRT / VTT / LRC; use the desktop app for audio, video, PDF and Word",
-  "网页版可导入 TXT / SRT / VTT / LRC 文件或粘贴文字；音视频、链接、AI 生成请用桌面版": "The web version imports TXT / SRT / VTT / LRC files or pasted text; use the desktop app for audio, video, links and AI generation",
   "浏览器存储": "Browser storage",
-  "网页版的素材、设置和跟读录音都存在这个浏览器里；清除浏览器数据或换浏览器就没了，重要的素材请用桌面版。": "In the web version, materials, settings and recordings live in this browser; clearing browser data or switching browsers loses them. Use the desktop app for anything important.",
   "素材 {a} 篇 · 录音 {b} 条（{c}）": "{a} materials · {b} recordings ({c})",
   " · 本站已用 {a} / 可用约 {b}": " · this site uses {a} of about {b}",
   " · 当前浏览器不能长期保存（隐私模式？），关掉页面就没了": " · this browser can't keep data (private mode?); it will be lost when the page closes",
@@ -1354,5 +1352,13 @@
   "网页版只有学习语言可调；翻译、识别和链接导入请用桌面版。": "In the web version only the learning language can be set; use the desktop app for translation, recognition and link import.",
   "四、学习语言": "4. Learning language",
   "网页版预览": "web preview",
-  "网页版的数据存在这个浏览器里。": "In the web version your data lives in this browser."
+  "网页版的数据存在这个浏览器里。": "In the web version your data lives in this browser.",
+  "导出为素材包（只含文字）": "Export as pack (text only)",
+  "已下载素材包 {a}（{b} 篇，只含文字和时间轴）": "Downloaded pack {a} ({b} materials, text and timing only)",
+  "网页版可导入 TXT / SRT / VTT / LRC 文件、素材包（.mspack，只取文字）或粘贴文字；音视频、链接、AI 生成请用桌面版": "The web version imports TXT / SRT / VTT / LRC files, packs (.mspack, text only) or pasted text; use the desktop app for audio/video, links and AI generation",
+  "导出全部素材": "Export all materials",
+  "换浏览器或换电脑前备份；桌面版也能导入": "Back up before switching browser or computer; the desktop app can import it too",
+  "网页版的素材、设置和跟读录音都存在这个浏览器里；清除浏览器数据或换浏览器就没了，请定期「导出全部素材」备份（录音不在包里）。": "On the web, materials, settings and recordings live in this browser; clearing browser data or switching browsers loses them, so use \"Export all materials\" to back up regularly (recordings are not included).",
+  "已导入 {n} 个素材（{a} 句配音没带过来，网页版只取文字）": "Imported {n} materials ({a} voice clips skipped; the web version imports text only)",
+  "素材包格式不对：": "Invalid pack format: "
 }

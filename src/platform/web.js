@@ -7,6 +7,7 @@
 import { createDocStore } from './webStore.js';
 import { buildWebDoc, buildWebFileDoc, WEB_FILE_ACCEPT } from './webImport.js';
 import { listVoices } from '../lib/webSpeech.js';
+import { exportWebPack, importWebPack, FORMAT } from './webPack.js';
 
 const UNSUPPORTED = '网页版暂不支持这个功能';
 const SETTINGS_KEY = 'ms.settings';
@@ -78,6 +79,28 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       await docStore.upsertDoc(doc);
       return doc;
     },
+    // 3.2 素材包（Q84）：和桌面版同一个 .mspack 格式，只有文字和时间轴（配音、原声、录音不带）；
+    // 导出直接让浏览器下载，导入走同一个选文件框
+    packExport: async ({ docIds } = {}) => {
+      const all = await docStore.getDocs();
+      const ids = docIds && docIds.length ? docIds : all.map((d) => d.id);
+      const picked = [];
+      for (const id of ids) {
+        const d = await docStore.getDoc(id);
+        if (d) picked.push(d);
+      }
+      // 导出全部（设置里的备份）用「素材备份_日期」当包名，单篇用素材标题
+      const meta = docIds && docIds.length ? {} : { title: `素材备份 ${new Date().toISOString().slice(0, 10)}` };
+      const r = exportWebPack(picked, { meta, app: { version: 'web' } });
+      downloadBytes(r.bytes, r.name);
+      return { file: r.name, bytes: r.bytes.length, docs: r.docs, audio: 0, web: true };
+    },
+    packImport: async (file) => {
+      if (!file || !(file.bytes instanceof Uint8Array)) throw new Error(UNSUPPORTED);
+      const r = importWebPack(file.bytes);
+      for (const d of r.docs) await docStore.upsertDoc(d);
+      return r;
+    },
     queueList: async () => ({ jobs: [], limits: {} }),
     protocolPending: async () => [],
     packPending: async () => [],
@@ -99,7 +122,7 @@ function pickTextFiles() {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = WEB_FILE_ACCEPT;
+    input.accept = WEB_FILE_ACCEPT + ',.' + FORMAT;
     input.className = 'web-file-input';
     input.style.display = 'none';
     let done = false;
@@ -110,6 +133,11 @@ function pickTextFiles() {
       input.remove();
       const out = [];
       for (const f of files) {
+        if (f.name.toLowerCase().endsWith('.' + FORMAT)) {
+          const bytes = new Uint8Array(await f.arrayBuffer());
+          out.push({ name: f.name, bytes, toString: () => f.name });
+          continue;
+        }
         const text = await f.text();
         out.push({ name: f.name, text, toString: () => f.name });
       }
@@ -120,6 +148,22 @@ function pickTextFiles() {
     document.body.appendChild(input);
     input.click();
   });
+}
+
+/** 让浏览器把字节下载成文件（测试时把最后一次下载记在 window.__lastDownload） */
+function downloadBytes(bytes, name) {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
+  const blob = new Blob([bytes], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (typeof window !== 'undefined') window.__lastDownload = { name, size: bytes.length, bytes };
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 export { UNSUPPORTED };
