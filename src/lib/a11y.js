@@ -33,8 +33,34 @@ export function labelButton(b) {
   return true;
 }
 
+/** 没有名称的输入框 / 下拉框 / 文本域：用 placeholder、设置项标题、前面的小标题（.ctrl-label）或 title 补上 aria-label（Q59） */
+export function labelControl(el) {
+  if (!el || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return false;
+  if (el.closest && el.closest('label')) return false;
+  if (el.labels && el.labels.length) return false;
+  const text = (n) => (n && n.textContent ? n.textContent.trim() : '');
+  const ph = (el.getAttribute('placeholder') || '').trim();
+  let name = text(el.closest && el.closest('.field') && el.closest('.field').querySelector('.field-label'));
+  if (!name) {
+    for (let p = el.previousElementSibling; p && !name; p = p.previousElementSibling) {
+      if (p.classList && p.classList.contains('ctrl-label')) name = text(p);
+    }
+  }
+  if (name && ph && ph !== name) name = `${name}（${ph}）`;
+  name = name || ph || (el.getAttribute('title') || '').trim();
+  if (!name) return false;
+  el.setAttribute('aria-label', name);
+  return true;
+}
+
+const CONTROLS =
+  'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([aria-label]), select:not([aria-label]), textarea:not([aria-label])';
+
 export function labelIconButtons(root) {
-  const run = () => root.querySelectorAll('button[title]:not([aria-label])').forEach(labelButton);
+  const run = () => {
+    root.querySelectorAll('button[title]:not([aria-label])').forEach(labelButton);
+    root.querySelectorAll(CONTROLS).forEach(labelControl);
+  };
   run();
   if (typeof MutationObserver === 'undefined') return undefined;
   let t = null;

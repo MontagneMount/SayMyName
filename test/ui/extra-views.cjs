@@ -154,6 +154,78 @@ module.exports = [
     expect: `document.querySelector('.kind-select').value === 'phrase' && window.__phraseCard.includes('第 1 / 1 个') && !window.__wordCard.includes('第 1 / 1 个')`,
     after: `(async () => { ${setSelect('.kind-select', 'word')}; await window.api.vocabRemove('take it for granted'); })()`,
   },
+  // Q59：自动无障碍扫描：逐个主界面 + 设置扫一遍（按钮有名称、表单控件有标签、图片有 alt、弹窗有名称、没有 tabindex>0）
+  {
+    name: 'a11y-scan',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const issues = [];
+      const scan = (where) => { for (const i of window.__msA11yScan(document.body)) issues.push(where + ' ' + i.rule + ' ' + i.selector); };
+      const tabs = [...document.querySelectorAll('.tab')];
+      for (let i = 0; i < tabs.length; i++) {
+        document.querySelectorAll('.tab')[i].click();
+        await sleep(700);
+        scan('tab' + i);
+      }
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      await sleep(600);
+      scan('settings');
+      ${clickText('.tab', '学习跟读')};
+      await sleep(300);
+      window.__a11yIssues = [...new Set(issues)];
+      window.__diag = window.__a11yIssues.join(' ; ');
+    })()`,
+    wait: 300,
+    check: ['.tab'],
+    expect: `window.__a11yIssues.length === 0`,
+  },
+  // Q59：键盘走通主要流程：真的按 Tab（sendInputEvent），顶栏所有标签都能依次聚焦、每个聚焦的元素都有可见焦点环；
+  // 再 Tab 到学习页的某一句、按 Enter 选中它（不用鼠标）
+  {
+    name: 'a11y-keyboard',
+    go: async () => {
+      const { webContents } = require('electron');
+      const wc = webContents.getAllWebContents()[0];
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const ev = (js) => wc.executeJavaScript(js);
+      const press = async (key, modifiers = []) => {
+        wc.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers });
+        wc.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
+        await sleep(70);
+      };
+      const info = () =>
+        ev(`(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, cls: String(a.className), name: a.getAttribute('aria-label') || a.title || (a.textContent || '').trim().slice(0, 20), ring: cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0), row: a.classList.contains('row-tap') ? a.querySelector('.row-idx').textContent : '' }; })()`);
+      wc.focus();
+      await ev(`document.querySelectorAll('.tab')[0].click(); new Promise((r) => setTimeout(r, 400))`);
+      await ev(`document.activeElement && document.activeElement.blur()`);
+      const total = await ev(`document.querySelectorAll('.tab').length`);
+      const seen = new Set();
+      const noRing = [];
+      let steps = 0;
+      for (; steps < 80 && seen.size < total; steps++) {
+        await press('Tab');
+        const a = await info();
+        if (!a.ring) noRing.push(a.tag + '.' + a.cls);
+        if (/\btab\b/.test(a.cls)) seen.add(a.name);
+      }
+      // 再往下 Tab，找到第 2 句那一行，按 Enter 选中
+      let rowHit = '';
+      for (let i = 0; i < 120 && rowHit !== '2'; i++) {
+        await press('Tab');
+        const a = await info();
+        if (!a.ring) noRing.push(a.tag + '.' + a.cls);
+        rowHit = a.row;
+      }
+      await press('Enter');
+      await sleep(300);
+      const active = await ev(`(document.querySelector('.sentence-row.active .row-idx') || {}).textContent || ''`);
+      return `(() => { window.__kb = ${JSON.stringify({ seen: seen.size, total, steps, noRing: [...new Set(noRing)], rowHit, active })}; document.activeElement && document.activeElement.blur(); })()`;
+    },
+    wait: 300,
+    check: ['.tab'],
+    expect: `window.__kb.seen === window.__kb.total && window.__kb.noRing.length === 0 && window.__kb.rowHit === '2' && window.__kb.active === '2'`,
+    after: `document.querySelectorAll('.sentence-row .row-tap')[0].click()`,
+  },
   // 2.3.1 FSRS：默认顺序是「今日到期 + 新词」，开始后显示“新词/复习”标签和今日待复习计数；点不认识后进入揭晓页
   {
     name: 'vocab-srs',

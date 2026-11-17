@@ -472,7 +472,7 @@ export default function PlayerPanel() {
 
         <div className="voice-row">
           <span className="ctrl-label">{tr('音色')}</span>
-          <select className="voice-select" value={currentVoice} onChange={(e) => (e.target.value === '__all__' ? setWebAllVoices(true) : changeVoice(e.target.value))}>
+          <select className="voice-select" aria-label={tr('配音音色')} value={currentVoice} onChange={(e) => (e.target.value === '__all__' ? setWebAllVoices(true) : changeVoice(e.target.value))}>
             {doc.playbackPath ? (
               <optgroup label={tr('素材原声')}>
                 <option value="original">{tr('原声（素材里的原始人声）')}</option>

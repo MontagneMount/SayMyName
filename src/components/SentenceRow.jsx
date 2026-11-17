@@ -32,7 +32,20 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
 
   return (
     <div className={`sentence-row ${active ? 'active' : ''}`}>
-      <div className="row-tap" onClick={() => onSelect(idx)}>
+      <div
+        className="row-tap"
+        tabIndex={0}
+        aria-current={active ? 'true' : undefined}
+        aria-label={tr('第 {a} 句', { a: idx + 1 })}
+        onClick={() => onSelect(idx)}
+        onKeyDown={(e) => {
+          // 键盘：焦点在这一行本身时，Enter / 空格选中这一句（里面的输入框、按钮自己处理按键）
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onSelect(idx);
+          }
+        }}
+      >
         <div className="row-idx">{idx + 1}</div>
         <div className="row-main">
           {editing && (
