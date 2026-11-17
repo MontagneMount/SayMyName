@@ -1391,6 +1391,7 @@ module.exports = [
     go: `(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ${clickText('.tab', '学习跟读')};
+      window.__qpPrev = window.__msStore.getState().activeId;
       await window.api.queueLimit('tts', 1);
       const stamp = String(Date.now() % 100000);
       const mk = (n) => Array.from({ length: 8 }, (_, i) => 'Pause test ' + n + ' run ' + stamp + ' sentence ' + (i + 1) + ' is right here.').join(' ');
@@ -1415,8 +1416,10 @@ module.exports = [
       if (window.__qpJob) await window.api.queueResume(window.__qpJob);
       const r = await Promise.all(window.__qpP || []);
       await window.api.queueLimit('tts', 2);
-      for (const id of window.__qpIds || []) await window.api.removeDoc(id).catch(() => {});
+      for (const id of window.__qpIds || []) if (window.__msStore.getState().docs.some((d) => d.id === id)) window.__msStore.getState().removeDoc(id); else await window.api.removeDoc(id).catch(() => {});
       await window.api.queueClear();
+      if (window.__qpPrev) window.__msStore.getState().selectDoc(window.__qpPrev);
+      delete window.__qpPrev;
       if (r.some((x) => x !== 'done')) throw new Error('继续后没有做完：' + r.join(','));
       delete window.__qpIds; delete window.__qpP; delete window.__qpJob; delete window.__qpState;
     })()`,
@@ -1443,6 +1446,7 @@ module.exports = [
       return `(async () => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const S = window.__msStore;
+        window.__qrPrev = S.getState().activeId;
         window.__qrN = await window.api.queueRestore({ force: true });
         let d = null;
         for (let i = 0; i < 80 && !d; i++) {
@@ -1460,7 +1464,8 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 1500));
       if (window.__qrId) S.getState().removeDoc(window.__qrId);
       await window.api.queueClear();
-      delete window.__qrN; delete window.__qrId;
+      if (window.__qrPrev) S.getState().selectDoc(window.__qrPrev);
+      delete window.__qrN; delete window.__qrId; delete window.__qrPrev;
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
