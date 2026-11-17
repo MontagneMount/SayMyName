@@ -9,7 +9,9 @@ export default function PronunciationView() {
   return (
     <div className="stats-wrap pron-wrap">
       <div className="stats-head">
-        <h2>{tr('发音练习')} · {tab === 'pairs' ? tr('最小对立词对') : tr('连读弱读')}</h2>
+        <h2>
+          {tr('发音练习')} · {tab === 'pairs' ? tr('最小对立词对') : tr('连读弱读')}
+        </h2>
         <div className="mode-switch pron-tabs">
           <button className={`mode-btn ${tab === 'pairs' ? 'on' : ''}`} onClick={() => setTab('pairs')}>
             {tr('最小对立词对')}
