@@ -16,8 +16,10 @@ app.whenReady().then(async () => {
     width: 1280,
     height: 820,
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
+  // 截图时让窗口真的显示出来（不抢焦点）：隐藏窗口的 capturePage 可能拿到几秒前的旧画面
+  if (process.env.SHOT_DIR) win.showInactive();
   win.webContents.on('console-message', (_e, level, message) => {
     if (level >= 3) errors.push(String(message).slice(0, 300));
   });
@@ -50,6 +52,12 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 2000));
   paste.afterReload = await win.webContents.executeJavaScript(`document.querySelectorAll('.lib-item').length`);
   info.paste = paste;
+  // 3.2 网页版只留能用的按钮：没有补翻译 / 复述 / 发音标注 / 迷你窗 / 截取 / 导出；没有译文时显示方式只有「英文 / 模糊」
+  info.trim = await win.webContents.executeJavaScript(`(() => ({
+    hidden: ['.retell-open', '.prosody-toggle', '.mini-open', '.clip-open', '.toolbar .mini-select', '.gen-open', '.sources-open', '.url-box', '.import-range'].filter((q) => document.querySelector(q)),
+    modes: [...document.querySelectorAll('.mode-btn')].map((b) => b.textContent),
+    note: !!document.querySelector('.web-import-note'),
+  }))()`);
   // 3.2 网页版跟读：点句子播放 → 浏览器朗读；点麦克风 → 先听（朗读）后录 → 再点停止 → 回放自己的录音（不评分）
   info.practice = await win.webContents.executeJavaScript(`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -193,6 +201,38 @@ app.whenReady().then(async () => {
       const f = path.join(process.env.SHOT_DIR, `${theme}-web-file-import.png`);
       fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
       out[theme + 'File'] = f;
+    }
+  }
+  // 3.2 网页版日语：粘贴框选「日语」→ 按「。」断句（引号里的问号不断）→ 朗读用 ja、显示方式「原文 / 模糊」
+  info.ja = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('粘贴文本')).click();
+    for (let i = 0; i < 20 && !document.querySelector('.paste-lang'); i++) await sleep(100);
+    const ls = document.querySelector('.paste-lang');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(ls, 'ja');
+    ls.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(200);
+    const ta = document.querySelector('.modal-textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, '「明日は晴れるかな？」と友達が言いました。毎日少しずつ練習するのが大切です。');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(100);
+    const title = document.querySelector('.modal-title').textContent;
+    [...document.querySelectorAll('.modal-foot .btn.primary')].find((b) => b.textContent.includes('导入')).click();
+    for (let i = 0; i < 50 && !(document.querySelector('.sentence-row .row-en') && document.querySelector('.sentence-row .row-en').textContent.startsWith('「明日')); i++) await sleep(100);
+    const rows = [...document.querySelectorAll('.sentence-row .row-en')].map((r) => r.textContent);
+    document.querySelector('.sentence-row button[title="播放这一句"]').click();
+    await sleep(300);
+    return { title, rows, modes: [...document.querySelectorAll('.mode-btn')].map((b) => b.textContent), spokeLang: window.__msSpeechLast ? window.__msSpeechLast.lang : '', furi: !!document.querySelector('.furi-toggle') };
+  })()`);
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 300));
+      win.webContents.invalidate();
+      await new Promise((r) => setTimeout(r, 500));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-ja.png`);
+      fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
+      out[theme + 'Ja'] = f;
     }
   }
   console.log('WEB_RESULT ' + JSON.stringify({ ...info, errors, shots: out }));

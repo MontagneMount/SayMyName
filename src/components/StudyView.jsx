@@ -108,6 +108,11 @@ export default function StudyView() {
 
   // 3.6 假名注音（Q79）：日语素材、桌面版才有（词典在主进程）
   const isJa = !!(doc && doc.lang === 'ja');
+  const isWeb = platformName() === 'web';
+  // 3.2 网页版没有翻译：素材里一句译文都没有时只给「原文 / 模糊」两种显示
+  const noZh = isWeb && !!doc && !(doc.segments || []).some((x) => x.zh);
+  const shownMode = noZh && (displayMode === 'both' || displayMode === 'zh') ? 'en' : displayMode;
+  // 3.2 网页版：只留能用的按钮（翻译、复述、标注、迷你窗、截取、导出、AI 讲解要桌面版）
   const canFuri = isJa && platformName() === 'electron';
   const furiOn = canFuri && !!(settings && settings.furigana);
   const [furi, setFuri] = useState(null);
@@ -387,22 +392,22 @@ export default function StudyView() {
 
           <div className="toolbar-actions">
             <div className="mode-switch" title={tr('切换句子显示方式')}>
-              {MODES.map((m) => (
+              {(noZh ? MODES.filter((m) => m.key === 'en' || m.key === 'blur') : MODES).map((m) => (
                 <button
                   key={m.key}
-                  className={`mode-btn ${displayMode === m.key ? 'on' : ''}`}
+                  className={`mode-btn ${shownMode === m.key ? 'on' : ''}`}
                   onClick={() => setDisplayMode(m.key)}
                 >
                   {tr(modeLabel(m.key, m.label, doc && doc.lang))}
                 </button>
               ))}
             </div>
-            {segs.some((s) => !s.zh) && (
+            {!isWeb && segs.some((s) => !s.zh) && (
               <button className="btn sm" disabled={busy} onClick={() => translateDoc('missing')} title={tr('翻译还没翻译的句子')}>
                 <IconSpark size={12} /> {tr('补翻译')}
               </button>
             )}
-            {segs.length >= 3 && (
+            {!isWeb && segs.length >= 3 && (
               <button className="btn sm retell-open" onClick={() => setRetellOpen(true)} title={tr('听一段后不看原文复述（3–8 句）')}>
                 {tr('复述')}
               </button>
@@ -416,7 +421,7 @@ export default function StudyView() {
                 {tr('假名注音')}
               </button>
             )}
-            {!isJa && (
+            {!isJa && !isWeb && (
               <button
                 className={`btn sm prosody-toggle ${settings && settings.prosodyMarks ? 'on' : ''}`}
                 title={tr('提示性标注：连读（弧线）、弱读（灰色小字）、失爆（删除线）、闪音、重读（加粗）、句末升降调')}
@@ -425,6 +430,8 @@ export default function StudyView() {
                 {tr('发音标注')}
               </button>
             )}
+            {!isWeb && (
+              <>
             <button className="btn sm mini-open" title={tr('缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）')} onClick={() => getPlatform().miniToggle(true)}>
               {tr('迷你窗')}
             </button>
@@ -443,6 +450,8 @@ export default function StudyView() {
             <button className="btn sm" disabled={busy} onClick={doExport}>
               <IconDownload size={12} /> {tr('导出')}
             </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -454,7 +463,7 @@ export default function StudyView() {
               seg={seg}
               idx={i}
               active={i === currentIdx}
-              mode={displayMode}
+              mode={shownMode}
               pros={isJa ? null : pros && pros[seg.id]}
               furi={furi && furi[seg.id]}
               onSelect={(k) => setCurrentIdx(k)}
@@ -512,8 +521,12 @@ export default function StudyView() {
         <>
           <div className="menu-mask" onClick={() => setSegMenu(null)} />
           <div className="seg-menu" style={{ left: Math.max(8, segMenu.x), top: segMenu.y }}>
-            <button className="seg-menu-ai" onClick={() => { setExplainIdx(segMenu.idx); setSegMenu(null); }}>{tr('AI 讲解')}</button>
-            <div className="seg-menu-sep" />
+            {!isWeb && (
+              <>
+                <button className="seg-menu-ai" onClick={() => { setExplainIdx(segMenu.idx); setSegMenu(null); }}>{tr('AI 讲解')}</button>
+                <div className="seg-menu-sep" />
+              </>
+            )}
             <button onClick={() => startInlineEdit(segMenu.idx)}>{tr('编辑')}</button>
             <button onClick={() => openSplit(segMenu.idx)}>{tr('拆分')}</button>
             <button onClick={() => openMerge(segMenu.idx)}>{tr('合并')}</button>
