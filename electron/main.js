@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 
 const BRAND = require('./brand');
+// 打包后的 package.json 里没有 build 字段（electron-builder 会去掉），不能在运行时读 build.appId
+const APP_ID = 'com.shadowing.studio';
 const { ensureDirs, DIRS } = require('./lib/paths');
 const { createStore } = require('./lib/store');
 const { importFile, importText, importUrl, readPdf, readDocx, clipDoc } = require('./lib/import');
@@ -475,7 +477,7 @@ app.whenReady().then(() => {
     progress('goals', { type: 'goal-progress', ...p, reachedNow });
   });
   // 2.4.6 桌面提醒：每分钟检查一次，到点且今天目标还没达成时弹系统通知，点通知打开应用进学习统计
-  if (process.platform === 'win32') app.setAppUserModelId(require('../package.json').build.appId); // 不设的话 Windows 不显示通知
+  if (process.platform === 'win32') app.setAppUserModelId(APP_ID); // 不设的话 Windows 不显示通知
   const goalDoneNow = () => goalProgress(activity.summary({ days: 7 }).today, store.getSettings().dailyGoals).done;
   const showReminder = (t) => {
     if (!Notification.isSupported()) return false;
