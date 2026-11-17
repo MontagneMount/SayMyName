@@ -4,6 +4,15 @@ import { fmtTime, scoreColor } from '../lib/utils.js';
 import ProsodyText from './ProsodyText.jsx';
 import { t as tr } from '../i18n/index.js';
 
+// 3.6 假名注音：[{t, r?}] → 带 r 的片段用 <ruby>
+function FuriText({ parts }) {
+  return (
+    <span className="furi-text">
+      {parts.map((p, i) => (p.r ? <ruby key={i}>{p.t}<rt>{p.r}</rt></ruby> : <React.Fragment key={i}>{p.t}</React.Fragment>))}
+    </span>
+  );
+}
+
 /**
  * 四种显示模式：
  *   both 中英对照 / en 只看英文 / zh 只看中文 / blur 模糊（练纯听力）
@@ -11,7 +20,7 @@ import { t as tr } from '../i18n/index.js';
  * 一行句子右侧固定五个位置：评分 · 播放 · 跟读 · 回放我的录音 · A/B 对比（2.1.4）。
  * 模糊模式下只有鼠标移到「左边文字区」才临时变清晰，移到右侧按钮区不变。
  */
-export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onCompare, comparing = false, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel, pros = null }) {
+export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect, onPlay, onShadow, onReplay, onCompare, comparing = false, onHistory, onWord, onMenu, editing = false, editText = '', onEditText, onEditSave, onEditCancel, pros = null, furi = null }) {
   const score = seg.bestScore || seg.lastScore;
   const badgeClass = score >= 85 ? 'great' : score >= 70 ? 'mid' : 'low';
   const showEn = mode !== 'zh';
@@ -69,7 +78,7 @@ export default function SentenceRow({ seg, idx, active, mode = 'both', onSelect,
                 e.stopPropagation();
                 onWord(w, e.clientX, e.clientY, seg, { phrase: true });
               }}
-            >{seg.speaker ? <span className="seg-speaker">{seg.speaker}</span> : null}{pros ? <ProsodyText pros={pros} /> : seg.text}</div>
+            >{seg.speaker ? <span className="seg-speaker">{seg.speaker}</span> : null}{furi ? <FuriText parts={furi} /> : pros ? <ProsodyText pros={pros} /> : seg.text}</div>
           )}
           {mode === 'zh' && !seg.zh && !editing && <div className="row-en muted">{seg.text}</div>}
           {showZh && !editing && <div className="row-zh">{seg.zh}</div>}

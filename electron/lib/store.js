@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   llmRoutes: {},
   asrModel: 'Xenova/whisper-small.en',
   learnLang: 'en',
+  furigana: false, // 3.6 日语素材在汉字上标假名（Q79）
   jaVoice: 'ja-JP-NanamiNeural', // 3.6 日语素材的配音音色（英语素材仍用 voice）            // 3.6 学习语言：新导入的素材默认按哪种语言处理（en | ja）
   modelHost: 'https://hf-mirror.com', // 国内可用的模型镜像
   abMode: 'alternate',        // 2.1.4 A/B 对比：alternate 交替 | loop 循环交替 | overlay 叠加
