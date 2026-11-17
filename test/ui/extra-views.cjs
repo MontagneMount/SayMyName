@@ -258,6 +258,33 @@ module.exports = [
     expect: `window.__pickGo === '导入所选（1 篇）' && !window.__pickFilter && window.__pickAfter === window.__pickBefore + 1 && !document.querySelector('.pack-pick-modal') && window.__pickPack === window.__pickSrc && !!document.querySelector('.doc-pack') && document.querySelector('.doc-pack').textContent.startsWith('来自「')`,
     after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState({ docs: window.__pickDocsPrev }); await S.getState().selectDoc(window.__pickPrev); })()`,
   },
+  // Q5 / Q60：第一次启动自动导入的示范素材（带配音，不联网也能播）：学习页标「来自「新手示范」」，引导第 2 步提到它
+  {
+    name: 'demo-seed',
+    go: async () => {
+      const r = global.__smokeSeedDemo();
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const S = window.__msStore;
+        window.__demoDocsPrev = S.getState().docs;
+        window.__demoPrev = S.getState().activeId;
+        window.__demoId = ${JSON.stringify(r.doc ? r.doc.id : '')};
+        S.setState({ docs: await window.api.getDocs() });
+        await S.getState().selectDoc(window.__demoId);
+        const st = S.getState();
+        window.__demoReady = !!st.doc && st.doc.segments.every((x) => x.ttsFile && x.ttsVoice === st.settings.voice && x.ttsRate === st.settings.rate);
+        for (let i = 0; i < 30 && !document.querySelector('[data-tour="play"]'); i++) await sleep(100);
+        st.startTour();
+        for (let i = 0; i < 30 && !document.querySelector('.tour-next'); i++) await sleep(100);
+        if (document.querySelector('[data-tour="import"]')) document.querySelector('.tour-next').click();
+        await sleep(300);
+      })()`;
+    },
+    wait: 400,
+    check: ['.doc-pack', '.tour-card', '.tour-body'],
+    expect: `window.__demoReady && document.querySelector('.doc-pack').textContent.includes('新手示范') && document.querySelector('.tour-body').textContent.includes('Welcome to Shadowing')`,
+    after: `(async () => { const S = window.__msStore; S.setState({ tourOn: false }); await window.api.removeDoc(window.__demoId); S.setState({ docs: window.__demoDocsPrev }); await S.getState().selectDoc(window.__demoPrev); })()`,
+  },
   // 审查 2026-11-17：一次选两个 .mspack，两个包依次弹选择框（之前只剩最后一个）；第一个取消，第二个标「后面还有」之前先显示
   {
     name: 'pack-pick-multi',

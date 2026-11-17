@@ -45,6 +45,7 @@ const { createActivity, backfill } = require('./lib/activity');
 const { goalProgress, markReached } = require('./lib/goals');
 const { createReminder } = require('./lib/reminder');
 const packs = require('./lib/packs');
+const { seedDemo } = require('./lib/demo');
 
 // ---------------------------------------------------------------- 基础
 protocol.registerSchemesAsPrivileged([
@@ -511,6 +512,27 @@ app.whenReady().then(() => {
   } catch (err) {
     console.error('[activity] 回填失败：', err && err.message);
   }
+  // Q5 / Q60：第一次启动（还没有任何素材）自动导入一篇带配音的示范素材，新手引导里马上能播放；只做一次
+  const seedDemoNow = (force = false) =>
+    seedDemo({
+      getSettings: () => store.getSettings(),
+      setSettings: (p) => store.setSettings(p),
+      getDocs: () => store.getDocs(),
+      onImported: (doc) => {
+        store.upsertDoc(doc);
+        activity.log('doc.import', { docId: doc.id, sourceType: 'pack', packId: doc.pack && doc.pack.id });
+      },
+      dirs,
+      force,
+    });
+  if (!process.env.SMOKE_TEST && !process.env.SMOKE_SCRIPT) {
+    try {
+      const r = seedDemoNow();
+      if (r.seeded) console.log('[demo] 已导入示范素材');
+    } catch (err) {
+      console.error('[demo] 导入示范素材失败：', err && err.message);
+    }
+  } else global.__smokeSeedDemo = () => seedDemoNow(true);
   // 2.4.3：活动汇总一有变化就推送今日目标进度；当天第一次全部达成时带 reachedNow，界面弹一次提示
   activity.onUpdate((today) => {
     const p = goalProgress(today, store.getSettings().dailyGoals);

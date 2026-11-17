@@ -9,7 +9,7 @@ export const TOUR_STEPS = [
   {
     target: 'play',
     title: '2 / 6 点句子播放',
-    body: '每一句都能单独播放。点句子本身选中它，空格键播放 / 暂停，左右方向键换句。',
+    body: '每一句都能单独播放；第一次打开自动导入的示范「Welcome to Shadowing」已经配好音，不联网也能马上听。点句子本身选中它，空格键播放 / 暂停，左右方向键换句。',
   },
   {
     target: 'shadow',
