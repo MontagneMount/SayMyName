@@ -78,3 +78,94 @@ test('审查 2026-11-17：就算索引被手动改成外部路径，prune / clea
   assert.equal(isInside(recRoot, recRoot), false);
   assert.equal(sanitizeIndex(null, () => false).data.segs && true, true);
 });
+
+const { createBackup, rebasePath } = require('../../electron/lib/backup.js');
+const put = (base, rel, data) => {
+  const p = path.join(base, ...rel.split('/'));
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, data);
+};
+
+test('审查 2026-11-17：覆盖恢复写盘失败时当前数据（含媒体）原样保留', () => {
+  const src = tmp();
+  put(src, 'store.json', JSON.stringify({ docs: [] }));
+  put(src, 'media/d1/source.mp3', 'NEW-MEDIA');
+  put(src, 'vocab.json', '{"new":1}');
+  const file = path.join(tmp(), 'b.msbackup');
+  createBackup(src, file, { media: true });
+
+  const base = tmp();
+  put(base, 'store.json', '{"docs":[{"id":"cur"}]}');
+  put(base, 'media/d0/source.mp3', 'CUR-MEDIA');
+  put(base, 'vocab.json', '{"cur":1}');
+  // 写到第二个文件时“磁盘满”
+  let n = 0;
+  const failing = (p, d) => {
+    if (++n === 2) throw new Error('ENOSPC');
+    fs.writeFileSync(p, d);
+  };
+  assert.throws(() => restoreBackup(base, file, { writeFile: failing }), /当前数据没有改动/);
+  assert.equal(fs.readFileSync(path.join(base, 'media/d0/source.mp3'), 'utf8'), 'CUR-MEDIA');
+  assert.equal(fs.readFileSync(path.join(base, 'vocab.json'), 'utf8'), '{"cur":1}');
+  // 交换到一半失败：已经换过去的也退回来
+  let k = 0;
+  const failingRename = (a, b) => {
+    if (++k === 3) throw new Error('EBUSY');
+    fs.renameSync(a, b);
+  };
+  assert.throws(() => restoreBackup(base, file, { rename: failingRename }), /已退回原来的数据/);
+  assert.equal(fs.readFileSync(path.join(base, 'media/d0/source.mp3'), 'utf8'), 'CUR-MEDIA');
+  assert.equal(fs.readFileSync(path.join(base, 'store.json'), 'utf8'), '{"docs":[{"id":"cur"}]}');
+  assert.equal(fs.readFileSync(path.join(base, 'vocab.json'), 'utf8'), '{"cur":1}');
+  assert.deepEqual(
+    fs.readdirSync(base).filter((x) => x.startsWith('.restore')),
+    [],
+  );
+  // 正常恢复
+  restoreBackup(base, file);
+  assert.equal(fs.readFileSync(path.join(base, 'media/d1/source.mp3'), 'utf8'), 'NEW-MEDIA');
+  assert.equal(fs.existsSync(path.join(base, 'media/d0')), false);
+});
+
+test('审查 2026-11-17：换盘恢复后素材里的原声、配音、录音路径换到当前数据目录', () => {
+  const src = tmp();
+  const oldBase = 'D:\\\\old\\\\userdata';
+  put(
+    src,
+    'store.json',
+    JSON.stringify({
+      docs: [
+        {
+          id: 'd1',
+          playbackPath: `${oldBase}\\\\media\\\\d1\\\\source.mp3`,
+          docDir: `${oldBase}\\\\media\\\\d1`,
+          sourcePath: 'D:\\\\Music\\\\talk.mp3',
+          segments: [
+            {
+              id: 's1',
+              ttsFile: '/mnt/old/userdata/tts/abc.mp3',
+              lastRec: { wavPath: `${oldBase}\\\\recordings\\\\d1\\\\r1.wav` },
+            },
+            { id: 's2', ttsFile: '/mnt/old/userdata/tts/missing.mp3' },
+          ],
+        },
+      ],
+    }),
+  );
+  put(src, 'media/d1/source.mp3', 'm');
+  put(src, 'tts/abc.mp3', 't');
+  put(src, 'recordings/d1/r1.wav', 'r');
+  const file = path.join(tmp(), 'b.msbackup');
+  createBackup(src, file, { media: true, recordings: true });
+  const base = tmp();
+  const r = restoreBackup(base, file);
+  assert.equal(r.rebased, 4);
+  const d = JSON.parse(fs.readFileSync(path.join(base, 'store.json'), 'utf8')).docs[0];
+  assert.equal(d.playbackPath, path.join(base, 'media', 'd1', 'source.mp3'));
+  assert.equal(d.docDir, path.join(base, 'media', 'd1'));
+  assert.equal(d.sourcePath, 'D:\\\\Music\\\\talk.mp3');
+  assert.equal(d.segments[0].ttsFile, path.join(base, 'tts', 'abc.mp3'));
+  assert.equal(d.segments[0].lastRec.wavPath, path.join(base, 'recordings', 'd1', 'r1.wav'));
+  assert.equal(d.segments[1].ttsFile, '/mnt/old/userdata/tts/missing.mp3');
+  assert.equal(rebasePath('/x/media/../../etc/passwd', base), '/x/media/../../etc/passwd');
+});
