@@ -88,6 +88,77 @@ app.whenReady().then(async () => {
       out[theme] = f;
     }
   }
+  // 3.2 网页版素材管理：右键改名 → 刷新后还在；菜单里没有桌面版才有的「导出为素材包」；
+  // 删除确认框写「从这个浏览器里删除」→ 确认后素材和它的录音都没了
+  const ctxOpen = `(async () => {
+    const it = document.querySelector('.lib-item');
+    it.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 120, clientY: 260 }));
+    for (let i = 0; i < 20 && !document.querySelector('.lib-menu'); i++) await new Promise((r) => setTimeout(r, 50));
+  })()`;
+  // 先关掉新手引导（网页版也会记住，刷新后不再弹）
+  await win.webContents.executeJavaScript(
+    `(async () => { const b = document.querySelector('.tour-skip'); if (b) b.click(); await new Promise((r) => setTimeout(r, 300)); })()`,
+  );
+  await win.webContents.executeJavaScript(ctxOpen);
+  info.manage = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const items = [...document.querySelectorAll('.lib-menu button')].map((b) => b.textContent);
+    [...document.querySelectorAll('.lib-menu button')].find((b) => b.textContent === '改名').click();
+    for (let i = 0; i < 20 && !document.querySelector('.rename-input'); i++) await sleep(50);
+    const inp = document.querySelector('.rename-input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, 'My tea dialogue');
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(50);
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    for (let i = 0; i < 20 && document.querySelector('.rename-input'); i++) await sleep(50);
+    return { items };
+  })()`);
+  await win.webContents.reload();
+  await new Promise((r) => setTimeout(r, 2000));
+  info.manage.titleAfterReload = await win.webContents.executeJavaScript(
+    `document.querySelector('.lib-item .lib-title') ? document.querySelector('.lib-item .lib-title').textContent : ''`,
+  );
+  await win.webContents.executeJavaScript(ctxOpen);
+  info.manage.confirm = await win.webContents.executeJavaScript(`(async () => {
+    [...document.querySelectorAll('.lib-menu button')].find((b) => b.textContent === '删除').click();
+    for (let i = 0; i < 20 && !document.querySelector('.confirm-dialog, .modal'); i++) await new Promise((r) => setTimeout(r, 50));
+    const m = document.querySelector('.confirm-dialog, .modal');
+    return m ? m.textContent : '';
+  })()`);
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 300));
+      // 隐藏窗口里弹框的淡入动画可能停在第一帧，截图前关掉动画
+      await win.webContents.executeJavaScript(
+        `(() => { if (!document.getElementById('no-anim')) { const st = document.createElement('style'); st.id = 'no-anim'; st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); } })()`,
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-manage.png`);
+      fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
+      out[theme + 'Manage'] = f;
+    }
+  }
+  Object.assign(
+    info.manage,
+    await win.webContents.executeJavaScript(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = [...document.querySelectorAll('.confirm-dialog button, .modal button')].find((b) => b.textContent.trim() === '删除');
+      btn.click();
+      for (let i = 0; i < 30 && document.querySelector('.lib-item'); i++) await sleep(100);
+      await sleep(300);
+      const recs = await new Promise((resolve) => {
+        const r = indexedDB.open('m-shadow');
+        r.onsuccess = () => {
+          const q = r.result.transaction('recs', 'readonly').objectStore('recs').count();
+          q.onsuccess = () => resolve(q.result);
+          q.onerror = () => resolve(-1);
+        };
+        r.onerror = () => resolve(-1);
+      });
+      return { itemsAfterDelete: document.querySelectorAll('.lib-item').length, recsAfterDelete: recs };
+    })()`),
+  );
   console.log('WEB_RESULT ' + JSON.stringify({ ...info, errors, shots: out }));
   app.exit(0);
 });
