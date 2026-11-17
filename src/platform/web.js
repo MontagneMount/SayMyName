@@ -1,9 +1,11 @@
 /**
  * 3.2 网页版平台实现（占位）：和 Electron 的 window.api 同一组方法名。
- * 现在只实现了不需要本机能力的几个（设置存 localStorage、平台信息），其余方法统一返回
+ * 现在实现了设置（localStorage）、素材增删改排序（IndexedDB，见 webStore.js）和平台信息，其余方法统一返回
  * 「网页版暂不支持」的失败 Promise；on* 订阅返回空的取消函数。以后逐个换成真正的实现
  * （IndexedDB 存储、WebGPU 识别、代理 TTS 等，见 notes 里 3.2 的方案）。
  */
+import { createDocStore } from './webStore.js';
+
 const UNSUPPORTED = '网页版暂不支持这个功能';
 const SETTINGS_KEY = 'ms.settings';
 
@@ -15,8 +17,9 @@ function readSettings(storage) {
   }
 }
 
-export function createWebPlatform({ storage = typeof localStorage !== 'undefined' ? localStorage : null } = {}) {
+export function createWebPlatform({ storage = typeof localStorage !== 'undefined' ? localStorage : null, docs } = {}) {
   const mem = new Map();
+  const docStore = docs || createDocStore();
   const store = storage || { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
   const impl = {
     platform: 'web',
@@ -27,7 +30,14 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       store.setItem(SETTINGS_KEY, JSON.stringify(next));
       return next;
     },
-    getDocs: async () => [],
+    storageBackend: docStore.backend,
+    getDocs: () => docStore.getDocs(),
+    getDoc: (id) => docStore.getDoc(id),
+    updateDoc: (id, patch) => docStore.updateDoc(id, patch),
+    removeDoc: async (id) => {
+      await docStore.removeDoc(id);
+    },
+    reorderDocs: (ids) => docStore.reorderDocs(ids),
     queueList: async () => ({ jobs: [], limits: {} }),
     protocolPending: async () => [],
     packPending: async () => [],

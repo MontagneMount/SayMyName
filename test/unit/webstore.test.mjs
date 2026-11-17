@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDocStore, createMemoryBackend, createIdbBackend } from '../../src/platform/webStore.js';
+import { createWebPlatform } from '../../src/platform/web.js';
+
+/** 极简 IndexedDB 假实现：只覆盖 webStore 用到的 open / 升级 / getAll / get / put / delete */
+function fakeIdb() {
+  const dbs = new Map();
+  const req = (fn) => {
+    const r = {};
+    queueMicrotask(() => {
+      try {
+        r.result = fn();
+        r.onsuccess && r.onsuccess();
+      } catch (e) {
+        r.error = e;
+        r.onerror && r.onerror();
+      }
+    });
+    return r;
+  };
+  return {
+    opened: 0,
+    open(name) {
+      this.opened++;
+      const r = {};
+      queueMicrotask(() => {
+        let fresh = false;
+        if (!dbs.has(name)) {
+          dbs.set(name, new Map());
+          fresh = true;
+        }
+        const stores = dbs.get(name);
+        r.result = {
+          objectStoreNames: { contains: (n) => stores.has(n) },
+          createObjectStore: (n) => stores.set(n, new Map()),
+          transaction: (n) => ({
+            objectStore: () => {
+              const m = stores.get(n);
+              const c = (x) => (x === undefined ? undefined : structuredClone(x));
+              return {
+                getAll: () => req(() => [...m.values()].map(c)),
+                get: (id) => req(() => c(m.get(id))),
+                put: (v) => req(() => m.set(v.id, c(v)) && v.id),
+                delete: (id) => req(() => void m.delete(id)),
+              };
+            },
+          }),
+        };
+        if (fresh && r.onupgradeneeded) r.onupgradeneeded();
+        r.onsuccess && r.onsuccess();
+      });
+      return r;
+    },
+  };
+}
+
+async function exercise(store) {
+  assert.deepEqual(await store.getDocs(), []);
+  await store.upsertDoc({ id: 'a', title: 'A', segments: [] });
+  await store.upsertDoc({ id: 'b', title: 'B', segments: [] });
+  assert.deepEqual(
+    (await store.getDocs()).map((d) => d.id),
+    ['b', 'a'],
+    '新素材排最前',
+  );
+  await store.upsertDoc({ id: 'a', title: 'A2', segments: [] });
+  assert.deepEqual(
+    (await store.getDocs()).map((d) => d.id),
+    ['b', 'a'],
+    '覆盖不改变位置',
+  );
+  assert.equal((await store.updateDoc('a', { title: 'A3' })).title, 'A3');
+  assert.equal(await store.updateDoc('zz', { title: 'x' }), null);
+  assert.equal('_order' in (await store.getDoc('a')), false, '内部排序字段不外露');
+  await store.upsertDoc({ id: 'c', title: 'C', segments: [] });
+  assert.deepEqual(
+    (await store.reorderDocs(['a', 'c'])).map((d) => d.id),
+    ['a', 'c', 'b'],
+    '没列出的补在后面',
+  );
+  assert.deepEqual(
+    (await store.getDocs()).map((d) => d.id),
+    ['a', 'c', 'b'],
+  );
+  await store.removeDoc('c');
+  assert.deepEqual(
+    (await store.getDocs()).map((d) => d.id),
+    ['a', 'b'],
+  );
+  assert.equal(await store.getDoc('c'), null);
+  await assert.rejects(store.upsertDoc({ title: 'no id' }));
+}
+
+test('3.2 网页版存储：内存后端和桌面端 store 行为一致', async () => {
+  await exercise(createDocStore(createMemoryBackend()));
+});
+
+test('3.2 网页版存储：IndexedDB 后端（建表、读写、重开后数据还在）', async () => {
+  const idb = fakeIdb();
+  await exercise(createDocStore(createIdbBackend(idb, 't1')));
+  const again = createDocStore(createIdbBackend(idb, 't1'));
+  assert.equal(again.backend, 'indexeddb');
+  assert.deepEqual(
+    (await again.getDocs()).map((d) => d.title),
+    ['A3', 'B'],
+  );
+});
+
+test('3.2 网页版平台：素材方法走存储，其余仍提示暂不支持', async () => {
+  const p = createWebPlatform({ docs: createDocStore(createMemoryBackend()) });
+  assert.equal(p.storageBackend, 'memory');
+  assert.deepEqual(await p.getDocs(), []);
+  assert.equal(await p.updateDoc('x', {}), null);
+  await assert.rejects(p.importFile('x'), /网页版暂不支持/);
+});
