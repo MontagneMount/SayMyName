@@ -414,6 +414,34 @@ module.exports = [
     expect: `window.__ex.first === 'done' && /刚刚生成/.test(window.__ex.firstMeta) && /来自缓存/.test(window.__ex.secondMeta) && document.querySelectorAll('.explain-md h4').length === 4 && document.querySelectorAll('.explain-md li').length === 5`,
     after: `(async () => { document.querySelector('.explain-head .iconb').click(); const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
   },
+  // Q8：AI 用量提醒阈值（可选，只提醒不拦截）：上一个视图用假服务产生了用量，设成 1 tokens 后显示「今天已超过」
+  {
+    name: 'ai-usage-alert',
+    go: async () => {
+      const port = await startFakeAi();
+      return `(async () => {
+        const S = window.__msStore;
+        const list = await window.api.llmList();
+        for (const p of list.providers) await window.api.llmRemove(p.id);
+        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: false });
+        document.querySelector('.iconb[title="设置"]').click();
+        for (let i = 0; i < 40 && !document.querySelector('.ai-usage-limit'); i++) await new Promise((r) => setTimeout(r, 100));
+        ${setInput('.ai-usage-limit', "'1'")};
+        document.querySelector('.ai-usage-limit').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+        for (let i = 0; i < 40 && !(S.getState().settings.llmUsageAlert === 1 && document.querySelector('.ai-usage-over')); i++) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('.ai-usage-alert').scrollIntoView({ block: 'center' });
+      })()`;
+    },
+    wait: 400,
+    check: ['.ai-usage', '.ai-usage-alert', '.ai-usage-limit', '.ai-usage-over'],
+    expect: `window.__msStore.getState().settings.llmUsageAlert === 1 && document.querySelector('.ai-usage-limit').value === '1'`,
+    after: `(async () => {
+      await window.__msStore.getState().patchSettings({ llmUsageAlert: 0 });
+      const list = await window.api.llmList();
+      for (const p of list.providers) await window.api.llmRemove(p.id);
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
   // 2.2.4 没配模型时：抽屉提示去设置
   {
     name: 'ai-explain-empty',
