@@ -44,3 +44,28 @@ test('3.1 / 3.2 平台适配层：渲染层调用的每个平台方法 preload �
   const miss = [...u].filter(([n]) => !exp.has(n)).map(([n, f]) => `${f}: ${n}`);
   assert.deepEqual(miss, []);
 });
+
+test('3.1 / 3.2 平台适配层：src 里除了 src/platform 不再直接读 window.api', () => {
+  const bad = walk('src')
+    .filter((f) => !f.startsWith('src/platform/'))
+    .filter((f) => /window\.api\b/.test(read(f)));
+  assert.deepEqual(bad, []);
+});
+
+test('3.2 网页版占位实现：实现了的方法能用，没实现的统一报「暂不支持」，订阅返回取消函数', async () => {
+  const { createWebPlatform, UNSUPPORTED } = await import('../../src/platform/web.js');
+  const p = createWebPlatform({ storage: null });
+  assert.equal(p.platform, 'web');
+  assert.deepEqual(await p.getSettings(), {});
+  await p.setSettings({ uiLang: 'en' });
+  assert.equal((await p.getSettings()).uiLang, 'en');
+  assert.deepEqual(await p.getDocs(), []);
+  const off = p.onProgress(() => {});
+  assert.equal(typeof off, 'function');
+  off();
+  await assert.rejects(() => p.importFile('x'), new RegExp(UNSUPPORTED));
+  assert.equal(p.then, undefined); // 不能被当成 Promise
+  // 渲染层用到的每个方法，网页版都至少有占位（调用不会因为 undefined 直接崩）
+  for (const [n] of used())
+    assert.equal(typeof p[n] === 'function' || typeof p[n] === 'string' || typeof p[n] === 'boolean', true, n);
+});

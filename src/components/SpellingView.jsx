@@ -5,8 +5,9 @@ import { IconPlay, IconCheck, IconClose, IconNext, IconEye, IconShuffle, IconLis
 import { wordDiff, tokenize } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 export const RATES = [0.5, 0.75, 1, 1.25, 1.5];
 

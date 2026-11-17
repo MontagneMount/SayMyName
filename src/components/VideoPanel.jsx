@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 export default function VideoPanel({ doc }) {
   const ref = useRef(null);
@@ -10,7 +11,7 @@ export default function VideoPanel({ doc }) {
   const currentIdx = useStore((s) => s.currentIdx);
   const collapsed = !!(settings && settings.videoCollapsed);
   const [err, setErr] = useState('');
-  const src = doc && doc.videoPath ? window.api.mediaUrl(doc.videoPath) : '';
+  const src = doc && doc.videoPath ? getPlatform().mediaUrl(doc.videoPath) : '';
 
   useEffect(() => {
     const v = ref.current;

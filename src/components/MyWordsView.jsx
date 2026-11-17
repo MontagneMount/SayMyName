@@ -3,8 +3,9 @@ import { useStore } from '../store.js';
 import { IconVolume } from './Icons.jsx';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 const SOURCE_LABEL = { shadow: '跟读读错', lookup: '查过', spelling: '拼错' };
 

@@ -4,8 +4,9 @@ import { create } from 'zustand';
 import * as player from './lib/player.js';
 import { translate } from './i18n/translate.js';
 import enDict from './i18n/locales/en.json';
+import { getPlatform } from './platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 function replaceDocIn(list, doc) {
   const i = list.findIndex((d) => d.id === doc.id);

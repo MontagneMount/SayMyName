@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../store.js';
 import { useT } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const TABS = [
   { key: 'web', label: '网页文章' },
@@ -26,14 +27,14 @@ export default function SourcesModal({ onClose }) {
     if (!url.trim()) return;
     const u = url.trim();
     onClose();
-    importVia(() => window.api.importWeb(u), '网页文章');
+    importVia(() => getPlatform().importWeb(u), '网页文章');
   }
 
   async function loadFeed() {
     setBusy(true);
     setErr('');
     try {
-      setFeed(await window.api.rssList(url.trim()));
+      setFeed(await getPlatform().rssList(url.trim()));
     } catch (e) {
       fail(e);
     } finally {
@@ -43,11 +44,11 @@ export default function SourcesModal({ onClose }) {
 
   async function pickBook() {
     setErr('');
-    const file = await window.api.pickEpub();
+    const file = await getPlatform().pickEpub();
     if (!file) return;
     setBusy(true);
     try {
-      const chapters = await window.api.epubList(file);
+      const chapters = await getPlatform().epubList(file);
       if (!chapters.length) throw new Error('这本书里没有读到正文章节');
       setBook({
         file,
@@ -136,7 +137,7 @@ export default function SourcesModal({ onClose }) {
                       className="btn sm"
                       onClick={() => {
                         onClose();
-                        importVia(() => window.api.rssEpisode({ audio: it.audio, title: it.title }), it.title);
+                        importVia(() => getPlatform().rssEpisode({ audio: it.audio, title: it.title }), it.title);
                       }}
                     >
                       {tr('导入')}
@@ -173,7 +174,7 @@ export default function SourcesModal({ onClose }) {
                       onClick={() => {
                         onClose();
                         importVia(
-                          () => window.api.epubChapter({ file: book.file, index: c.index, book: book.name }),
+                          () => getPlatform().epubChapter({ file: book.file, index: c.index, book: book.name }),
                           c.title,
                         );
                       }}

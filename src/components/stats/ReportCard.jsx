@@ -3,8 +3,9 @@ import { useStore } from '../../store.js';
 import BADGES from '../../../content/badges.json';
 import { buildReport } from '../../lib/report.js';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 function Change({ v, unit = '' }) {
   if (v == null || v === 0) return <span className="report-change flat">{tr('与上期持平')}</span>;

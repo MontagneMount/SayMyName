@@ -4,8 +4,9 @@ import BADGES from '../../../content/badges.json';
 import { buildMetrics, evaluateBadges, newlyUnlocked } from '../../lib/badges.js';
 import { dayKey } from '../../lib/streak.js';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 const DEFS = BADGES.badges || [];
 
 async function loadMetrics(settings) {

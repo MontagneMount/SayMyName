@@ -2,8 +2,9 @@
 import { useStore } from '../store.js';
 import * as player from './player.js';
 import { voiceForSeg } from './roleplay.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 /** 统一入口：按当前音色设置决定播 TTS 还是素材原声 */
 export function playSeg(index, opts = {}) {

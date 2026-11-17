@@ -5,6 +5,7 @@ import ChatPanel from './ai/ChatPanel.jsx';
 import MockExamView from './ai/MockExamView.jsx';
 import { parseAiError } from '../lib/ai.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const SAMPLE =
   'Yesterday I go to the park with my friend and we very enjoy it. He said me that the weather is good for play football.';
@@ -23,10 +24,12 @@ export default function AiView() {
   const reqRef = useRef(null);
   const [tab, setTab] = useState('chat'); // chat | correct | exam
 
-  useEffect(() => () => reqRef.current && window.api.aiCancel(reqRef.current), []);
+  useEffect(() => () => reqRef.current && getPlatform().aiCancel(reqRef.current), []);
   // 每次切换面板都重新检查一次（用户可能刚在设置里加了模型）
   useEffect(() => {
-    window.api.aiReady(tab === 'chat' ? 'chat' : 'explain').then(setReady, () => setReady({ ready: false }));
+    getPlatform()
+      .aiReady(tab === 'chat' ? 'chat' : 'explain')
+      .then(setReady, () => setReady({ ready: false }));
   }, [tab]);
   const llmOk = () => {
     setReady({ ready: true });
@@ -43,7 +46,7 @@ export default function AiView() {
     setState('loading');
     setError('');
     try {
-      const r = await window.api.aiCorrect({ reqId, text, mode, refresh });
+      const r = await getPlatform().aiCorrect({ reqId, text, mode, refresh });
       if (reqRef.current !== reqId) return;
       setResult(r);
       setState('done');
@@ -64,7 +67,7 @@ export default function AiView() {
 
   async function addPhrase(phrase, sentence) {
     try {
-      await window.api.vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
+      await getPlatform().vocabAdd({ word: phrase, reason: 'manual', sentence, senZh: '' });
       notify(tr('「{a}」已加入生词本', { a: phrase.length > 30 ? phrase.slice(0, 30) + '…' : phrase }), 'success');
     } catch (_) {
       notify(tr('加入生词本失败'), 'error');
@@ -169,7 +172,7 @@ export default function AiView() {
               <button
                 className="btn"
                 onClick={() => {
-                  window.api.aiCancel(reqRef.current);
+                  getPlatform().aiCancel(reqRef.current);
                 }}
               >
                 {tr('停止')}

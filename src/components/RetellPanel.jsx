@@ -6,6 +6,7 @@ import * as player from '../lib/player.js';
 import { IconMic, IconPlay, IconStop } from './Icons.jsx';
 import { fmtTime } from '../lib/examFlow.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
 const MAX_SEC = 180;
 
@@ -28,7 +29,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
     () => () => {
       clearInterval(timer.current);
       if (recRef.current) recRef.current.cancel();
-      if (reqRef.current) window.api.aiCancel(reqRef.current);
+      if (reqRef.current) getPlatform().aiCancel(reqRef.current);
       player.stop();
     },
     [],
@@ -36,8 +37,8 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
 
   async function listen() {
     try {
-      const a = await window.api.ttsOne({ text: source });
-      player.play({ src: window.api.mediaUrl(a.file) });
+      const a = await getPlatform().ttsOne({ text: source });
+      player.play({ src: getPlatform().mediaUrl(a.file) });
     } catch (e) {
       notify(tr('配音失败：') + ((e && e.message) || e), 'error');
     }
@@ -80,7 +81,7 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
     const reqId = `rt-${Date.now()}`;
     reqRef.current = reqId;
     try {
-      const res = await window.api.retellRun({
+      const res = await getPlatform().retellRun({
         reqId,
         docId: doc.id,
         source,

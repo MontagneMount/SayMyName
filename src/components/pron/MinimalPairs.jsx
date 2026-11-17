@@ -7,6 +7,7 @@ import { IconMic, IconPlay, IconStop } from '../Icons.jsx';
 import { pickQuestion, judgeHeard, summarize } from '../../lib/minimalPairs.js';
 import data from '../../../content/phonics/minimal-pairs.json';
 import { t as tr } from '../../i18n/index.js';
+import { getPlatform } from '../../platform/index.js';
 
 const VOICE = 'en-US-JennyNeural'; // 音标按美式（CMUdict），示范也用美音
 
@@ -24,8 +25,8 @@ export default function MinimalPairs() {
 
   async function say(text) {
     try {
-      const a = await window.api.ttsOne({ text, voice: VOICE });
-      player.play({ src: window.api.mediaUrl(a.file) });
+      const a = await getPlatform().ttsOne({ text, voice: VOICE });
+      player.play({ src: getPlatform().mediaUrl(a.file) });
     } catch (e) {
       notify(tr('配音失败：') + ((e && e.message) || e), 'error');
     }
@@ -55,7 +56,9 @@ export default function MinimalPairs() {
   // 本页统计 + 写进学习统计（activity 日志 pron.drill）
   function record(right) {
     setLog((l) => [...l, { group: gid, mode, right }]);
-    window.api.activityLog({ type: 'pron.drill', group: gid, mode, right }).catch(() => {});
+    getPlatform()
+      .activityLog({ type: 'pron.drill', group: gid, mode, right })
+      .catch(() => {});
   }
 
   async function toggleRec() {
@@ -71,7 +74,7 @@ export default function MinimalPairs() {
       }
       setRec('recognizing');
       try {
-        const res = await window.api.pronPair({
+        const res = await getPlatform().pronPair({
           reqId: `mp-${Date.now()}`,
           bytes: new Uint8Array(out.buffer),
           mime: out.mime,

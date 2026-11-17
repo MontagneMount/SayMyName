@@ -4,8 +4,9 @@ import { IconVolume } from './Icons.jsx';
 import { wordDiff, tokenize } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 const VIEW_LABEL = { spelling: '听写', vocab: '背词拼写', quiz: '背词选择题' };
 const SINCE = [
