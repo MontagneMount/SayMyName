@@ -1334,5 +1334,10 @@
   "在汉字上方标出平假名读音": "Show hiragana readings above kanji",
   "显示全部 {a} 个语音…": "Show all {a} voices…",
   "用时 {a}s · 参考 {b}s · 语速 {c} 字/分": "Took {a}s · reference {b}s · {c} chars/min",
-  "确定删除「{a}」吗？这篇素材和它的跟读录音会从这个浏览器里删除，无法恢复。": "Delete “{a}”? This material and its recordings will be removed from this browser. This cannot be undone."
+  "确定删除「{a}」吗？这篇素材和它的跟读录音会从这个浏览器里删除，无法恢复。": "Delete “{a}”? This material and its recordings will be removed from this browser. This cannot be undone.",
+  "字/分": "chars/min",
+  "在标点或助词后停顿，合理": "Pause after punctuation or a particle — fine",
+  "停在了修饰语和后面的词之间，读的时候尽量连起来": "Pause between a modifier and the next word — try to keep them together",
+  "停顿 {a} 处：合理 {b} 处，不太自然 {c} 处": "{a} pauses: {b} natural, {c} awkward",
+  "（停顿位置按时长比例估算，可能差一个文节）": " (pause positions are estimated from timing and may be off by one phrase)"
 }

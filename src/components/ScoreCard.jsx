@@ -138,11 +138,11 @@ export default function ScoreCard({ result, index = null }) {
           <div className="pace-head">
             <span className="pace-title">{tr('语速与停顿')}</span>
             <span className="pace-wpm">
-              {tr('你')} <b>{pace.wpm}</b> {tr('词/分')}
+              {tr('你')} <b>{pace.wpm}</b> {pace.unit === 'cpm' ? tr('字/分') : tr('词/分')}
               {pace.refWpm ? (
                 <>
                   {' '}
-                  · {tr('参考')} <b>{pace.refWpm}</b> {tr('词/分')}
+                  · {tr('参考')} <b>{pace.refWpm}</b> {pace.unit === 'cpm' ? tr('字/分') : tr('词/分')}
                 </>
               ) : null}
               {pace.refWpm ? (
@@ -165,7 +165,15 @@ export default function ScoreCard({ result, index = null }) {
                   {p ? (
                     <span
                       className={`pace-mark ${p.kind}`}
-                      title={p.kind === 'ok' ? tr('在标点或意群边界停顿，合理') : tr('停在了意群中间，读的时候尽量连起来')}
+                      title={
+                        pace.unit === 'cpm'
+                          ? p.kind === 'ok'
+                            ? tr('在标点或助词后停顿，合理')
+                            : tr('停在了修饰语和后面的词之间，读的时候尽量连起来')
+                          : p.kind === 'ok'
+                            ? tr('在标点或意群边界停顿，合理')
+                            : tr('停在了意群中间，读的时候尽量连起来')
+                      }
                     >
                       | {p.duration}s
                     </span>
@@ -176,9 +184,15 @@ export default function ScoreCard({ result, index = null }) {
           </div>
           <div className="pace-note">
             {pace.pauses.length
-              ? tr('停顿 {a} 处：合理 {b} 处，意群内部 {c} 处', { a: pace.pauses.length, b: pace.okCount, c: pace.badCount })
+              ? pace.unit === 'cpm'
+                ? tr('停顿 {a} 处：合理 {b} 处，不太自然 {c} 处', { a: pace.pauses.length, b: pace.okCount, c: pace.badCount })
+                : tr('停顿 {a} 处：合理 {b} 处，意群内部 {c} 处', { a: pace.pauses.length, b: pace.okCount, c: pace.badCount })
               : tr('中间没有明显停顿')}
-            {pace.estimated && pace.pauses.length ? tr('（停顿位置按时长比例估算，可能差一两个词）') : ''}
+            {pace.estimated && pace.pauses.length
+              ? pace.unit === 'cpm'
+                ? tr('（停顿位置按时长比例估算，可能差一个文节）')
+                : tr('（停顿位置按时长比例估算，可能差一两个词）')
+              : ''}
           </div>
         </div>
       )}

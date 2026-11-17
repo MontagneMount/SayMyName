@@ -1035,8 +1035,8 @@ module.exports = [
       })()`;
     },
     wait: 400,
-    check: ['.score-card', '.word-chip.ok', '.word-chip.miss', '.sugg-item'],
-    expect: `(() => { const chips = [...document.querySelectorAll('.word-chip')].map((c) => c.textContent); const sug = [...document.querySelectorAll('.sugg-item')].map((x) => x.textContent).join(' '); return chips.join('|') === '明日は|晴れるかな|と|友達が|言いました' && sug.includes('有 1 处没读出来：「と友達が言いました」') && !sug.includes('言、いま') && /字\\/分/.test(document.querySelector('.score-note').textContent) && !/wpm/.test(document.querySelector('.score-note').textContent); })()`,
+    check: ['.score-card', '.word-chip.ok', '.word-chip.miss', '.sugg-item', '.pace-block', '.pace-wpm'],
+    expect: `(() => { const chips = [...document.querySelectorAll('.word-chip')].map((c) => c.textContent); const sug = [...document.querySelectorAll('.sugg-item')].map((x) => x.textContent).join(' '); return chips.join('|') === '明日は|晴れるかな|と|友達が|言いました' && sug.includes('有 1 处没读出来：「と友達が言いました」') && !sug.includes('言、いま') && /字\\/分/.test(document.querySelector('.score-note').textContent) && !/wpm/.test(document.querySelector('.score-note').textContent) && document.querySelectorAll('.pace-word').length === 4 && /字\\/分/.test(document.querySelector('.pace-wpm').textContent) && !sug.includes('语速偏快'); })()`,
     after: `(async () => {
       const S = window.__msStore;
       if (window.__jsPreOn) document.querySelector('.ctrl-line .toggle').click();

@@ -1366,6 +1366,7 @@ function registerIpc() {
         duration: info.duration,
         target: text,
         referenceDuration: referenceDuration || (seg && seg.ttsDuration) || 0,
+        ...(doc && doc.lang ? { lang: doc.lang } : {}),
       });
     } catch (_) {}
     // 音素级评分（规划 2.1.1 第二步，实验功能，默认关）：失败不影响原有评分

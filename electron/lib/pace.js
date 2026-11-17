@@ -23,6 +23,43 @@ const NO_BREAK_AFTER = new Set(
 const EDGE = 0.08; // 录音开头 / 结尾的静音不算停顿
 const MIN_PAUSE = 0.25;
 
+const HIRA = /^[\u3041-\u309f]+$/;
+const JA_PUNCT_END = /[、。！？!?,，」』）)…]$/;
+// 文节末尾是这些助词 / 接续形时，后面停顿自然（日语的「意群边界」）
+const JA_BREAK_AFTER = /(が|は|を|に|で|と|も|へ|から|まで|より|て|で|ば|けど|けれど|ので|のに|し|たら|なら)$/;
+
+/** 3.6 日语：按文节切（纯平假名的词并到前一块），标点跟着前一块；word 是去掉标点的文字 */
+function tokenizeJa(text) {
+  const seg = new Intl.Segmenter('ja', { granularity: 'word' });
+  const out = [];
+  let pre = '';
+  for (const x of seg.segment(String(text || ''))) {
+    const last = out[out.length - 1];
+    if (!x.isWordLike) {
+      // 开括号跟着下一块，其余标点跟着前一块
+      if (/^[「『（(“]+$/.test(x.segment.trim())) pre += x.segment.trim();
+      else if (last) last.raw += x.segment.trim();
+      else pre += x.segment.trim();
+      continue;
+    }
+    if (last && HIRA.test(x.segment) && !/[、。！？!?,，…]$/.test(last.raw)) {
+      last.raw += x.segment;
+      last.word += x.segment;
+    } else {
+      out.push({ raw: pre + x.segment, word: x.segment });
+      pre = '';
+    }
+  }
+  return out;
+}
+
+function classifyJa(prev, next) {
+  if (!prev || !next) return 'ok';
+  if (JA_PUNCT_END.test(prev.raw)) return 'ok';
+  if (JA_BREAK_AFTER.test(prev.word)) return 'ok';
+  return 'bad';
+}
+
 function tokenize(text) {
   return String(text || '')
     .split(/\s+/)
@@ -42,8 +79,16 @@ function classify(prev, next) {
  * @param {{silences:{start:number,end:number}[], duration:number, target:string, referenceDuration?:number, wordTimes?:{start:number,end:number}[]}} p
  * @returns {{ wpm:number, refWpm:number|null, speech:number, pauses:{after:number, before:string, next:string, duration:number, at:number, kind:'ok'|'bad'}[], words:string[], estimated:boolean, okCount:number, badCount:number } | null}
  */
-function analyzePauses({ silences = [], duration = 0, target = '', referenceDuration = 0, wordTimes = null } = {}) {
-  const toks = tokenize(target);
+function analyzePauses({
+  silences = [],
+  duration = 0,
+  target = '',
+  referenceDuration = 0,
+  wordTimes = null,
+  lang,
+} = {}) {
+  const ja = lang === 'ja';
+  const toks = ja ? tokenizeJa(target) : tokenize(target);
   if (!toks.length || !(duration > 0.3)) return null;
   const sil = (silences || [])
     .filter((s) => s && s.end > s.start)
@@ -103,14 +148,17 @@ function analyzePauses({ silences = [], duration = 0, target = '', referenceDura
       next: toks[after + 1].raw,
       duration: dur,
       at: Math.round(s.start * 100) / 100,
-      kind: classify(toks[after], toks[after + 1]),
+      kind: (ja ? classifyJa : classify)(toks[after], toks[after + 1]),
     });
   }
   pauses.sort((a, b) => a.after - b.after);
 
-  const wpm = Math.round((toks.length / speakSpan) * 60);
-  const refWpm = referenceDuration > 0.5 ? Math.round((toks.length / referenceDuration) * 60) : null;
+  // 日语按字/分（unit: 'cpm'），字段名沿用 wpm / refWpm，同一篇素材里口径一致
+  const units = ja ? toks.reduce((a, t) => a + t.word.length, 0) : toks.length;
+  const wpm = Math.round((units / speakSpan) * 60);
+  const refWpm = referenceDuration > 0.5 ? Math.round((units / referenceDuration) * 60) : null;
   return {
+    ...(ja ? { unit: 'cpm' } : {}),
     wpm,
     refWpm,
     speech: Math.round(speakSpan * 100) / 100,
@@ -129,4 +177,4 @@ function averagePace(records = []) {
   return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
 }
 
-module.exports = { analyzePauses, averagePace, classify, tokenize };
+module.exports = { analyzePauses, averagePace, classify, tokenize, tokenizeJa, classifyJa };
