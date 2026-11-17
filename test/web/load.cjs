@@ -253,7 +253,9 @@ app.whenReady().then(async () => {
     for (let i = 0; i < 30 && /读取中/.test(document.querySelector('.web-storage-line').textContent); i++) await sleep(100);
     const before = document.querySelector('.web-storage-line').textContent;
     document.querySelector('.web-storage-card').scrollIntoView({ block: 'center' });
-    return { before };
+    const h3 = [...document.querySelectorAll('.setting-card h3')].map((h) => h.textContent);
+    const labels = [...document.querySelectorAll('.setting-card .field-label, .setting-card label')].map((x) => x.textContent);
+    return { before, h3, hotkeys: !!document.querySelector('.hotkey-input, .global-keys'), labels: labels.filter((x) => /桌面提醒|视频画面|数据目录|每句保留/.test(x)) };
   })()`);
   if (process.env.SHOT_DIR) {
     for (const theme of ['light', 'dark']) {

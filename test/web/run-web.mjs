@@ -51,6 +51,10 @@ const ok =
   res.ja.spokeLang === 'ja' &&
   res.ja.furi === false &&
   /素材 2 篇 · 录音 1 条/.test(res.storage.before) &&
-  /素材 2 篇 · 录音 0 条（0 MB）/.test(res.storage.after);
+  /素材 2 篇 · 录音 0 条（0 MB）/.test(res.storage.after) &&
+  res.storage.h3.includes('浏览器存储') &&
+  res.storage.h3.includes('学习语言') &&
+  !res.storage.h3.some((h) => /翻译通道|语音识别|视频链接导入|AI 模型/.test(h)) &&
+  res.storage.labels.length === 0;
 console.log(ok ? 'PASS 网页版能打开，走网页版实现，没有报错' : 'FAIL 网页版自检没通过');
 process.exit(ok ? 0 : 1);

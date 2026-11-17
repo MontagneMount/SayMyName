@@ -49,6 +49,7 @@ export default function SettingsView() {
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const notify = useStore((s) => s.notify);
+  const isWeb = platformName() === 'web'; // 3.2 网页版：桌面版专属的设置（全局快捷键、提醒、翻译、识别、链接导入、数据目录、备份）不显示
 
   const [info, setInfo] = useState(null);
   const [asrModels, setAsrModels] = useState([]);
@@ -243,8 +244,11 @@ export default function SettingsView() {
             <div className="reading-preview">The quick brown fox jumps over the lazy dog. I&apos;d like a large coffee, please.</div>
           </Field>
 
+          {!isWeb && (
           <GlobalHotkeys settings={settings} save={save} notify={notify} />
+          )}
 
+          {!isWeb && (
           <Field top label={tr('视频画面')} help={tr('本地视频导入后在学习页显示原画面（不能直接播的格式会转成 mp4）；链接导入默认只下载音频，勾选后下载 ≤720p 的画面，文件会大很多。')}>
             <div className="goal-inputs">
               <label className="goal-input">
@@ -255,6 +259,7 @@ export default function SettingsView() {
               </label>
             </div>
           </Field>
+          )}
 
           <Field label={tr('周报月报')} help={tr('每周一打开时弹出上周的周报，每月 1 号弹出上个月的月报（同一周期只弹一次，没有学习记录就不弹）。随时可以在「学习统计」里看。')}>
             <label className="goal-input">
@@ -299,6 +304,7 @@ export default function SettingsView() {
             </div>
           </Field>
 
+          {!isWeb && (
           <Field label={tr('桌面提醒')} help={tr('到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30。需要程序开着（托盘常驻以后再做）')}>
             <div className="goal-inputs">
               <label className="goal-input">
@@ -311,6 +317,7 @@ export default function SettingsView() {
               </button>
             </div>
           </Field>
+          )}
 
           <Field label={tr('打卡：每天学习几分钟')} help={tr('学习统计里的打卡标准，三项任意一项达标就算当天打卡；填 0 表示不看这一项。默认 10 分钟')}>
             <input
@@ -344,6 +351,7 @@ export default function SettingsView() {
             />
           </Field>
 
+          {!isWeb && (
           <Field label={tr('每句保留几条跟读录音')} help={tr('跟读历史里每句只留最近这么多条录音，更旧的自动删除，省磁盘空间。默认 10')}>
             <input
               type="number" min={1} max={100} style={{ width: 100 }}
@@ -351,6 +359,7 @@ export default function SettingsView() {
               onChange={(e) => save({ historyKeep: Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 10)) })}
             />
           </Field>
+          )}
 
           <Field label={tr('每天最多学几个新词')} help={tr('背单词的「今日到期 + 新词」模式里，每天新加入复习的词数上限（FSRS 间隔重复）')}>
             <input
@@ -522,9 +531,10 @@ export default function SettingsView() {
           </Field>
         </div>
 
-        <div className="settings-section-title">{tr('四、翻译、识别与导入')}</div>
-        <div className="settings-section-hint">{tr('这些需要联网或依赖外部程序，平时不用改；出问题时再动。')}</div>
+        <div className="settings-section-title">{isWeb ? tr('四、学习语言') : tr('四、翻译、识别与导入')}</div>
+        <div className="settings-section-hint">{isWeb ? tr('网页版只有学习语言可调；翻译、识别和链接导入请用桌面版。') : tr('这些需要联网或依赖外部程序，平时不用改；出问题时再动。')}</div>
 
+        {!isWeb && (
         <div className="setting-card">
           <h3>{tr('翻译通道')}</h3>
           <p className="setting-desc">
@@ -554,8 +564,9 @@ export default function SettingsView() {
             </div>
           </Field>
         </div>
+        )}
 
-        {platformName() === 'web' ? <WebStorageCard notify={notify} /> : <AiModelsCard notify={notify} />}
+        {!isWeb && <AiModelsCard notify={notify} />}
 
         <div className="setting-card">
           <h3>{tr('学习语言')}</h3>
@@ -569,11 +580,12 @@ export default function SettingsView() {
               ))}
             </select>
           </Field>
-          {settings.learnLang === 'ja' ? (
+          {settings.learnLang === 'ja' && !isWeb ? (
             <p className="setting-desc learn-lang-asr">{tr('日语素材会自动改用多语种识别模型 whisper-small（约 240 MB，第一次识别时从模型下载源下载），英语素材仍用上面选的模型。')}</p>
           ) : null}
         </div>
 
+        {!isWeb && (
         <div className="setting-card">
           <h3>{tr('语音识别（跟读评分 / 音频素材转文字）')}</h3>
           <p className="setting-desc">
@@ -632,7 +644,9 @@ export default function SettingsView() {
             </div>
           </Field>
         </div>
+        )}
 
+        {!isWeb && (
         <div className="setting-card">
           <h3>{tr('视频链接导入')}</h3>
           <p className="setting-desc">
@@ -666,26 +680,35 @@ export default function SettingsView() {
             />
           </Field>
         </div>
+        )}
 
         <div className="settings-section-title">{tr('五、数据与版本')}</div>
-        <div className="settings-section-hint">{tr('数据存在哪里、当前版本和运行环境。')}</div>
+        <div className="settings-section-hint">{isWeb ? tr('网页版的数据存在这个浏览器里。') : tr('数据存在哪里、当前版本和运行环境。')}</div>
+
+        {isWeb && <WebStorageCard notify={notify} />}
 
         <div className="setting-card">
           <h3>{tr('数据与版本')}</h3>
+          {!isWeb && (
           <Field label={tr('数据目录')}>
             <div>
               <button className="btn sm" onClick={() => api.reveal(null)}>{tr('打开数据目录')}</button>
               <div className="path-line">{info ? info.dataDir : ''}</div>
             </div>
           </Field>
+          )}
 
+          {!isWeb && (
           <BackupPanel notify={notify} />
+          )}
 
+          {!isWeb && (
           <StoragePanel notify={notify} />
+          )}
 
           <Field label={tr('版本')}>
             <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-              {BRAND.name} {info ? info.version : ''} · {info ? info.platform : ''}
+              {BRAND.name} {isWeb ? tr('网页版预览') : `${info ? info.version : ''} · ${info ? info.platform : ''}`}
             </div>
           </Field>
         </div>
