@@ -1327,7 +1327,14 @@ function registerIpc() {
   ipcMain.handle('queue:pause', (e, id) => queue.pause(id));
   ipcMain.handle('queue:resume', (e, id) => queue.resume(id));
   ipcMain.handle('queue:restore', (e, opts = {}) => {
-    if (opts && opts.force && process.env.SMOKE_SCRIPT) restoredOnce = false; // 界面自检专用：再恢复一次
+    if (opts && opts.force && process.env.SMOKE_SCRIPT) {
+      restoredOnce = false; // 界面自检专用：再恢复一次
+      // 自检要恢复的任务在这一刻才写盘：之前写的话，前面视图留下的任务一变化，延迟写盘会把它覆盖掉
+      if (Array.isArray(global.__smokeQueueSpec)) {
+        queueStore.saveQueue(queueFile, global.__smokeQueueSpec);
+        global.__smokeQueueSpec = null;
+      }
+    }
     return restoreQueue();
   });
 
