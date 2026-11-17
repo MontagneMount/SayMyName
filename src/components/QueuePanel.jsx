@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
 import { t as tr } from '../i18n/index.js';
+import { queueTitle } from '../lib/queueView.js';
 
 const api = window.api;
 const KIND = { asr: '识别', net: '联网', cpu: '处理', translate: '翻译', tts: '配音' };
@@ -56,8 +57,8 @@ export default function QueuePanel() {
         <div key={j.id} className={`queue-item ${j.state}`}>
           <div className="queue-row">
             <span className="queue-kind">{tr(KIND[j.kind] || j.kind)}</span>
-            <span className="queue-title" title={j.title}>
-              {j.title}
+            <span className="queue-title" title={queueTitle(j.title)}>
+              {queueTitle(j.title)}
             </span>
             <span className="queue-state">{tr(STATE[j.state])}</span>
           </div>
