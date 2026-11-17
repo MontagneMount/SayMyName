@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
 import { t as tr } from '../i18n/index.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import { getPlatform } from '../platform/index.js';
 
 const fmt = (sec) => {
   const s = Math.max(0, Math.round(sec));
@@ -16,7 +17,7 @@ export default function ProtocolImport() {
   const [queue, setQueue] = useState([]);
   const importUrl = useStore((s) => s.importUrl);
   useEffect(() => {
-    const api = window.api;
+    const api = getPlatform();
     if (!api || !api.onProtocolImport) return undefined;
     const add = (r) => r && setQueue((q) => (q.length >= 5 ? q : q.concat(r)));
     api
