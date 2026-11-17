@@ -1,4 +1,5 @@
 import React from 'react';
+import AccentTag from './AccentTag.jsx';
 import { scoreColor } from '../lib/utils.js';
 import PitchChart from './PitchChart.jsx';
 import { t as tr } from '../i18n/index.js';
@@ -205,6 +206,7 @@ export default function ScoreCard({ result, index = null }) {
         <div className="phoneme-block">
           <div className="phoneme-head">
             <b>{tr('音素评分（实验）')}</b>
+            <AccentTag kind="ipa" />
             {phonemes.score != null && <span className="phoneme-total">{phonemes.score}</span>}
           </div>
           <div className="phoneme-words">

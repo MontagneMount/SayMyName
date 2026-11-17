@@ -1405,5 +1405,11 @@
   "收藏一个难词": "Add a hard word",
   "默认关。到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30（20:30 只是示例）。关闭主窗口就是退出软件，退出后不会提醒": "Off by default. Shows a Windows notification at the set times, unless today's goal is already met; separate several times with commas, e.g. 12:30, 20:30 (20:30 is just an example). Closing the main window quits the app, and no reminders appear after quitting",
   "程序目录可写时放在程序目录的 userdata 里（绿色版，可整体拷走）；否则放在系统的应用数据目录里，和原版 M-shadow Studio 分开": "Stored in the userdata folder next to the program when that folder is writable (portable: copy it anywhere); otherwise in the system app-data folder, kept separate from the original M-shadow Studio",
-  "第一次启动时从旧目录复制过数据（旧目录原样保留，API Key 需要重新填）：": "Data was copied from the old folder on first launch (the old folder is left untouched; API keys need to be entered again): "
+  "第一次启动时从旧目录复制过数据（旧目录原样保留，API Key 需要重新填）：": "Data was copied from the old folder on first launch (the old folder is left untouched; API keys need to be entered again): ",
+  "美式音标": "US IPA",
+  "音标来自 CMUdict（美式），英式发音的元音、r 音会不一样": "Phonetics come from CMUdict (American); British vowels and r-sounds differ",
+  "美式示范": "US demo",
+  "示范用美音 Jenny 朗读，音标按美式（CMUdict）": "The demo is read by Jenny (American accent); phonetics follow American CMUdict",
+  "美式规则": "US rules",
+  "连读、弱读、闪音按美式规则标注；英式口音不含闪音，可以忽略": "Linking, weak forms and flaps follow American rules; British accents have no flap, so you can ignore it"
 }

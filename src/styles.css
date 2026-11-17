@@ -1949,3 +1949,6 @@ textarea:focus-visible,
 .pack-queue-note { margin-left: 8px; font-size: 13px; font-weight: normal; color: var(--ink-2); }
 .mw-fav { display: inline-flex; gap: 6px; align-items: center; }
 .mw-fav-input { width: 180px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font-size: 13px; }
+
+/* Q23 / Q32 / Q56 口音标注 */
+.accent-tag { display: inline-block; font-size: 11px; font-weight: 500; line-height: 1.5; padding: 0 6px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--line); color: var(--ink-2); background: var(--bg-2, transparent); vertical-align: middle; cursor: help; }

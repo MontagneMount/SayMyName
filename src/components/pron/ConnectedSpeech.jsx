@@ -1,5 +1,6 @@
 /** 1.3.3 连读、弱读、失爆、闪音、语调专项：每种现象 10 句示范，带发音标注；可以试听，也可以一键导入成素材跟读 */
 import React, { useEffect, useState } from 'react';
+import AccentTag from '../AccentTag.jsx';
 import { useStore } from '../../store.js';
 import * as player from '../../lib/player.js';
 import ProsodyText from '../ProsodyText.jsx';
@@ -94,6 +95,7 @@ export default function ConnectedSpeech() {
           {tr('升降调')}
           <span className="pw-tone">↗↘</span>
         </span>
+        <AccentTag kind="rules" />
         <span className="cs-note">{tr('规则生成的提示性标注，按美式音标；实际语流会更灵活。')}</span>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import AccentTag from '../AccentTag.jsx';
 import { useStore } from '../../store.js';
 import { parseAiError } from '../../lib/ai.js';
 import { Recorder } from '../../lib/recorder.js';
@@ -130,7 +131,9 @@ export default function MinimalPairs() {
       <div className="ai-card mp-main">
         <div className="mp-head">
           <div>
-            <div className="corr-title mp-title">{group.title}</div>
+            <div className="corr-title mp-title">
+              {group.title} <AccentTag kind="demo" />
+            </div>
             <div className="mp-tip">{group.tip}</div>
           </div>
           <div className="mode-switch mp-modes" role="tablist" aria-label={tr('练习方式')}>
