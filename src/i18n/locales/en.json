@@ -1319,5 +1319,9 @@
   "粘贴日语文本": "Paste Japanese text",
   "在这里粘贴日语内容…": "Paste Japanese text here…",
   "网页版预览：素材和设置只存在这个浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。": "Web preview: materials and settings are stored only in this browser; use the desktop app for audio/video import, voice-over, recognition and AI features.",
-  "这段文字里没有识别到句子": "No sentences were found in this text"
+  "这段文字里没有识别到句子": "No sentences were found in this text",
+  "日语": "Japanese",
+  "中日": "Both",
+  "原文": "Original",
+  "清晰自然，默认": "Clear and natural (default)"
 }

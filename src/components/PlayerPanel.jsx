@@ -9,6 +9,7 @@ import LineChart from './charts/LineChart.jsx';
 import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform } from '../platform/index.js';
+import { LANG_VOICES, voiceForDoc } from '../lib/learnLang.js';
 
 const api = getPlatform();
 
@@ -111,16 +112,18 @@ export default function PlayerPanel() {
     else if (mode !== 'scoring') startShadow();
   }, [shadowToken]);
 
+  const docLang = doc && LANG_VOICES[doc.lang] ? doc.lang : null; // 3.6：日语素材只列日语音色
   const voiceGroups = useMemo(() => {
+    if (docLang) return [{ accent: LANG_VOICES[docLang][0].accent, list: LANG_VOICES[docLang] }];
     const order = ['英音', '爱尔兰音', '美音', '澳音', '加音', '新西兰音', '南非音', '印度音'];
     const groups = {};
     voices.forEach((v) => { (groups[v.accent] = groups[v.accent] || []).push(v); });
     return Object.keys(groups)
       .sort((a, b) => (order.indexOf(a) + 99) - (order.indexOf(b) + 99))
       .map((k) => ({ accent: k, list: groups[k] }));
-  }, [voices]);
+  }, [voices, docLang]);
 
-  const currentVoice = settings ? settings.voice : '';
+  const currentVoice = settings ? (docLang ? voiceForDoc(doc, settings) : settings.voice) : '';
 
   const scoredSegs = (doc && doc.segments ? doc.segments : []).filter((s) => s.bestScore);
   const avg = scoredSegs.length
@@ -326,7 +329,7 @@ export default function PlayerPanel() {
   }
 
   async function changeVoice(v) {
-    await patchSettings({ voice: v }).catch(() => {});
+    await patchSettings(docLang ? { [docLang + 'Voice']: v } : { voice: v }).catch(() => {});
     haltTransport();
     if (settings && settings.autoPreviewVoice === false) return;
     const i = useStore.getState().currentIdx;
