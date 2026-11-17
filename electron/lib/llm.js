@@ -185,7 +185,15 @@ function migrateLegacy(settings, secrets) {
   return patch;
 }
 
-function createLlm({ getSettings, secrets, usageFile, fetch: fetchImpl, now = () => new Date(), sleep } = {}) {
+function createLlm({
+  getSettings,
+  secrets,
+  usageFile,
+  fetch: fetchImpl,
+  now = () => new Date(),
+  sleep,
+  onUsageAlert,
+} = {}) {
   const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
   const wait = sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let usageState = (usageFile && readJson(usageFile, null)) || { schemaVersion: 1, days: {} };
@@ -224,8 +232,23 @@ function createLlm({ getSettings, secrets, usageFile, fetch: fetchImpl, now = ()
     u.prompt += usage.prompt || 0;
     u.completion += usage.completion || 0;
     if (estimated) u.estimated++;
+    // Q8：可选的每日用量提醒（settings.llmUsageAlert = 每天多少 tokens，0 = 不提醒）。只提醒、不拦截请求；每天最多一次
+    const limit = Math.max(0, Math.floor(Number((getSettings() || {}).llmUsageAlert) || 0));
+    if (limit) {
+      const total = Object.values(d).reduce((n, x) => n + (x.prompt || 0) + (x.completion || 0), 0);
+      const alerts = (usageState.alerts = usageState.alerts || {});
+      if (total >= limit && !(alerts[day] >= limit)) {
+        alerts[day] = limit; // 当天调高阈值后，超过新阈值会再提醒一次
+        if (onUsageAlert) {
+          try {
+            onUsageAlert({ day, tokens: total, limit });
+          } catch (_) {}
+        }
+      }
+    }
     const keys = Object.keys(usageState.days).sort();
     while (keys.length > USAGE_KEEP_DAYS) delete usageState.days[keys.shift()];
+    if (usageState.alerts) for (const k of Object.keys(usageState.alerts)) if (k !== day) delete usageState.alerts[k];
     if (usageFile) {
       try {
         writeJsonAtomic(usageFile, usageState);

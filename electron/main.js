@@ -504,6 +504,8 @@ app.whenReady().then(() => {
     getSettings: () => store.getSettings(),
     secrets,
     usageFile: dirs.llmUsage || path.join(dirs.base, 'llm-usage.json'),
+    // Q8：今天的 AI 用量超过设置的提醒阈值时提示一次（不拦截请求）
+    onUsageAlert: (a) => progress('llm', { type: 'llm-usage-alert', ...a }),
   });
   // 2.4.1 / F2：学习活动日志；第一次启动时把已有跟读历史回填成事件
   activity = createActivity(dirs.activity || path.join(dirs.base, 'activity'));

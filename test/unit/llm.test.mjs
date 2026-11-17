@@ -283,3 +283,40 @@ test('IPC：保存服务时 Key 只进不出；删除服务连带删除 Key 和�
   assert.deepEqual(after.routes, { translate: 'off' });
   assert.equal(secrets.has(id), false);
 });
+
+test('Q8 用量提醒：超过阈值提醒一次、不拦截；调高阈值后再超过再提醒；0 = 不提醒', async (t) => {
+  const s = await fakeServer(t, (req, body, res) => reply(res, 'ok', { prompt_tokens: 60, completion_tokens: 40 }));
+  const alerts = [];
+  const dir = tmpDir(t);
+  const secrets = createSecrets(path.join(dir, 'secrets.json'), { safeStorage: fakeSafe });
+  secrets.set('p1', 'sk-test-123');
+  let settings = {
+    llmProviders: [{ id: 'p1', preset: 'custom', name: '测试服务', baseUrl: s.base, model: 'm1', needsKey: true }],
+    llmRoutes: {},
+    llmUsageAlert: 0,
+  };
+  const llm = createLlm({
+    getSettings: () => settings,
+    secrets,
+    usageFile: path.join(dir, 'llm-usage.json'),
+    sleep: () => Promise.resolve(),
+    now: () => new Date(2026, 10, 14, 10, 0, 0),
+    onUsageAlert: (a) => alerts.push(a),
+  });
+  const ask = () => llm.chat({ route: 'explain', messages: [{ role: 'user', content: 'hi' }] });
+  await ask(); // 100
+  assert.equal(alerts.length, 0, '0 = 不提醒');
+  settings = { ...settings, llmUsageAlert: 250 };
+  await ask(); // 200
+  assert.equal(alerts.length, 0);
+  await ask(); // 300 ≥ 250
+  assert.deepEqual(alerts, [{ day: '2026-11-14', tokens: 300, limit: 250 }]);
+  const r = await ask(); // 400：同一阈值不再提醒，请求照常
+  assert.equal(r.text, 'ok');
+  assert.equal(alerts.length, 1);
+  settings = { ...settings, llmUsageAlert: 450 };
+  await ask(); // 500 ≥ 450
+  assert.equal(alerts.length, 2);
+  assert.equal(alerts[1].limit, 450);
+  assert.deepEqual(llm.usage().today, { requests: 5, prompt: 300, completion: 200 });
+});

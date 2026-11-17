@@ -61,6 +61,15 @@ export default function App() {
     return undefined;
   }, [ready, onboardingDone]);
   const finishTour = () => useStore.getState().finishTour();
+  // Q8：今天的 AI 用量超过设置的提醒阈值（只提醒一次，不拦截请求）
+  useEffect(() => {
+    const p = getPlatform();
+    if (!p || !p.onProgress) return undefined;
+    return p.onProgress((d) => {
+      if (!d || d.type !== 'llm-usage-alert') return;
+      useStore.getState().notify(t('今天的 AI 用量已经约 {a} tokens，超过了你设的提醒值 {b}（只提醒，不会停用 AI）', { a: d.tokens, b: d.limit }), 'info');
+    });
+  }, []);
 
   // 2.4.5 每周一 / 每月 1 号自动弹出上一周期的报告（同一周期只弹一次；没有学习记录就不弹；引导进行中先不弹）
   const autoReport = useStore((s) => s.reportPopup);

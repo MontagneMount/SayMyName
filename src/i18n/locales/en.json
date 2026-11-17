@@ -1415,5 +1415,10 @@
   "跟读录音没有词级时间戳，词边界按字母数比例估算，可能差一两个词": "Recordings have no word-level timestamps; word boundaries are estimated from word length and may be off by a word or two",
   "词边界（估算）": "Word boundaries (estimated)",
   "跟读录音没有词级时间戳，停顿位置按有声时长和词长比例估算": "Recordings have no word-level timestamps; pause positions are estimated from speech duration and word length",
-  "位置为估算": "Positions estimated"
+  "位置为估算": "Positions estimated",
+  "今天的 AI 用量已经约 {a} tokens，超过了你设的提醒值 {b}（只提醒，不会停用 AI）": "Today's AI usage is about {a} tokens, above your alert threshold of {b} (just a reminder; AI stays on)",
+  "每天用量超过": "Alert me when daily usage exceeds",
+  "不提醒": "No alert",
+  "tokens 时提醒我（留空或 0 = 不提醒；只提醒，不会停用 AI）": "tokens (empty or 0 = no alert; it only reminds you and never turns AI off)",
+  "今天已超过": "Exceeded today"
 }

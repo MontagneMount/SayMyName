@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../ConfirmDialog.jsx';
 import { t as tr } from '../../i18n/index.js';
 import { getPlatform } from '../../platform/index.js';
+import { useStore } from '../../store.js';
 
 /**
  * 设置页「AI 模型」卡片（规划 2.2.5）：添加多个 OpenAI 兼容服务、按用途指定、测试连通、看用量。
@@ -34,6 +35,8 @@ export default function AiModelsCard({ notify }) {
   const [edit, setEdit] = useState(null); // { provider, apiKey, isNew }
   const [tests, setTests] = useState({});
   const [confirmDel, setConfirmDel] = useState(null);
+  const alertLimit = useStore((s) => (s.settings && Number(s.settings.llmUsageAlert)) || 0);
+  const [alertDraft, setAlertDraft] = useState(null);
 
   const refresh = useCallback(async () => {
     if (!api || !api.llmList) return;
@@ -261,6 +264,33 @@ export default function AiModelsCard({ notify }) {
           })}{' '}
           {tr('tokens。费用以服务商账单为准。')}
         </p>
+      ) : null}
+      {usage ? (
+        <div className="ai-usage-alert">
+          <label>
+            {tr('每天用量超过')}{' '}
+            <input
+              type="number"
+              min="0"
+              step="10000"
+              className="ai-usage-limit"
+              style={{ width: 110 }}
+              value={alertDraft ?? (alertLimit || '')}
+              placeholder={tr('不提醒')}
+              onChange={(e) => setAlertDraft(e.target.value)}
+              onBlur={() => {
+                if (alertDraft == null) return;
+                const n = Math.max(0, Math.floor(Number(alertDraft) || 0));
+                setAlertDraft(null);
+                if (n !== alertLimit) useStore.getState().patchSettings({ llmUsageAlert: n }).catch(err);
+              }}
+            />{' '}
+            {tr('tokens 时提醒我（留空或 0 = 不提醒；只提醒，不会停用 AI）')}
+          </label>
+          {alertLimit && usage.today.prompt + usage.today.completion >= alertLimit ? (
+            <span className="ai-usage-over">{tr('今天已超过')}</span>
+          ) : null}
+        </div>
       ) : null}
 
       {confirmDel ? (

@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   // 2.2.5：AI 模型服务（Key 不在这里，在 secrets.json）和用途路由 { translate, explain, chat, generate } → provider id
   llmProviders: [],
   llmRoutes: {},
+  llmUsageAlert: 0, // Q8 每天 AI 用量提醒阈值（tokens），0 = 不提醒；只提醒、不拦截
   asrModel: 'Xenova/whisper-small.en',
   learnLang: 'en',
   furigana: false, // 3.6 日语素材在汉字上标假名（Q79）

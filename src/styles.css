@@ -1955,3 +1955,5 @@ textarea:focus-visible,
 .pitch-key.est::before { background: transparent; border-left: 1px dashed var(--ink-3); width: 0; height: 10px; border-radius: 0; }
 .pace-est { font-size: 11px; color: var(--ink-3); border: 1px dashed var(--line); border-radius: 8px; padding: 0 6px; cursor: help; }
 .pace-mark.est { border: 1px dashed currentColor; }
+.ai-usage-alert { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+.ai-usage-over { font-size: 11.5px; color: var(--amber); border: 1px solid currentColor; border-radius: 8px; padding: 0 6px; }
