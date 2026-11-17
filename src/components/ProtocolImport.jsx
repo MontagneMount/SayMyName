@@ -41,7 +41,9 @@ export default function ProtocolImport() {
           <div className="proto-host">{host}</div>
           <div className="proto-url">{req.url}</div>
           <div className="proto-part">{part}</div>
-          <div className="proto-tip">{tr('这个请求来自浏览器插件（网页也能发出这种请求）。确认是你自己点的再导入。')}</div>
+          <div className="proto-tip">
+            {tr('这个请求来自浏览器插件（网页也能发出这种请求）。确认是你自己点的再导入。')}
+          </div>
         </div>
       }
       confirmText={tr('导入')}

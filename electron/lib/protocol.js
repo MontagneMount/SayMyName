@@ -34,7 +34,11 @@ function parseProtocolUrl(raw) {
     return null;
   }
   if (!/^https?:$/.test(t.protocol) || !t.hostname || t.username || t.password) return null;
-  if (/^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|\[)/i.test(t.hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(t.hostname)) return null; // 不让网页借插件让桌面端去请求内网
+  if (
+    /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|\[)/i.test(t.hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(t.hostname)
+  )
+    return null; // 不让网页借插件让桌面端去请求内网
   const start = num(u.searchParams.get('start'));
   const end = num(u.searchParams.get('end'));
   if (Number.isNaN(start) || Number.isNaN(end)) return null;

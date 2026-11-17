@@ -49,7 +49,9 @@ test('3.3 插件拼的链接桌面端能解析，片段和桌面端规则一致'
   assert.equal(buildUrl(u, 30.4, 90.2), buildProtocolUrl({ url: u, start: 30.4, end: 90.2 }));
   assert.equal(parseProtocolUrl(buildUrl(u, 30.4, 90.2)).range, '30-91');
   assert.equal(parseProtocolUrl(buildUrl(u)).range, '');
-  const m = JSON.parse(require('node:fs').readFileSync(new URL('../../extension/manifest.json', import.meta.url), 'utf8'));
+  const m = JSON.parse(
+    require('node:fs').readFileSync(new URL('../../extension/manifest.json', import.meta.url), 'utf8'),
+  );
   assert.equal(m.manifest_version, 3);
   assert.deepEqual(m.permissions.sort(), ['activeTab', 'contextMenus', 'scripting']);
 });

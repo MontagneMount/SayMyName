@@ -16,7 +16,9 @@ async function currentTime(tabId) {
     const [r] = await chrome.scripting.executeScript({
       target: { tabId },
       func: () => {
-        const v = [...document.querySelectorAll('video')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+        const v = [...document.querySelectorAll('video')].sort(
+          (a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight,
+        )[0];
         return v ? { t: v.currentTime, d: v.duration } : null;
       },
     });
@@ -43,12 +45,20 @@ async function send(tab, minutes) {
 
 if (typeof chrome !== 'undefined' && chrome.runtime) {
   chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'ms-all', title: '送到 M-shadow Studio：整个视频', contexts: ['page', 'video'] });
-  chrome.contextMenus.create({ id: 'ms-1', title: '送到 M-shadow Studio：从当前位置起 1 分钟', contexts: ['page', 'video'] });
-  chrome.contextMenus.create({ id: 'ms-3', title: '送到 M-shadow Studio：从当前位置起 3 分钟', contexts: ['page', 'video'] });
-});
-chrome.contextMenus.onClicked.addListener((info, tab) => send(tab, { 'ms-1': 1, 'ms-3': 3 }[info.menuItemId] || 0));
-chrome.action.onClicked.addListener((tab) => send(tab, 0));
+    chrome.contextMenus.create({ id: 'ms-all', title: '送到 M-shadow Studio：整个视频', contexts: ['page', 'video'] });
+    chrome.contextMenus.create({
+      id: 'ms-1',
+      title: '送到 M-shadow Studio：从当前位置起 1 分钟',
+      contexts: ['page', 'video'],
+    });
+    chrome.contextMenus.create({
+      id: 'ms-3',
+      title: '送到 M-shadow Studio：从当前位置起 3 分钟',
+      contexts: ['page', 'video'],
+    });
+  });
+  chrome.contextMenus.onClicked.addListener((info, tab) => send(tab, { 'ms-1': 1, 'ms-3': 3 }[info.menuItemId] || 0));
+  chrome.action.onClicked.addListener((tab) => send(tab, 0));
 }
 
 if (typeof module !== 'undefined') module.exports = { buildUrl };
