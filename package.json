@@ -28,6 +28,8 @@
     "test:smoke": "node test/smoke.mjs",
     "test:ui": "powershell -NoProfile -ExecutionPolicy Bypass -File test/ui/run-delete-lock.ps1",
     "test:ui:theme": "powershell -NoProfile -ExecutionPolicy Bypass -File test/ui/run-theme-shots.ps1",
+    "pack:dir:linux": "npm run build && electron-builder --linux dir --x64 -c.directories.output=release-linux",
+    "test:ui:linux": "bash test/ui/run-delete-lock.sh",
     "test:ui:theme:linux": "npm run build && bash test/ui/run-theme-shots.sh",
     "test:ui:theme:dev": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File test/ui/run-theme-shots.ps1 -Dev",
     "build:packs": "node scripts/build-packs.mjs",
