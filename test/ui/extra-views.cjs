@@ -965,6 +965,31 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // 3.6 日语素材在学习页：3 句（引号里的问号不断句）、文字完整显示、不出英语音标；结束后删掉并回到原素材
+  {
+    name: 'ja-study',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      ${clickText('.tab', '学习跟读')};
+      await sleep(200);
+      window.__jaPrev = S.getState().activeId;
+      const doc = await window.api.importText({ text: '今日は晴れです。「本当？」と聞いた。明日も一緒に行きましょう！', title: '日本語テスト', lang: 'ja' });
+      S.setState((st) => ({ docs: [doc, ...st.docs], doc, activeId: doc.id, currentIdx: 0, view: 'study' }));
+      window.__jaId = doc.id;
+      for (let i = 0; i < 30 && document.querySelectorAll('.sentence-row').length !== 3; i++) await sleep(100);
+    })()`,
+    wait: 300,
+    check: ['.sentence-row'],
+    expect: `(() => { const rows = [...document.querySelectorAll('.sentence-row')]; return rows.length === 3 && rows[0].textContent.includes('今日は晴れです。') && rows[1].textContent.includes('「本当？」と聞いた。') && !document.querySelector('.sentence-row .ipa'); })()`,
+    after: `(async () => {
+      const S = window.__msStore;
+      S.getState().removeDoc(window.__jaId);
+      if (window.__jaPrev) S.getState().selectDoc(window.__jaPrev);
+      delete window.__jaId; delete window.__jaPrev;
+      await new Promise((r) => setTimeout(r, 300));
+    })()`,
+  },
   // 3.6 学习语言：粘贴框里有学习语言下拉，默认跟设置（英语）；主进程按 lang 导入日语（带 lang、按「。」断句），不传就是英语、不带 lang
   {
     name: 'learn-lang-paste',
