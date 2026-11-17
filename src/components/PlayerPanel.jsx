@@ -431,9 +431,9 @@ export default function PlayerPanel() {
               </optgroup>
             ) : null}
             {voiceGroups.map((g) => (
-              <optgroup key={g.accent} label={g.accent}>
+              <optgroup key={g.accent} label={tr(g.accent)}>
                 {g.list.map((v) => (
-                  <option key={v.name} value={v.name}>{tr(v.label)}（{v.gender}）{v.tag ? ' · ' + v.tag : ''}</option>
+                  <option key={v.name} value={v.name}>{tr('{a}（{b}）', { a: tr(v.label), b: tr(v.gender) })}{v.tag ? ' · ' + tr(v.tag) : ''}</option>
                 ))}
               </optgroup>
             ))}

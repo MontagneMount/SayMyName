@@ -62,8 +62,22 @@ try {
   VIEWS.push(...require('./extra-views.cjs'));
 } catch (_) {}
 
-module.exports = async ({ capture, eval: ev }) => {
+module.exports = async ({ capture, eval: rawEv }) => {
   const result = { shots: [], contrast: {}, errors: [] };
+  // 界面脚本抛错时把错误信息带回来（不然只有 Script failed to execute）；包不起来的语句脚本按原样执行
+  const ev = async (code) => {
+    let r;
+    try {
+      r = await rawEv(`(async () => { try { return { ok: await (${code}\n) }; } catch (e) { return { err: String((e && e.message) || e) }; } })()`);
+    } catch (_) {
+      return rawEv(code);
+    }
+    if (r && r.err !== undefined) throw new Error(r.err);
+    return r && r.ok;
+  };
+  // 只跑部分界面：SHOT_ONLY=sources,queue-pause（调试用）
+  const only = (process.env.SHOT_ONLY || '').split(',').filter(Boolean);
+  const views = only.length ? VIEWS.filter((v) => only.includes(v.name)) : VIEWS;
   await ev(WAIT_JS(`document.querySelector('.lib-item')`));
   for (const theme of ['light', 'dark']) {
     const cur = await ev(`document.documentElement.getAttribute('data-theme') || 'light'`);
@@ -73,7 +87,8 @@ module.exports = async ({ capture, eval: ev }) => {
     }
     await sleep(400);
     const c = (result.contrast[theme] = {});
-    for (const v of VIEWS) {
+    for (const v of views) {
+      let afterDone = false;
       try {
         // go 可以是函数：先在主进程里做准备（比如起假 AI 服务），再返回要在界面里执行的 JS
         await ev(typeof v.go === 'function' ? await v.go() : v.go);
@@ -81,10 +96,17 @@ module.exports = async ({ capture, eval: ev }) => {
         result.shots.push(await capture(path.join(OUT, `${theme}-${v.name}.png`)));
         if (v.check && v.check.length) c[v.name] = await ev(CONTRAST_JS(v.check));
         // 功能断言：表达式为假就记一条错误
-        if (v.expect && !(await ev(v.expect))) result.errors.push(`${theme}/${v.name}: 断言失败 ${v.expect}`);
+        if (v.expect && !(await ev(v.expect))) {
+          const diag = await ev(`window.__diag || ''`).catch(() => '');
+          result.errors.push(`${theme}/${v.name}: 断言失败 ${v.expect}${diag ? ' ｜ ' + diag : ''}`);
+        }
+        await ev(`delete window.__diag`).catch(() => {});
+        afterDone = true;
         if (v.after) await ev(v.after);
       } catch (e) {
         result.errors.push(`${theme}/${v.name}: ${e.message}`);
+        // 断言或脚本失败也要收尾（比如把界面语言改回中文），免得拖累后面的界面
+        if (v.after && !afterDone) await ev(v.after).catch(() => {});
       }
     }
     // 删除确认弹窗（ConfirmDialog）：右键素材 → 删除 → 截图 → 取消

@@ -1191,7 +1191,7 @@ module.exports = [
         await sleep(200);
         document.querySelector('.src-tab[data-key="rss"]').click();
         await sleep(100);
-        ${setInput('.src-url', 'http://127.0.0.1:${port}/feed.xml')};
+        ${setInput('.src-url', JSON.stringify('http://127.0.0.1:' + port + '/feed.xml'))};
         document.querySelector('.src-go').click();
         for (let i = 0; i < 30 && !document.querySelector('.src-item'); i++) await sleep(100);
       })()`;
@@ -1464,7 +1464,8 @@ module.exports = [
       await new Promise((r) => setTimeout(r, 300));
     })()`,
   },
-  // 2.6.4 剩余文字：英文界面下设置、发音、AI、素材库页面里的中文字符占比（素材内容本身可能是中文，所以只限比例）（截图：设置页）
+  // 2.6.4 剩余文字：英文界面下设置、发音、AI、素材库页面里的中文字符占比（截图：设置页）。
+  // 角色卡、素材包简介、例句译文、音素对名称这些内容本身是中文（Q66），所以 AI / 素材库 / 发音页只限比例，防止回退
   {
     name: 'i18n-en-rest',
     go: `(async () => {
@@ -1480,13 +1481,18 @@ module.exports = [
         S.getState().setView(v);
         await sleep(600);
         r[v] = Math.round(ratio() * 1000) / 1000;
+        // 失败时方便定位：每页前几段还带中文的文字
+        const w = document.createTreeWalker(document.querySelector('.main') || document.body, NodeFilter.SHOW_TEXT);
+        const zh = [];
+        for (let n = w.nextNode(); n && zh.length < 12; n = w.nextNode()) if (/[\u4e00-\u9fa5]/.test(n.textContent) && n.parentElement && n.parentElement.offsetParent) zh.push(n.textContent.trim().slice(0, 30));
+        r[v + 'Zh'] = zh;
       }
       window.__enRest = r;
-      console.log('i18n-en-rest', JSON.stringify(r));
+      window.__diag = JSON.stringify(r);
     })()`,
     wait: 300,
     check: ['.tab'],
-    expect: `window.__enRest && window.__enRest.settings < 0.08 && window.__enRest.pron < 0.15 && window.__enRest.ai < 0.15 && window.__enRest.library < 0.2`,
+    expect: `window.__enRest && window.__enRest.settings < 0.02 && window.__enRest.pron < 0.12 && window.__enRest.ai < 0.26 && window.__enRest.library < 0.2`,
     after: `(async () => {
       const S = window.__msStore;
       await S.getState().patchSettings({ uiLang: 'zh-CN' });
