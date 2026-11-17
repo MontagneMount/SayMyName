@@ -26,3 +26,21 @@ test('3.6 日语素材显示：音色和按钮名按素材语言，英语素材�
   assert.equal(modeLabel('en', '英文', 'ja'), '原文');
   assert.equal(modeLabel('zh', '中文', 'ja'), '中文');
 });
+
+test('3.6 日语音色：主进程配音认得界面列出的每个日语音色（之前会被当成下线音色换回英语）', async () => {
+  const { LANG_VOICES } = await import('../../src/lib/learnLang.js');
+  const tts = require('../../electron/lib/tts.js');
+  for (const [lang, list] of Object.entries(LANG_VOICES)) {
+    assert.deepEqual(
+      list.map((v) => v.name),
+      tts.LANG_VOICES[lang],
+    );
+    for (const v of list) assert.equal(tts.resolveVoice(v.name), v.name);
+  }
+  assert.equal(tts.resolveVoice('en-US-NoSuchNeural'), tts.DEFAULT_VOICE);
+  assert.equal(
+    tts.CURATED_VOICES.some((v) => v.name.startsWith('ja-')),
+    false,
+    '英语音色列表里不混日语',
+  );
+});

@@ -34,7 +34,11 @@ const CURATED_VOICES = [
   { name: 'en-ZA-LeahNeural', label: 'Leah', gender: '女', accent: '南非音', tag: '南非口音' },
 ];
 
-const VALID_VOICES = new Set(CURATED_VOICES.map((v) => v.name));
+// 3.6 其他学习语言的音色（不进英语音色列表，只用于对应语言的素材；和 src/lib/learnLang.js 的 LANG_VOICES 对应）
+const LANG_VOICES = {
+  ja: ['ja-JP-NanamiNeural', 'ja-JP-KeitaNeural'],
+};
+const VALID_VOICES = new Set([...CURATED_VOICES.map((v) => v.name), ...Object.values(LANG_VOICES).flat()]);
 const DEFAULT_VOICE = 'en-GB-SoniaNeural';
 
 /** 老版本里存过已下线音色时，自动回落到默认音色，避免整篇配音报错 */
@@ -161,6 +165,7 @@ async function testVoice(voice) {
 }
 
 module.exports = {
+  LANG_VOICES,
   ensure, synth, CURATED_VOICES, listAllVoices, testVoice, cacheKey, rateToPercent,
   resolveVoice, DEFAULT_VOICE, VALID_VOICES,
 };
