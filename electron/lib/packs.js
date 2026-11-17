@@ -303,13 +303,57 @@ function importPack(file, { dirs, only = null }) {
         docId: d.id,
         license: manifest.license || '',
         source: manifest.source || '',
+        author: manifest.author || '',
       },
     });
   }
   return { manifest, docs: out };
 }
 
+/**
+ * 打开素材包时逐篇预览（和网页版 previewWebPack 字段一致）：标题、等级、语言、句数、词数、第一句、译文、带配音句数、有无原声
+ */
+function previewPack(file) {
+  const { manifest, entries, json } = readPack(file);
+  const docs = manifest.docs.map((d) => {
+    const doc = json(d.file);
+    if (doc === undefined) throw new PackError(`素材包缺少 ${d.file}`);
+    const errs = validateDoc(doc, d.id);
+    if (errs.length) throw new PackError(errs.join('；'));
+    const texts = doc.segments.map((s) => s.text);
+    return {
+      id: d.id,
+      title: doc.title || d.title || '',
+      level: doc.level || d.level || '',
+      lang: doc.lang || 'en',
+      sentences: texts.length,
+      words: texts.reduce(
+        (n, t) => n + (String(t).match(/[A-Za-z0-9'’-]+|[\u3040-\u30ff\u4e00-\u9fff]/g) || []).length,
+        0,
+      ),
+      preview: texts[0] || '',
+      previewZh: (doc.segments[0] && doc.segments[0].zh) || '',
+      audio: doc.segments.filter((s) => s.audio && entries[s.audio]).length,
+      media: !!(doc.media && entries[doc.media]),
+    };
+  });
+  return {
+    pack: {
+      id: manifest.id,
+      title: manifest.title,
+      version: manifest.version,
+      license: manifest.license || '',
+      source: manifest.source || '',
+      author: manifest.author || '',
+      description: manifest.description || '',
+      createdAt: manifest.createdAt || '',
+    },
+    docs,
+  };
+}
+
 module.exports = {
+  previewPack,
   exportPack,
   importPack,
   readPack,

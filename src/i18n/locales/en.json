@@ -1370,5 +1370,10 @@
   "来自「{a}」": "From \"{a}\"",
   "素材包里没有要导入的素材": "The pack has nothing to import",
   "导入失败": "Import failed",
-  "{a} 字 · {b} 句": "{a} chars · {b} sentences"
+  "{a} 字 · {b} 句": "{a} chars · {b} sentences",
+  "搜索标题或句子…": "Search titles or sentences…",
+  "全选筛出的 {a} 篇（共 {b} 篇）": "Select the {a} shown ({b} in total)",
+  "没有符合条件的篇目": "Nothing matches",
+  "带配音": "voiced",
+  "带原声": "original audio"
 }

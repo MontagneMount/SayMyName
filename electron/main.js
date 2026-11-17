@@ -973,8 +973,19 @@ function registerIpc() {
     pendingOpen = [];
     return f;
   });
-  ipcMain.handle('pack:import', async (e, filePath) => {
-    const { manifest, docs } = packs.importPack(filePath, { dirs });
+  // 打开素材包先逐篇预览（和网页版一样）：标出已经导入过的篇目（同一个包 id + 包内 id）
+  ipcMain.handle('pack:preview', async (e, filePath) => {
+    const r = packs.previewPack(filePath);
+    const have = new Set(
+      store
+        .getDocs()
+        .filter((d) => d.pack && d.pack.id)
+        .map((d) => `${d.pack.id}/${d.pack.docId}`),
+    );
+    return { ...r, docs: r.docs.map((d) => ({ ...d, imported: have.has(`${r.pack.id}/${d.id}`) })) };
+  });
+  ipcMain.handle('pack:import', async (e, filePath, { only = null } = {}) => {
+    const { manifest, docs } = packs.importPack(filePath, { dirs, only: Array.isArray(only) ? only : null });
     for (const doc of docs) {
       store.upsertDoc(doc);
       activity.log('doc.import', { docId: doc.id, sourceType: 'pack', packId: manifest.id });

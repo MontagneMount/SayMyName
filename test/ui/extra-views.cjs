@@ -210,6 +210,52 @@ module.exports = [
     expect: `!!window.__pack && window.__pack.n === 1 && window.__pack.same && window.__pack.title && [...document.querySelectorAll('.lib-menu button')].some((b) => b.textContent.includes('导出为素材包'))`,
     after: `document.querySelector('.menu-mask').click()`,
   },
+  // 1.1.6 打开素材包先逐篇选择：50 篇的分级包显示来源 / 许可证 / 作者，带搜索；搜 market 只剩含 market 的篇目
+  {
+    name: 'pack-pick',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      ${clickText('.tab', '学习跟读')};
+      await sleep(200);
+      S.getState().importPaths([${JSON.stringify(require('path').resolve(__dirname, '..', '..', 'resources', 'packs', 'cefr-a2.mspack'))}]);
+      for (let i = 0; i < 40 && !document.querySelector('.pack-pick-modal'); i++) await sleep(100);
+      window.__pick = { total: document.querySelectorAll('.web-pack-item').length, checked: document.querySelectorAll('.web-pack-item input:checked').length };
+      ${setInput('.pack-search', "'market'")};
+      await sleep(300);
+    })()`,
+    wait: 300,
+    check: ['.pack-pick-modal', '.pack-search', '.web-pack-item'],
+    expect: `(() => { const m = document.querySelector('.pack-pick-modal'); const titles = [...m.querySelectorAll('.web-pack-title')].map((x) => x.textContent); return window.__pick.total === 50 && window.__pick.checked >= 49 && /CC0 公有领域/.test(m.querySelector('.web-pack-source').textContent) && /来源：原创/.test(m.querySelector('.web-pack-source').textContent) && titles.length >= 1 && titles.length < 50 && titles.includes('The Weekend Market') && /全选筛出的 \\d+ 篇（共 50 篇）/.test(m.querySelector('.web-pack-all').textContent) && !/网页版/.test(m.textContent); })()`,
+    after: `window.__msStore.getState().closePackPick()`,
+  },
+  // 1.1.6 逐篇选择后导入：自己导出的包（1 篇）→ 选择框 → 导入所选 → 列表多 1 篇；结束后删掉
+  {
+    name: 'pack-pick-import',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const S = window.__msStore;
+      const docs = await window.api.getDocs();
+      const info = await window.api.vocabExportInfo();
+      const out = info.dir + '/ui-pick-' + Date.now() + '.mspack';
+      await window.api.packExport({ docIds: [docs[0].id], out });
+      window.__pickBefore = (await window.api.getDocs()).length; // 用主进程里的篇数：之前的视图可能直接走 IPC 导入过
+      S.getState().importPaths([out]);
+      for (let i = 0; i < 40 && !document.querySelector('.pack-pick-modal'); i++) await sleep(100);
+      window.__pickGo = document.querySelector('.web-pack-go').textContent;
+      window.__pickFilter = !!document.querySelector('.pack-search');
+      document.querySelector('.web-pack-go').click();
+      for (let i = 0; i < 60 && S.getState().docs.length <= window.__pickBefore; i++) await sleep(100);
+      window.__pickAfter = S.getState().docs.length;
+      window.__pickId = S.getState().activeId;
+      window.__pickPack = S.getState().doc && S.getState().doc.pack ? S.getState().doc.pack.docId : '';
+      window.__pickSrc = docs[0].id;
+    })()`,
+    wait: 400,
+    check: ['.lib-item'],
+    expect: `window.__pickGo === '导入所选（1 篇）' && !window.__pickFilter && window.__pickAfter === window.__pickBefore + 1 && !document.querySelector('.pack-pick-modal') && window.__pickPack === window.__pickSrc && !document.querySelector('.doc-pack')`,
+    after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState((st) => ({ docs: st.docs.filter((d) => d.id !== window.__pickId) })); await S.getState().selectDoc(S.getState().docs[0].id); })()`,
+  },
   // 1.1.1 素材库：A2 / B1 / B2 三个分级包；点一篇“导入”后变成“去学习”
   {
     name: 'library',
