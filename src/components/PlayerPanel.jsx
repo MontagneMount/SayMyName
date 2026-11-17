@@ -60,6 +60,8 @@ export default function PlayerPanel() {
   const [voices, setVoices] = useState([]);
   const [preListen, setPreListen] = useState(true);
   const [scoreError, setScoreError] = useState('');
+  // 3.2 网页版：这一句最近一次的录音（存在浏览器 IndexedDB 里），可以再听
+  const [webRec, setWebRec] = useState('');
   const [playing, setPlaying] = useState(false);
   const [playIdx, setPlayIdx] = useState(null);
   const recRef = useRef(null);
@@ -72,6 +74,20 @@ export default function PlayerPanel() {
   const rpDoneRef = useRef(null);
   const speakers = useMemo(() => speakersOf(doc && doc.segments), [doc && doc.id, doc && doc.segments && doc.segments.length]);
   useEffect(() => { setRpMe(''); }, [doc && doc.id]);
+  const webSegKey = doc && doc.segments && doc.segments[idx] ? doc.id + ':' + doc.segments[idx].id : '';
+  useEffect(() => {
+    if (platformName() !== 'web' || !webSegKey) return undefined;
+    let url = '';
+    let alive = true;
+    setWebRec('');
+    const [docId, segId] = webSegKey.split(':');
+    api.webRecGet({ docId, segId }).then((r) => {
+      if (!alive || !r) return;
+      url = URL.createObjectURL(new Blob([r.bytes], { type: r.mime }));
+      setWebRec(url);
+    }).catch(() => {});
+    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+  }, [webSegKey]);
 
   const seg = doc && doc.segments ? doc.segments[idx] : null;
   const total = doc && doc.segments ? doc.segments.length : 0;
@@ -394,6 +410,8 @@ export default function PlayerPanel() {
     if (platformName() === 'web') {
       const url = URL.createObjectURL(new Blob([payload.buffer], { type: payload.mime || 'audio/webm' }));
       window.__msLastRec = { bytes: payload.buffer.byteLength, url };
+      api.webRecSave({ docId: doc.id, segId: seg.id, bytes: new Uint8Array(payload.buffer), mime: payload.mime }).catch(() => {});
+      setWebRec(url);
       setMode('idle');
       notify(tr('网页版暂不评分：正在回放你的录音'));
       player.play({ src: url });
@@ -553,6 +571,11 @@ export default function PlayerPanel() {
                 {tr('先播一遍再录')}
               </button>
               <span className="hint-inline">{tr('录音最长 30 秒')}</span>
+              {webRec ? (
+                <button className="btn web-rec-play" onClick={() => { stopAll(); player.play({ src: webRec }); }}>
+                  {tr('听我的录音')}
+                </button>
+              ) : null}
             </div>
           </>
         )}

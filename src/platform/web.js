@@ -39,6 +39,8 @@ export function createWebPlatform({ storage = typeof localStorage !== 'undefined
       await docStore.removeDoc(id);
     },
     reorderDocs: (ids) => docStore.reorderDocs(ids),
+    webRecSave: (req) => docStore.saveRec(req),
+    webRecGet: (req) => docStore.getRec(req),
     // 3.2 粘贴导入：只断句和估算时间轴，存进 IndexedDB（翻译、配音要桌面版）
     importText: async ({ text, title, lang } = {}) => {
       const s = readSettings(store);

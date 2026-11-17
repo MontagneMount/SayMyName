@@ -5,8 +5,9 @@
  * 只存素材文字和时间轴；音频、录音以后另放（Cache Storage / OPFS），不在这里。
  */
 const DB_NAME = 'm-shadow';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2：加 recs 表（网页版跟读录音）
 const DOCS = 'docs';
+const RECS = 'recs';
 
 const req2p = (r) =>
   new Promise((resolve, reject) => {
@@ -22,24 +23,30 @@ export function createIdbBackend(idb, name = DB_NAME) {
       const r = idb.open(name, DB_VERSION);
       r.onupgradeneeded = () => {
         if (!r.result.objectStoreNames.contains(DOCS)) r.result.createObjectStore(DOCS, { keyPath: 'id' });
+        if (!r.result.objectStoreNames.contains(RECS)) r.result.createObjectStore(RECS, { keyPath: 'id' });
       };
       dbp = req2p(r);
     }
     return dbp;
   };
-  const tx = async (mode, fn) => fn((await db()).transaction(DOCS, mode).objectStore(DOCS));
+  const txOn = async (name, mode, fn) => fn((await db()).transaction(name, mode).objectStore(name));
+  const tx = (mode, fn) => txOn(DOCS, mode, fn);
   return {
     kind: 'indexeddb',
     getAll: () => tx('readonly', (s) => req2p(s.getAll())),
     get: (id) => tx('readonly', (s) => req2p(s.get(id))),
     put: (rec) => tx('readwrite', (s) => req2p(s.put(rec))),
     delete: (id) => tx('readwrite', (s) => req2p(s.delete(id))),
+    putRec: (rec) => txOn(RECS, 'readwrite', (s) => req2p(s.put(rec))),
+    getRec: (id) => txOn(RECS, 'readonly', (s) => req2p(s.get(id))),
+    deleteRec: (id) => txOn(RECS, 'readwrite', (s) => req2p(s.delete(id))),
   };
 }
 
 /** 内存后端（测试 / 没有 IndexedDB 时） */
 export function createMemoryBackend() {
   const m = new Map();
+  const recs = new Map(); // 录音是二进制，不走 JSON 克隆
   const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
   return {
     kind: 'memory',
@@ -47,6 +54,9 @@ export function createMemoryBackend() {
     get: async (id) => clone(m.get(id)),
     put: async (rec) => void m.set(rec.id, clone(rec)),
     delete: async (id) => void m.delete(id),
+    putRec: async (rec) => void recs.set(rec.id, rec),
+    getRec: async (id) => recs.get(id),
+    deleteRec: async (id) => void recs.delete(id),
   };
 }
 
@@ -96,6 +106,22 @@ export function createDocStore(backend = defaultBackend()) {
     },
     async removeDoc(id) {
       await backend.delete(id);
+    },
+    /** 网页版跟读录音：每句只留最近一条（id = 素材id:句子id），删素材时不连带清理（以后做清理入口） */
+    async saveRec({ docId, segId, bytes, mime }) {
+      const rec = {
+        id: `${docId}:${segId}`,
+        docId,
+        segId,
+        mime: mime || 'audio/webm',
+        bytes: new Uint8Array(bytes),
+        at: Date.now(),
+      };
+      await backend.putRec(rec);
+      return { id: rec.id, size: rec.bytes.byteLength };
+    },
+    async getRec({ docId, segId }) {
+      return (await backend.getRec(`${docId}:${segId}`)) || null;
     },
     async reorderDocs(ids) {
       const all = await sorted();
