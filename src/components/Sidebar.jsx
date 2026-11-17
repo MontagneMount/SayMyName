@@ -39,7 +39,7 @@ export default function Sidebar() {
     if (d.pack.author) parts.push(d.pack.author);
     return parts.join(' · ') + '\n' + base;
   };
-  /** 1.1.6：导出为素材包（带每句配音；withMedia 时连原声一起放进去） */
+  /** 1.1.6：导出素材（.mspack 素材包，带每句配音；withMedia 时连原声一起放进去）。Q84：动作统一叫「导出素材」，完整学习备份是设置里的「备份」 */
   const exportPack = async (id, withMedia) => {
     try {
       const r = await getPlatform().packExport({ docIds: [id], withAudio: true, withMedia });
@@ -243,9 +243,9 @@ export default function Sidebar() {
             <div className="lib-menu" style={{ left: ctx.x, top: ctx.y }}>
               <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>{t('改名')}</button>
               <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? t('取消置顶') : t('置顶')}</button>
-              <button className="ctx-export" onClick={() => { setCtx(null); exportPack(d.id, false); }}>{platformName() === 'web' ? t('导出为素材包（只含文字）') : t('导出为素材包')}</button>
+              <button className="ctx-export" onClick={() => { setCtx(null); exportPack(d.id, false); }}>{platformName() === 'web' ? t('导出素材（只含文字）') : t('导出素材')}</button>
               {d.playbackPath && platformName() !== 'web' ? (
-                <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>{t('导出为素材包（含原声）')}</button>
+                <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>{t('导出素材（含原声）')}</button>
               ) : null}
               <button className="danger" onClick={() => { setCtx(null); setConfirmDel({ id: d.id, title: d.title }); }}>{t('删除')}</button>
             </div>
