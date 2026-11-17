@@ -51,3 +51,33 @@ test('英语不受影响：逐词显示，建议文案不变', () => {
   );
   assert.match(r.suggestions[0], /有 2 个词没读出来：really、green/);
 });
+
+test('日语语速按字/分，建议用日语的说法（拍、文节）；英语仍是 wpm 和原来的话', () => {
+  const fast = scoreReading({
+    target: T,
+    hypothesis: '明日は晴れるかなと友達が言いました',
+    duration: 1.2,
+    referenceDuration: 3,
+    lang: 'ja',
+  });
+  assert.equal(fast.stats.cpm, Math.round((normalizeTokens(T, 'ja').join('').length / 1.2) * 60));
+  assert.ok(fast.suggestions.some((x) => x.startsWith('语速偏快') && x.includes('每一拍')));
+  const slow = scoreReading({ target: T, hypothesis: '明日は晴れるかなと友達が言いました', duration: 6, lang: 'ja' });
+  assert.equal(slow.stats.expected, 3.4); // 17 字 ÷ 300 字/分
+  assert.ok(slow.suggestions.some((x) => x.startsWith('语速偏慢') && x.includes('文节')));
+  const en = scoreReading({ target: 'I like tea.', hypothesis: 'I like tea', duration: 3 });
+  assert.equal('cpm' in en.stats, false);
+  assert.ok(en.suggestions.some((x) => x.includes('意群')));
+});
+
+test('日语漏读一大截时不提示语速偏快', () => {
+  const r = scoreReading({
+    target: T,
+    hypothesis: '明日は晴れるかな',
+    duration: 1.5,
+    referenceDuration: 3.4,
+    lang: 'ja',
+  });
+  assert.ok(!r.suggestions.some((x) => x.startsWith('语速偏快')));
+  assert.ok(r.suggestions.some((x) => x.includes('没读出来')));
+});

@@ -38,7 +38,9 @@ export default function ScoreCard({ result, index = null }) {
             {'☆'.repeat(5 - stars)}
           </div>
           <div className="score-note">
-            {tr('用时 {a}s · 参考 {b}s · 语速 {c} wpm', { a: stats.duration, b: stats.expected, c: stats.wpm })}
+            {stats.cpm != null
+              ? tr('用时 {a}s · 参考 {b}s · 语速 {c} 字/分', { a: stats.duration, b: stats.expected, c: stats.cpm })
+              : tr('用时 {a}s · 参考 {b}s · 语速 {c} wpm', { a: stats.duration, b: stats.expected, c: stats.wpm })}
           </div>
         </div>
       </div>
