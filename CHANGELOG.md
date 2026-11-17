@@ -95,7 +95,7 @@
 #### 修复
 - 日语素材配音：日语音色被当成「已下线音色」换回英语音色，导致合成出空音频；点句子播放时也误用了全局英语音色（fix/ja-voice-play）。
 - 界面自检：深色主题下「AI 对话陪练」偶尔在回复还没输出完时就检查，导致误报失败（只影响测试，fix/ui-ai-chat-stable）；网页版存储的一条报错缺英文翻译（fix/webstore-i18n）。
-- 界面自检：新增跨平台测试数据脚本和 Linux 版明暗截图自检（npm run test:ui:theme:linux），PC 不在线时也能跑全套（只影响测试，test/box-ui-parity）；新增日语素材学习页自检（test/ja-study-view）；删除后粘贴不锁死的自检也能在 Linux / 盒子上跑，包括打包后的程序（npm run pack:dir:linux + test:ui:linux，test/box-delete-lock）。
+- 界面自检：新增跨平台测试数据脚本和 Linux 版明暗截图自检（npm run test:ui:theme:linux），PC 不在线时也能跑全套（只影响测试，test/box-ui-parity）；新增日语素材学习页自检（test/ja-study-view）；删除后粘贴不锁死的自检也能在 Linux / 盒子上跑，包括打包后的程序（npm run pack:dir:linux + test:ui:linux，test/box-delete-lock）；新增日语桌面流程实测和网页版识别耗时实测脚本（test/bench，test/ja-flow-bench）。
 - 界面自检：两个队列测试结束后没有恢复原来选中的素材，导致后面的测试失败（只影响测试，fix/ui-tests-active-doc）；新加的单元测试文件格式不符合规范（fix/platform-test-format）。
 - 链接导入时「只导入一段」和侧栏进度条不生效（参数没有传到主进程）。
 - 处理队列面板里任务种类显示两遍（「配音 配音 · 标题」）。

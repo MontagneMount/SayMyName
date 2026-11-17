@@ -18,7 +18,7 @@ module.exports = [
   },
   {
     // 主进程侧的界面自检脚本（SMOKE_SCRIPT）
-    files: ['test/ui/**/*.cjs', 'test/web/**/*.cjs', 'scripts/**/*.cjs'],
+    files: ['test/ui/**/*.cjs', 'test/web/**/*.cjs', 'test/bench/**/*.cjs', 'scripts/**/*.cjs'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
