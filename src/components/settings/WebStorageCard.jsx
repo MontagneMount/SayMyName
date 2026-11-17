@@ -36,11 +36,25 @@ export default function WebStorageCard({ notify }) {
       setBusy(false);
     }
   };
+  // 3.2 备份 / 搬家（Q84）：全部素材导出成一个 .mspack（只含文字和时间轴），换浏览器或桌面版都能导入
+  const exportAll = async () => {
+    setBusy(true);
+    try {
+      const r = await getPlatform().packExport({});
+      notify && notify(tr('已下载素材包 {a}（{b} 篇，只含文字和时间轴）', { a: r.file, b: r.docs }));
+    } catch (e) {
+      notify && notify(e.message || tr('导出失败'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="setting-card web-storage-card">
       <h3>{tr('浏览器存储')}</h3>
       <p className="setting-desc">
-        {tr('网页版的素材、设置和跟读录音都存在这个浏览器里；清除浏览器数据或换浏览器就没了，重要的素材请用桌面版。')}
+        {tr(
+          '网页版的素材、设置和跟读录音都存在这个浏览器里；清除浏览器数据或换浏览器就没了，请定期「导出全部素材」备份（录音不在包里）。',
+        )}
       </p>
       {info ? (
         <div className="web-storage-line">
@@ -57,6 +71,14 @@ export default function WebStorageCard({ notify }) {
       ) : (
         <div className="web-storage-line">{tr('读取中…')}</div>
       )}
+      <button
+        className="btn sm web-export-all"
+        disabled={busy || !info || !info.docs}
+        onClick={exportAll}
+        title={tr('换浏览器或换电脑前备份；桌面版也能导入')}
+      >
+        {tr('导出全部素材')}
+      </button>{' '}
       <button className="btn sm web-cleanup" disabled={busy} onClick={cleanup} title={tr('删掉素材已经不在的录音')}>
         {tr('清理无主录音')}
       </button>

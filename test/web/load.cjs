@@ -96,7 +96,7 @@ app.whenReady().then(async () => {
       out[theme] = f;
     }
   }
-  // 3.2 网页版素材管理：右键改名 → 刷新后还在；菜单里没有桌面版才有的「导出为素材包」；
+  // 3.2 网页版素材管理：右键改名 → 刷新后还在；菜单里的导出是「只含文字」版本；
   // 删除确认框写「从这个浏览器里删除」→ 确认后素材和它的录音都没了
   const ctxOpen = `(async () => {
     const it = document.querySelector('.lib-item');
@@ -273,6 +273,57 @@ app.whenReady().then(async () => {
     for (let i = 0; i < 30 && document.querySelector('.web-storage-line').textContent === before; i++) await sleep(100);
     return document.querySelector('.web-storage-line').textContent;
   })()`);
+  // 3.2 素材包（Q84）：设置里「导出全部素材」→ 浏览器下载 .mspack（测试里拦下 a.click）→ 再从「导入文件」选这个包 → 多出同样几篇
+  info.pack = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const origA = HTMLAnchorElement.prototype.click;
+    let dl = null;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) { dl = this.download; return; }
+      return origA.call(this);
+    };
+    window.__lastDownload = null;
+    if (!document.querySelector('.web-export-all')) return { err: 'no export button', h3: [...document.querySelectorAll('h3')].map((h) => h.textContent) };
+    document.querySelector('.web-export-all').click();
+    for (let i = 0; i < 30 && !window.__lastDownload; i++) await sleep(100);
+    HTMLAnchorElement.prototype.click = origA;
+    const got = window.__lastDownload;
+    const toast = document.querySelector('.toast') ? document.querySelector('.toast').textContent : '';
+    document.querySelector('.top-right .iconb[title="设置"]').click();
+    for (let i = 0; i < 30 && !document.querySelector('.lib-item'); i++) await sleep(100);
+    const before = document.querySelectorAll('.lib-item').length;
+    const orig = HTMLInputElement.prototype.click;
+    let accept = '';
+    HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return orig.call(this);
+      accept = this.accept;
+      const dt = new DataTransfer();
+      dt.items.add(new File([got.bytes], got.name, { type: 'application/zip' }));
+      this.files = dt.files;
+      this.dispatchEvent(new Event('change'));
+    };
+    [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('导入文件')).click();
+    for (let i = 0; i < 50 && document.querySelectorAll('.lib-item').length === before; i++) await sleep(100);
+    HTMLInputElement.prototype.click = orig;
+    await sleep(500);
+    const titles = [...document.querySelectorAll('.lib-item .lib-title')].map((x) => x.textContent);
+    return { dl, name: got && got.name, size: got ? got.size : 0, toast, accept, before, after: document.querySelectorAll('.lib-item').length, titles, toast2: document.querySelector('.toast') ? document.querySelector('.toast').textContent : '' };
+  })()`);
+  await win.webContents.executeJavaScript(ctxOpen);
+  info.pack.menu = await win.webContents.executeJavaScript(
+    `[...document.querySelectorAll('.lib-menu button')].map((b) => b.textContent)`,
+  );
+  if (process.env.SHOT_DIR) {
+    for (const theme of ['light', 'dark']) {
+      await win.webContents.executeJavaScript(`document.documentElement.dataset.theme = '${theme}'`);
+      await new Promise((r) => setTimeout(r, 300));
+      win.webContents.invalidate();
+      await new Promise((r) => setTimeout(r, 400));
+      const f = path.join(process.env.SHOT_DIR, `${theme}-web-pack.png`);
+      fs.writeFileSync(f, (await win.webContents.capturePage()).toPNG());
+      out[theme + 'Pack'] = f;
+    }
+  }
   console.log('WEB_RESULT ' + JSON.stringify({ ...info, errors, shots: out }));
   app.exit(0);
 });

@@ -65,3 +65,8 @@ media/<docId>.<ext>           可选：原声音频（mp3/m4a/aac/ogg/opus/wav/f
 - 改变已有字段含义或新增必填字段才升 `version`，并且新软件要继续能读旧版本。
 
 JSON Schema：[`mspack.schema.json`](./mspack.schema.json)（软件里用手写的等价校验 `electron/lib/packs.js#validateManifest`，不引入 ajv）。
+
+
+## 网页版（3.2，Q84）
+
+网页版读写同一个格式，但只处理文字：导出的包没有 `audio/`、`media/`（`hasAudio` / `hasMedia` 都是 false，`app.version` 为 `web`）；导入桌面版的包时只解压 JSON，句子的 `audio` 和素材的 `media` 跳过，并告诉用户跳过了几句配音。校验规则（版本、大小上限、路径安全、新 id）和桌面版一致，见 `src/platform/webPack.js` 和 `test/unit/webpack.test.mjs`。

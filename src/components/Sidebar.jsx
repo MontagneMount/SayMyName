@@ -30,7 +30,8 @@ export default function Sidebar() {
   const exportPack = async (id, withMedia) => {
     try {
       const r = await getPlatform().packExport({ docIds: [id], withAudio: true, withMedia });
-      if (r) notify(`已导出素材包（${(r.bytes / 1048576).toFixed(1)} MB，含 ${r.audio} 句配音）：${r.file}`);
+      if (r && r.web) notify(t('已下载素材包 {a}（{b} 篇，只含文字和时间轴）', { a: r.file, b: r.docs }));
+      else if (r) notify(`已导出素材包（${(r.bytes / 1048576).toFixed(1)} MB，含 ${r.audio} 句配音）：${r.file}`);
     } catch (e) {
       notify(e.message || '导出失败', 'error');
     }
@@ -101,7 +102,7 @@ export default function Sidebar() {
           </button>
         </div>
         {platformName() === 'web' ? (
-          <div className="web-import-note">{t('网页版可导入 TXT / SRT / VTT / LRC 文件或粘贴文字；音视频、链接、AI 生成请用桌面版')}</div>
+          <div className="web-import-note">{t('网页版可导入 TXT / SRT / VTT / LRC 文件、素材包（.mspack，只取文字）或粘贴文字；音视频、链接、AI 生成请用桌面版')}</div>
         ) : (
         <>
         <div className="import-row more-row">
@@ -230,9 +231,7 @@ export default function Sidebar() {
             <div className="lib-menu" style={{ left: ctx.x, top: ctx.y }}>
               <button onClick={() => { setRenameId(d.id); setRenameText(d.title); setCtx(null); }}>{t('改名')}</button>
               <button onClick={() => { togglePinDoc(d.id); setCtx(null); }}>{isPinned ? t('取消置顶') : t('置顶')}</button>
-              {platformName() !== 'web' ? (
-                <button onClick={() => { setCtx(null); exportPack(d.id, false); }}>{t('导出为素材包')}</button>
-              ) : null}
+              <button className="ctx-export" onClick={() => { setCtx(null); exportPack(d.id, false); }}>{platformName() === 'web' ? t('导出为素材包（只含文字）') : t('导出为素材包')}</button>
               {d.playbackPath && platformName() !== 'web' ? (
                 <button onClick={() => { setCtx(null); exportPack(d.id, true); }}>{t('导出为素材包（含原声）')}</button>
               ) : null}
