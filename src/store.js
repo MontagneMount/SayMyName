@@ -215,12 +215,12 @@ export const useStore = create((set, get) => ({
     if (paths && paths.length) await get().importPaths(paths);
   },
 
-  importText: async (text, title) => {
+  importText: async (text, title, lang) => {
     const taskId = 'task-' + Date.now();
     const label = String(title || '').trim() || '粘贴的文本';
     set((st) => ({ tasks: [{ id: taskId, title: label, kind: 'text', percent: 15, phase: '切分句子…' }, ...st.tasks] }));
     try {
-      const doc = await api.importText({ text, title });
+      const doc = await api.importText({ text, title, ...(lang ? { lang } : {}) });
       set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
       // 文章等翻译/配音都补齐后再出现在素材列表
       get().enrichDoc(doc.id).then((fresh) => {

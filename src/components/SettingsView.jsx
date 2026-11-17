@@ -7,6 +7,7 @@ import { THEMES, ACCENTS } from '../lib/theme.js';
 import * as player from '../lib/player.js';
 import AiModelsCard from './settings/AiModelsCard.jsx';
 import { getPlatform } from '../platform/index.js';
+import { LEARN_LANGS } from '../lib/learnLang.js';
 
 const api = getPlatform();
 let lastScroll = { top: 0, at: 0 };
@@ -554,6 +555,20 @@ export default function SettingsView() {
         </div>
 
         <AiModelsCard notify={notify} />
+
+        <div className="setting-card">
+          <h3>{tr('学习语言')}</h3>
+          <p className="setting-desc">{tr('新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验，界面和讲解仍是中文。')}</p>
+          <Field label={tr('默认学习语言')} help={tr('粘贴文字时也可以单独选')}>
+            <select className="learn-lang" value={settings.learnLang || 'en'} onChange={(e) => save({ learnLang: e.target.value })}>
+              {LEARN_LANGS.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {tr(l.label)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
 
         <div className="setting-card">
           <h3>{tr('语音识别（跟读评分 / 音频素材转文字）')}</h3>

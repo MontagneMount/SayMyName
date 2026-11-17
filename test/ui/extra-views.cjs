@@ -965,6 +965,42 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // 3.6 学习语言：粘贴框里有学习语言下拉，默认跟设置（英语）；主进程按 lang 导入日语（带 lang、按「。」断句），不传就是英语、不带 lang
+  {
+    name: 'learn-lang-paste',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const ja = await window.api.importText({ text: '今日は晴れです。「本当？」と聞いた。明日も行きます！', title: 'ja-test', lang: 'ja' });
+      const en = await window.api.importText({ text: 'I like tea. Do you?', title: 'en-test' });
+      window.__ll = { ja: ja.lang, jaN: ja.segments.length, enHas: 'lang' in en };
+      await window.api.removeDoc(ja.id);
+      await window.api.removeDoc(en.id);
+      ${clickText('.tab', '学习跟读')};
+      await sleep(200);
+      ${clickText('.btn', '粘贴文本')};
+      for (let i = 0; i < 20 && !document.querySelector('.paste-lang'); i++) await sleep(100);
+      window.__ll.def = document.querySelector('.paste-lang').value;
+      window.__ll.opts = document.querySelectorAll('.paste-lang option').length;
+      ${setSelect('.paste-lang', 'ja')};
+      await sleep(150);
+    })()`,
+    wait: 300,
+    check: ['.modal-lang', '.paste-lang', '.modal-title-input'],
+    expect: `window.__ll.ja === 'ja' && window.__ll.jaN === 3 && window.__ll.enHas === false && window.__ll.def === 'en' && window.__ll.opts === 2 && document.querySelector('.paste-lang').value === 'ja' && document.querySelector('.modal-title').textContent === '粘贴日语文本'`,
+    after: `${clickText('.modal-foot .btn', '取消')}`,
+  },
+  {
+    name: 'learn-lang-settings',
+    go: `(async () => {
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.learn-lang'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.learn-lang').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.learn-lang'],
+    expect: `document.querySelector('.learn-lang').value === 'en' && document.querySelectorAll('.learn-lang option').length === 2`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
   // 设置页排版：全局快捷键的「开启」勾选框和自己的标题在同一项、顶端对齐（之前上下居中，看起来像属于「外观」）
   {
     name: 'settings-ghk-layout',

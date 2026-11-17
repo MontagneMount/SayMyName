@@ -8,6 +8,7 @@ import { fmtTime } from '../lib/utils.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import QueuePanel from './QueuePanel.jsx';
 import { getPlatform } from '../platform/index.js';
+import { LEARN_LANGS } from '../lib/learnLang.js';
 
 const TYPE_LABEL = { text: 'TXT', pdf: 'PDF', docx: 'DOC', audio: 'MP3', video: 'MP4', url: 'URL', subtitle: 'SRT', web: 'WEB', rss: 'POD', epub: 'EPUB' };
 
@@ -41,6 +42,8 @@ export default function Sidebar() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteTitle, setPasteTitle] = useState('');
+  const [pasteLang, setPasteLang] = useState('');
+  const pasteLangNow = pasteLang || (settings && settings.learnLang) || 'en'; // 3.6 本次粘贴的学习语言
   const [pasting, setPasting] = useState(false);
   const pasteRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -68,7 +71,7 @@ export default function Sidebar() {
   async function confirmPaste() {
     if (!pasteText.trim() || pasting) return;
     setPasting(true);
-    const ok = await importText(pasteText, pasteTitle.trim());
+    const ok = await importText(pasteText, pasteTitle.trim(), pasteLangNow);
     setPasting(false);
     if (ok) setPasteOpen(false);
   }
@@ -272,7 +275,7 @@ export default function Sidebar() {
       {pasteOpen && (
         <div className="modal-mask" onClick={() => setPasteOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">{t('粘贴英文文本')}</div>
+            <div className="modal-title">{pasteLangNow === 'ja' ? t('粘贴日语文本') : t('粘贴英文文本')}</div>
             <div className="modal-hint">
               {t('把文章、课文、台词直接贴进来，换行和段落会自动处理，系统会帮你切句、翻译、配音。')}
             </div>
@@ -285,7 +288,7 @@ export default function Sidebar() {
             <textarea
               ref={pasteRef}
               className="modal-textarea"
-              placeholder={t('在这里粘贴英文内容…')}
+              placeholder={pasteLangNow === 'ja' ? t('在这里粘贴日语内容…') : t('在这里粘贴英文内容…')}
               value={pasteText}
               spellCheck={false}
               autoFocus
@@ -294,6 +297,20 @@ export default function Sidebar() {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) confirmPaste();
               }}
             />
+            <label className="modal-lang">
+              <span>{t('学习语言')}</span>
+              <select
+                className="paste-lang"
+                value={pasteLangNow}
+                onChange={(e) => setPasteLang(e.target.value)}
+              >
+                {LEARN_LANGS.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {t(l.label)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="modal-foot">
               <span className="modal-tip">{pasteText.trim() ? `${pasteText.trim().split(/\s+/).length} 个词` : ''} · Ctrl+Enter 快速导入</span>
               <button className="btn" onClick={() => setPasteOpen(false)}>{t('取消')}</button>

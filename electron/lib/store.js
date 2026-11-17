@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS = {
   llmProviders: [],
   llmRoutes: {},
   asrModel: 'Xenova/whisper-small.en',
+  learnLang: 'en',            // 3.6 学习语言：新导入的素材默认按哪种语言处理（en | ja）
   modelHost: 'https://hf-mirror.com', // 国内可用的模型镜像
   abMode: 'alternate',        // 2.1.4 A/B 对比：alternate 交替 | loop 循环交替 | overlay 叠加
   abLoops: 3,
