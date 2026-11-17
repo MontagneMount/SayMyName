@@ -4,22 +4,24 @@
  *   words[word] = { word, count, sources:{shadow, lookup, spelling}, firstAt, lastAt, heat, contexts:[{docId, segId, text, at, source}] }
  * 排序用「热度」：每次出错 +1，按 14 天半衰期衰减（越近、越多越靠前）。
  * 只收实词（复用生词提取的停用词表），跟读识别可能听错，所以只有跟读来源的词至少错 2 次才显示。
+ * 用户手动收藏的（source: manual）不受停用词限制，马上显示（Q41）。
  */
 const { readJson, writeJsonAtomic } = require('./jsonfile');
 const { STOP } = require('./vocab');
 
 const HALF_LIFE_DAYS = 14;
-const SOURCES = ['shadow', 'lookup', 'spelling'];
+const SOURCES = ['shadow', 'lookup', 'spelling', 'manual'];
 const MAX_WORDS = 3000;
 const MAX_CONTEXTS = 3;
 
-function normWord(w) {
+function normWord(w, { allowStop = false } = {}) {
   const k = String(w || '')
     .toLowerCase()
     .replace(/[’]/g, "'")
     .replace(/^[^a-z]+|[^a-z]+$/g, '');
   if (!k || k.length < 2 || !/^[a-z][a-z'-]*$/.test(k)) return '';
-  if (STOP.has(k) || STOP.has(k.replace(/'s$/, ''))) return '';
+  // 审查 2026-11-17（Q41）：自动收录跳过停用词；用户主动收藏的 though、thought 这类词照收
+  if (!allowStop && (STOP.has(k) || STOP.has(k.replace(/'s$/, '')))) return '';
   return k;
 }
 
@@ -43,7 +45,7 @@ function createMyWords(file, { now = () => new Date() } = {}) {
 
   /** 记一次出错；不是实词返回 null。at 给回填用（按原来的时间算热度） */
   function recordOne(word, { source = 'shadow', docId = '', segId = '', text = '', at = null } = {}) {
-    const k = normWord(word);
+    const k = normWord(word, { allowStop: source === 'manual' });
     if (!k) return null;
     const src = SOURCES.includes(source) ? source : 'shadow';
     const s = load();
@@ -115,12 +117,24 @@ function createMyWords(file, { now = () => new Date() } = {}) {
       return Object.values(load().words)
         .filter((x) => {
           if (source && !x.sources[source]) return false;
-          const other = (x.sources.lookup || 0) + (x.sources.spelling || 0);
+          const other = (x.sources.lookup || 0) + (x.sources.spelling || 0) + (x.sources.manual || 0);
           return other > 0 || (x.sources.shadow || 0) >= 2;
         })
         .map((x) => ({ ...x, heat: Math.round(heatAt(x, t) * 100) / 100 }))
         .sort((a, b) => b.heat - a.heat || b.count - a.count || (a.word < b.word ? -1 : 1))
         .slice(0, limit);
+    },
+
+    /** 用户主动收藏（Q41）：停用词也收，马上显示；已收藏过的不重复计数 */
+    favorite(word, { text = '', docId = '', segId = '' } = {}) {
+      const k = normWord(word, { allowStop: true });
+      if (!k) return null;
+      const cur = load().words[k];
+      if (cur && cur.sources && cur.sources.manual) return { ...cur };
+      const x = recordOne(k, { source: 'manual', text, docId, segId });
+      trim();
+      save();
+      return { ...x };
     },
 
     remove(word) {

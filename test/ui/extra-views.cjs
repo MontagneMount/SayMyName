@@ -857,6 +857,29 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // Q41：在「我的难词」里手动收藏 though（停用词，自动不收），马上出现在列表里，标「收藏 1 次」
+  {
+    name: 'mywords-favorite',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      ${clickText('.tab', '生词背诵')};
+      await sleep(400);
+      document.querySelector('.mywords-tab').click();
+      for (let i = 0; i < 30 && !document.querySelector('.mw-fav-input'); i++) await sleep(100);
+      ${setInput('.mw-fav-input', "'though'")};
+      await sleep(100);
+      document.querySelector('.mw-fav-go').click();
+      for (let i = 0; i < 30 && ![...document.querySelectorAll('.mw-word')].some((x) => x.textContent.startsWith('though')); i++) await sleep(100);
+    })()`,
+    wait: 300,
+    check: ['.mw-fav-input', '.mw-fav-go', '.mw-src-manual'],
+    expect: `(() => { const it = [...document.querySelectorAll('.mw-item')].find((x) => x.querySelector('.mw-word').textContent.startsWith('though')); return !!it && /收藏 1 次/.test(it.textContent) && document.querySelector('.mw-fav-input').value === ''; })()`,
+    after: `(async () => {
+      await window.api.mywordsRemove({ word: 'though' });
+      ${clickText('.seg-tab', '背单词')};
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
   // 1.2.4 我的难词 → 单词听写：在「我的难词」页点「去听写」，跳到听写页并切到「我的难词」题源
   {
     name: 'mywords-dictation',

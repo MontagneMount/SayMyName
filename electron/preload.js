@@ -133,6 +133,7 @@ contextBridge.exposeInMainWorld('api', {
   mistakesRemove: (payload) => invoke('mistakes:remove', payload),
   // 1.2.4 我的难词
   mywordsList: (payload) => invoke('mywords:list', payload),
+  mywordsFavorite: (payload) => invoke('mywords:favorite', payload),
   mywordsRemove: (payload) => invoke('mywords:remove', payload),
   ttsOne: (payload) => invoke('tts:one', payload),
   ttsDoc: (id, onlyMissing = true, silent = false) => invoke('tts:doc', { id, onlyMissing, silent }),

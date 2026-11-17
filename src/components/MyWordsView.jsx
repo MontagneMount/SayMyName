@@ -7,7 +7,7 @@ import { getPlatform } from '../platform/index.js';
 
 const api = getPlatform();
 
-const SOURCE_LABEL = { shadow: '跟读读错', lookup: '查过', spelling: '拼错' };
+const SOURCE_LABEL = { shadow: '跟读读错', lookup: '查过', spelling: '拼错', manual: '收藏' };
 
 /** 1.2.4 我的难词：跟读读错、查过、拼错的实词，按热度（次数 × 最近程度）排序 */
 export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
@@ -15,6 +15,7 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
   const [source, setSource] = useState('');
   const [list, setList] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [fav, setFav] = useState('');
 
   async function reload() {
     try {
@@ -66,6 +67,21 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
     st.setView('study');
   }
 
+  // Q41：自己收藏总读不准的词，though、thought 这类常用词（自动收录会跳过）也能加
+  async function favorite() {
+    const w = fav.trim();
+    if (!w) return;
+    if (!api.mywordsFavorite) return;
+    const x = await api.mywordsFavorite({ word: w }).catch(() => null);
+    if (!x) {
+      notify(tr('只能收藏英文单词'), 'error');
+      return;
+    }
+    setFav('');
+    notify(tr('已收藏「{a}」', { a: x.word }), 'info');
+    reload();
+  }
+
   async function remove(word) {
     await api.mywordsRemove({ word }).catch(() => {});
     reload();
@@ -85,7 +101,29 @@ export default function MyWordsView({ bank = {}, voice, rate = 1, onAdded }) {
             </option>
           ))}
         </select>
-        <span className="mw-hint">{tr('跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不收')}</span>
+        <span className="mw-hint">
+          {tr('跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不自动收，可以自己收藏')}
+        </span>
+        {api.mywordsFavorite ? (
+          <form
+            className="mw-fav"
+            onSubmit={(e) => {
+              e.preventDefault();
+              favorite();
+            }}
+          >
+            <input
+              className="mw-fav-input"
+              value={fav}
+              placeholder={tr('收藏一个词，如 though')}
+              aria-label={tr('收藏一个难词')}
+              onChange={(e) => setFav(e.target.value)}
+            />
+            <button className="btn sm mw-fav-go" type="submit" disabled={!fav.trim()}>
+              {tr('收藏')}
+            </button>
+          </form>
+        ) : null}
         <button
           className="btn sm mw-dictate"
           disabled={!list.length}

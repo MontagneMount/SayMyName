@@ -934,7 +934,6 @@
   "跟读时读错的词、双击查过的词、听写拼错的词会自动收进来，按出错次数和最近程度排序。": "Words you misread while shadowing, double-clicked to look up, or misspelled in dictation are collected here, ranked by mistakes and recency.",
   "跟读满 {n} 句": "shadow {n} sentences",
   "跟读评分报错时，先跑一次这个，能直接看出是哪一环的问题": "If shadowing scores fail, run this first to see which step is broken",
-  "跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不收": "Words misread while shadowing are collected only after 2 mistakes (recognition can mishear); function words are skipped",
   "跟读这一句（点击开始录音）": "Shadow this sentence (click to start recording)",
   "跟随系统": "Follow system",
   "跳过": "Skip",
@@ -1398,5 +1397,11 @@
   "检查链接": "Checking link",
   "导出素材（只含文字）": "Export material (text only)",
   "导出素材": "Export material",
-  "导出素材（含原声）": "Export material (with original audio)"
+  "导出素材（含原声）": "Export material (with original audio)",
+  "收藏": "Favourite",
+  "只能收藏英文单词": "Only English words can be added",
+  "已收藏「{a}」": "Added \"{a}\"",
+  "跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不自动收，可以自己收藏": "Words misread while shadowing need 2 mistakes to show (recognition can mishear); function words are not added automatically, but you can add them yourself",
+  "收藏一个词，如 though": "Add a word, e.g. though",
+  "收藏一个难词": "Add a hard word"
 }

@@ -101,3 +101,18 @@ test('难词：词形规范化', () => {
   assert.equal(normWord('x'), '');
   assert.equal(normWord('123'), '');
 });
+
+test('Q41：停用词 though / thought 自动不收，手动收藏可以收，马上显示，重复收藏不重复计数', (t) => {
+  const { m } = book(t);
+  assert.equal(m.record('though', { source: 'lookup' }), null);
+  const x = m.favorite('Though');
+  assert.equal(x.word, 'though');
+  assert.equal(x.sources.manual, 1);
+  m.favorite('though');
+  m.favorite('thought');
+  const list = m.list();
+  assert.ok(list.some((w) => w.word === 'though' && w.count === 1));
+  assert.ok(list.some((w) => w.word === 'thought'));
+  assert.equal(m.favorite('你好'), null);
+  assert.equal(m.list({ source: 'manual' }).length, 2);
+});
