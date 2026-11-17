@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { zipSync, unzipSync, strToU8, strFromU8 } = require('fflate');
+const { sanitizeIndex } = require('./history');
 
 const FORMAT = 'msbackup';
 const VERSION = 1;
@@ -119,6 +120,21 @@ function readBackup(file) {
     const r = safeRel(k);
     if (!r) throw new Error('备份文件里有不安全的路径，已拒绝：' + k);
     files[r] = v;
+  }
+  // 录音索引里的路径只能是同目录的相对文件名：绝对路径（可能指向数据目录外）在这里就改掉，清理录音时也不会越界
+  for (const r of Object.keys(files)) {
+    const m = /^recordings\/([^/]+)\/index\.json$/.exec(r);
+    if (!m) continue;
+    let data;
+    try {
+      data = JSON.parse(strFromU8(files[r]));
+    } catch (_) {
+      delete files[r]; // 坏的索引不恢复（录音文件还在，只是没有历史）
+      continue;
+    }
+    const dir = `recordings/${m[1]}/`;
+    const fixed = sanitizeIndex(data, (name) => !!files[dir + name]);
+    files[r] = strToU8(JSON.stringify(fixed.data));
   }
   return { info, files };
 }

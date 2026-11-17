@@ -86,7 +86,7 @@ function createHistory(recRoot) {
     clearSeg(docId, segId) {
       const data = load(docId);
       const list = data.segs[segId] || [];
-      for (const r of list) removeFiles(expand(docId, r));
+      for (const r of list) removeFiles(expand(docId, r), recRoot);
       delete data.segs[segId];
       save(docId);
       return list.length;
@@ -103,7 +103,7 @@ function createHistory(recRoot) {
         const list = data.segs[sid] || [];
         if (list.length <= k) continue;
         const old = list.splice(0, list.length - k);
-        for (const r of old) removeFiles(expand(docId, r));
+        for (const r of old) removeFiles(expand(docId, r), recRoot);
         removed += old.length;
       }
       if (removed) save(docId);
@@ -153,13 +153,57 @@ function createHistory(recRoot) {
   };
 }
 
-function removeFiles(rec) {
+/** p 是否在 root 目录里（解析 .. 和符号链接所在的上级目录之后再比） */
+function isInside(root, p) {
+  if (!root || !p) return false;
+  const r = path.resolve(root);
+  const a = path.resolve(p);
+  const rel = path.relative(r, a);
+  return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+/** 只删录音目录里面的文件：恢复来的索引里就算写了别处的路径也不会去删（审查 2026-11-17） */
+function removeFiles(rec, root) {
   for (const p of [rec.wavPath, rec.rawPath]) {
-    if (!p) continue;
+    if (!p || !isInside(root, p)) continue;
     try {
       fs.unlinkSync(p);
     } catch (_) {}
   }
+}
+
+/**
+ * 恢复备份时整理 recordings/<docId>/index.json：录音只能用相对文件名（file）指向同一目录；
+ * 绝对路径 wavPath / rawPath 一律去掉——同名文件在备份的同一目录里就改成 file，否则丢掉这个路径（记录保留）。
+ * @param {object} data 解析后的 index.json
+ * @param {(name: string) => boolean} hasFile 同目录里有没有这个文件名
+ */
+function sanitizeIndex(data, hasFile) {
+  const out = data && typeof data === 'object' ? data : { segs: {} };
+  const segs = out.segs && typeof out.segs === 'object' ? out.segs : {};
+  let fixed = 0;
+  for (const list of Object.values(segs)) {
+    if (!Array.isArray(list)) continue;
+    for (const r of list) {
+      if (!r || typeof r !== 'object') continue;
+      if (r.file != null) {
+        const f = String(r.file);
+        if (!f || f.includes('/') || f.includes('\\') || f === '..' || f === '.' || /^[A-Za-z]:/.test(f)) {
+          delete r.file;
+          fixed++;
+        }
+      }
+      for (const k of ['wavPath', 'rawPath']) {
+        if (r[k] == null) continue;
+        const base = String(r[k]).split(/[\\/]/).pop();
+        if (k === 'wavPath' && !r.file && base && hasFile(base)) r.file = base;
+        delete r[k];
+        fixed++;
+      }
+    }
+  }
+  out.segs = segs;
+  return { data: out, fixed };
 }
 
 /**
@@ -226,4 +270,13 @@ function reconcileSegments(docId, oldSegs, newSegs, history) {
   return removed;
 }
 
-module.exports = { createHistory, migrateStore, reconcileSegments, lastRecOf, localDay, slimRecord };
+module.exports = {
+  createHistory,
+  migrateStore,
+  reconcileSegments,
+  lastRecOf,
+  localDay,
+  slimRecord,
+  sanitizeIndex,
+  isInside,
+};
