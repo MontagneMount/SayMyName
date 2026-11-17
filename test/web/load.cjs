@@ -5,6 +5,9 @@ const path = require('path');
 const fs = require('fs');
 
 const root = path.join(__dirname, '..', '..');
+// 假麦克风：网页版跟读录音不弹权限框
+app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
 const errors = [];
 // 每次用全新的浏览器数据目录，IndexedDB 不带上一次的素材
 app.setPath('userData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'ms-web-')));
@@ -47,6 +50,21 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 2000));
   paste.afterReload = await win.webContents.executeJavaScript(`document.querySelectorAll('.lib-item').length`);
   info.paste = paste;
+  // 3.2 网页版跟读：点句子播放 → 浏览器朗读；点麦克风 → 先听（朗读）后录 → 再点停止 → 回放自己的录音（不评分）
+  info.practice = await win.webContents.executeJavaScript(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const row = document.querySelector('.sentence-row');
+    if (!row) return { ok: false, why: 'no sentence row' };
+    row.querySelector('button[title="播放这一句"]').click();
+    await sleep(300);
+    const spoke = window.__msSpeechLast ? window.__msSpeechLast.text : '';
+    row.querySelector('.icon-btn.rec').click();
+    for (let i = 0; i < 100 && !document.querySelector('.rec-timer, .recording, .is-recording'); i++) await sleep(100);
+    await sleep(1500);
+    document.querySelector('.sentence-row .icon-btn.rec').click();
+    for (let i = 0; i < 50 && !window.__msLastRec; i++) await sleep(100);
+    return { ok: true, spoke, recBytes: window.__msLastRec ? window.__msLastRec.bytes : 0 };
+  })()`);
   const out = {};
   if (process.env.SHOT_DIR) {
     fs.mkdirSync(process.env.SHOT_DIR, { recursive: true });

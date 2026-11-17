@@ -8,7 +8,7 @@ import { IconPlay, IconMic, IconRepeat, IconStop, IconPause } from './Icons.jsx'
 import LineChart from './charts/LineChart.jsx';
 import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
 import { t as tr } from '../i18n/index.js';
-import { getPlatform } from '../platform/index.js';
+import { getPlatform, platformName } from '../platform/index.js';
 import { LANG_VOICES, voiceForDoc } from '../lib/learnLang.js';
 
 const api = getPlatform();
@@ -388,6 +388,15 @@ export default function PlayerPanel() {
     if (!payload || !payload.buffer || payload.buffer.byteLength < 2000) {
       notify(tr('没录到声音：录音太短，或麦克风被静音了'), 'error');
       setMode('idle');
+      return;
+    }
+    // 3.2 网页版：暂不评分，直接回放自己的录音（对比着听）
+    if (platformName() === 'web') {
+      const url = URL.createObjectURL(new Blob([payload.buffer], { type: payload.mime || 'audio/webm' }));
+      window.__msLastRec = { bytes: payload.buffer.byteLength, url };
+      setMode('idle');
+      notify(tr('网页版暂不评分：正在回放你的录音'));
+      player.play({ src: url });
       return;
     }
     try {
