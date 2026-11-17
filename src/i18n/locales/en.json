@@ -1390,5 +1390,13 @@
   "仅供练习参考，不代表官方评分。三项分数由 AI 根据识别出的文字给出（{a}）。AI 听不到声音，发音未评估，所以没有雅思总分。": "For practice only, not an official score. The three bands come from the AI reading the transcript ({a}). The AI cannot hear you, so pronunciation is not assessed and there is no IELTS overall band.",
   "练习反馈：语速约 {a} 词/分钟，停顿词占 {b}%。": "Practice feedback: about {a} words per minute, fillers {b}%.",
   "有 {n} 项模型没给出分数，可以点「重新评分」再试。": "The model did not give {n} band(s); click \"Score again\" to retry.",
-  "重新评分": "Score again"
+  "重新评分": "Score again",
+  "不能导入本机或内网地址": "Cannot import a local or private-network address",
+  "无法解析这个网址的域名": "Couldn't resolve this link's domain",
+  "无法解析这个网址的域名：": "Couldn't resolve this link's domain: ",
+  "这个网址解析到了本机或内网地址，不能导入": "This link resolves to a local or private-network address and cannot be imported",
+  "网址格式不对": "The link is not a valid URL",
+  "只支持 http / https 网址": "Only http / https links are supported",
+  "跳转次数太多": "Too many redirects",
+  "检查链接": "Checking link"
 }

@@ -2,6 +2,8 @@
  * 3.3 浏览器插件 → 桌面端：自定义协议 mshadow://import?url=...&start=...&end=...
  * 网页也能构造这种链接，所以这里只做严格解析，真正导入前界面上一定要用户确认。
  */
+const { isPrivateHostname } = require('./netGuard');
+
 const PROTOCOL = 'mshadow';
 const MAX_LEN = 4096;
 const MAX_SEC = 24 * 3600;
@@ -34,11 +36,9 @@ function parseProtocolUrl(raw) {
     return null;
   }
   if (!/^https?:$/.test(t.protocol) || !t.hostname || t.username || t.password) return null;
-  if (
-    /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|\[)/i.test(t.hostname) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(t.hostname)
-  )
-    return null; // 不让网页借插件让桌面端去请求内网
+  // 不让网页借插件让桌面端去请求内网：这里先挡住主机名本身就是本机 / 内网的写法；
+  // 域名解析和跳转在真正导入前由 netGuard.checkPublicUrl 再查一遍（审查 2026-11-17）
+  if (isPrivateHostname(t.hostname)) return null;
   const start = num(u.searchParams.get('start'));
   const end = num(u.searchParams.get('end'));
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
