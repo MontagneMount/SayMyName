@@ -304,7 +304,7 @@ export default function SettingsView() {
           </Field>
 
           {!isWeb && (
-          <Field label={tr('桌面提醒')} help={tr('到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30。需要程序开着（托盘常驻以后再做）')}>
+          <Field label={tr('桌面提醒')} help={tr('默认关。到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30（20:30 只是示例）。关闭主窗口就是退出软件，退出后不会提醒')}>
             <div className="goal-inputs">
               <label className="goal-input">
                 <input type="checkbox" className="reminder-on" checked={!!settings.reminderEnabled} onChange={(e) => save({ reminderEnabled: e.target.checked })} />

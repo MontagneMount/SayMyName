@@ -237,7 +237,6 @@
   "删除素材": "Delete material",
   "判定基于语音识别，只作参考；打开「设置 → 音素级评分（实验）」后改用音素模型直接比较目标词和对立词。": "Judged by speech recognition, for reference only; turn on \"Settings → Phoneme scoring (experimental)\" to compare the target and contrast words with a phoneme model.",
   "到时间自动进入下一步": "Move on automatically when time is up",
-  "到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30。需要程序开着（托盘常驻以后再做）": "Shows a Windows notification at these times, skipped if today's goal is done; separate multiple times with commas, e.g. 12:30, 20:30. The app must be running (tray mode comes later)",
   "前一句": "Previous sentence",
   "剧集地址不对": "Invalid episode URL",
   "剩余 {a}": "{a} left",
@@ -1403,5 +1402,6 @@
   "已收藏「{a}」": "Added \"{a}\"",
   "跟读读错的词至少错 2 次才收录（识别可能听错）；虚词不自动收，可以自己收藏": "Words misread while shadowing need 2 mistakes to show (recognition can mishear); function words are not added automatically, but you can add them yourself",
   "收藏一个词，如 though": "Add a word, e.g. though",
-  "收藏一个难词": "Add a hard word"
+  "收藏一个难词": "Add a hard word",
+  "默认关。到点后弹 Windows 通知，今天目标已经达成就不提醒；多个时间用逗号隔开，如 12:30, 20:30（20:30 只是示例）。关闭主窗口就是退出软件，退出后不会提醒": "Off by default. Shows a Windows notification at the set times, unless today's goal is already met; separate several times with commas, e.g. 12:30, 20:30 (20:30 is just an example). Closing the main window quits the app, and no reminders appear after quitting"
 }

@@ -906,6 +906,21 @@ module.exports = [
       ${clickText('.tab', '学习跟读')};
     })()`,
   },
+  // Q44/Q51：桌面提醒、全局快捷键默认关；说明里写明关闭主窗口就是退出（不做托盘常驻）
+  {
+    name: 'settings-defaults',
+    go: `(async () => {
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.reminder-on'); i++) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.reminder-on').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 400,
+    check: ['.reminder-on', '.reminder-times', '.ghk-on'],
+    expect: `!document.querySelector('.reminder-on').checked && !document.querySelector('.ghk-on').checked && [...document.querySelectorAll('.field-help')].some((h) => h.textContent.includes('关闭主窗口就是退出软件'))`,
+    after: `(async () => {
+      ${clickText('.tab', '学习跟读')};
+    })()`,
+  },
   // 2.4.3 学习计划：设置里填每日目标和考试日期，顶栏出现进度环和“距雅思 30 天”
   {
     name: 'goals',
