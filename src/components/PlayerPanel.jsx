@@ -10,7 +10,7 @@ import { speakersOf, isMyTurn, turnSeconds } from '../lib/roleplay.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform, platformName } from '../platform/index.js';
 import { LANG_VOICES, voiceForDoc } from '../lib/learnLang.js';
-import { voicesForLang, webVoiceKey } from '../lib/webSpeech.js';
+import { groupWebVoices, webVoiceKey } from '../lib/webSpeech.js';
 
 const api = getPlatform();
 
@@ -132,13 +132,16 @@ export default function PlayerPanel() {
   const docLang = doc && LANG_VOICES[doc.lang] ? doc.lang : null; // 3.6：日语素材只列日语音色
   const isWeb = platformName() === 'web';
   const webLang = (doc && doc.lang) || 'en';
+  // 3.2 网页版：系统语音可能有几十上百个，默认只列常见口音、每组 6 个，最后一项「显示全部」（Q80）
+  const [webAllVoices, setWebAllVoices] = useState(false);
+  const webCurrent = isWeb && settings ? settings[webVoiceKey(webLang)] || '' : '';
+  const webGrouped = useMemo(
+    () => (isWeb ? groupWebVoices(voices, webLang, { showAll: webAllVoices, current: webCurrent }) : { groups: [], hidden: 0 }),
+    [voices, isWeb, webLang, webAllVoices, webCurrent],
+  );
   const voiceGroups = useMemo(() => {
     // 3.2 网页版：列浏览器 / 系统里和素材语言一致的语音，按语言代码分组
-    if (isWeb) {
-      const g = {};
-      voicesForLang(voices, webLang).forEach((v) => { (g[v.accent] = g[v.accent] || []).push(v); });
-      return Object.keys(g).sort().map((k) => ({ accent: k, list: g[k] }));
-    }
+    if (isWeb) return webGrouped.groups;
     if (docLang) return [{ accent: LANG_VOICES[docLang][0].accent, list: LANG_VOICES[docLang] }];
     const order = ['英音', '爱尔兰音', '美音', '澳音', '加音', '新西兰音', '南非音', '印度音'];
     const groups = {};
@@ -146,7 +149,7 @@ export default function PlayerPanel() {
     return Object.keys(groups)
       .sort((a, b) => (order.indexOf(a) + 99) - (order.indexOf(b) + 99))
       .map((k) => ({ accent: k, list: groups[k] }));
-  }, [voices, docLang, isWeb, webLang]);
+  }, [voices, docLang, isWeb, webGrouped]);
 
   const currentVoice = settings ? (isWeb ? settings[webVoiceKey(webLang)] || '' : docLang ? voiceForDoc(doc, settings) : settings.voice) : '';
 
@@ -464,7 +467,7 @@ export default function PlayerPanel() {
 
         <div className="voice-row">
           <span className="ctrl-label">{tr('音色')}</span>
-          <select className="voice-select" value={currentVoice} onChange={(e) => changeVoice(e.target.value)}>
+          <select className="voice-select" value={currentVoice} onChange={(e) => (e.target.value === '__all__' ? setWebAllVoices(true) : changeVoice(e.target.value))}>
             {doc.playbackPath ? (
               <optgroup label={tr('素材原声')}>
                 <option value="original">{tr('原声（素材里的原始人声）')}</option>
@@ -478,6 +481,7 @@ export default function PlayerPanel() {
                 ))}
               </optgroup>
             ))}
+            {isWeb && webGrouped.hidden > 0 ? <option value="__all__">{tr('显示全部 {a} 个语音…', { a: webGrouped.hidden + webGrouped.groups.reduce((n, g) => n + g.list.length, 0) })}</option> : null}
           </select>
         </div>
 

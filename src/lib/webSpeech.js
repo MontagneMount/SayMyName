@@ -85,3 +85,65 @@ export function voicesForLang(list, lang = 'en') {
 }
 
 export const webVoiceKey = (lang) => 'webVoice_' + (lang || 'en');
+
+/** 系统语音名字太长（Microsoft Ava Online (Natural) - English (United States)），只留人名部分 */
+export function shortVoiceName(name) {
+  const s = String(name || '')
+    .replace(/^(Microsoft|Google|Apple)\s+/i, '')
+    .replace(/\s+-\s+.*$/, '')
+    .replace(/\s*\bOnline\b/i, '')
+    .replace(/\s*\(Natural\)/i, '')
+    .trim();
+  return s || String(name || '');
+}
+
+/** 语言代码 → 和桌面端一样的口音名；没列到的保留代码 */
+export const WEB_ACCENTS = {
+  'en-GB': '英音',
+  'en-US': '美音',
+  'en-AU': '澳音',
+  'en-CA': '加音',
+  'en-IE': '爱尔兰音',
+  'en-NZ': '新西兰音',
+  'en-ZA': '南非音',
+  'en-IN': '印度音',
+  'ja-JP': '日语',
+};
+const ACCENT_ORDER = ['en-GB', 'en-US', 'en-AU', 'en-CA', 'en-IE', 'en-NZ', 'en-ZA', 'en-IN', 'ja-JP'];
+const normTag = (l) => {
+  const [a, b] = String(l || '')
+    .replace('_', '-')
+    .split('-');
+  return b ? `${a.toLowerCase()}-${b.toUpperCase()}` : a.toLowerCase();
+};
+
+/**
+ * 网页版音色下拉的分组（Q80）：只留素材语言的语音，按口音分组（英音、美音在前），名字缩短；
+ * 默认只列常见口音、每组最多 cap 个（本机语音优先），当前选中的一定在；showAll 时全列。
+ * 返回 { groups: [{ accent, code, list }], hidden }，hidden 是被收起的语音数。
+ */
+export function groupWebVoices(voices, lang = 'en', { showAll = false, current = '', cap = 6 } = {}) {
+  const mine = voicesForLang(voices, lang);
+  const by = {};
+  for (const v of mine) {
+    const code = normTag(v.lang);
+    (by[code] = by[code] || []).push({ ...v, label: shortVoiceName(v.label) });
+  }
+  const codes = Object.keys(by).sort((a, b) => {
+    const ia = ACCENT_ORDER.indexOf(a);
+    const ib = ACCENT_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  let hidden = 0;
+  const groups = [];
+  for (const code of codes) {
+    const list = by[code].slice().sort((a, b) => (a.tag === b.tag ? 0 : a.tag === '本机' ? -1 : 1));
+    const common = !!WEB_ACCENTS[code];
+    let keep = showAll ? list : common ? list.slice(0, cap) : [];
+    const cur = list.find((v) => v.name === current);
+    if (cur && !keep.includes(cur)) keep = [...keep, cur];
+    hidden += list.length - keep.length;
+    if (keep.length) groups.push({ accent: WEB_ACCENTS[code] || code, code, list: keep });
+  }
+  return { groups, hidden };
+}

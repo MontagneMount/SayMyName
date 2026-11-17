@@ -1331,5 +1331,6 @@
   "本机": "local",
   "在线": "online",
   "假名注音": "Furigana",
-  "在汉字上方标出平假名读音": "Show hiragana readings above kanji"
+  "在汉字上方标出平假名读音": "Show hiragana readings above kanji",
+  "显示全部 {a} 个语音…": "Show all {a} voices…"
 }
