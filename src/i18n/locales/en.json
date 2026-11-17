@@ -1329,5 +1329,7 @@
   "日语素材会自动改用多语种识别模型 whisper-small（约 240 MB，第一次识别时从模型下载源下载），英语素材仍用上面选的模型。": "Japanese materials automatically use the multilingual whisper-small model (about 240 MB, downloaded from the model source the first time); English materials keep the model selected below.",
   "浏览器默认语音": "Browser default voice",
   "本机": "local",
-  "在线": "online"
+  "在线": "online",
+  "假名注音": "Furigana",
+  "在汉字上方标出平假名读音": "Show hiragana readings above kanji"
 }

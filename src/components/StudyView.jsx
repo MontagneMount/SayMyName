@@ -13,7 +13,7 @@ import { IconSpark, IconDownload, IconVolume, IconClose } from './Icons.jsx';
 import { fmtTime } from '../lib/utils.js';
 import * as player from '../lib/player.js';
 import { t as tr } from '../i18n/index.js';
-import { getPlatform } from '../platform/index.js';
+import { getPlatform, platformName } from '../platform/index.js';
 import { modeLabel } from '../lib/learnLang.js';
 
 const MODES = [
@@ -105,6 +105,24 @@ export default function StudyView() {
     }).catch(() => setPros(null));
     return () => { alive = false; };
   }, [prosOn, prosKey]);
+
+  // 3.6 假名注音（Q79）：日语素材、桌面版才有（词典在主进程）
+  const isJa = !!(doc && doc.lang === 'ja');
+  const canFuri = isJa && platformName() === 'electron';
+  const furiOn = canFuri && !!(settings && settings.furigana);
+  const [furi, setFuri] = useState(null);
+  useEffect(() => {
+    if (!furiOn || !doc) { setFuri(null); return; }
+    let alive = true;
+    const list = doc.segments || [];
+    getPlatform().jaFurigana(list.map((x) => x.text)).then((r) => {
+      if (!alive) return;
+      const m = {};
+      list.forEach((x, i) => { m[x.id] = r[i]; });
+      setFuri(m);
+    }).catch(() => setFuri(null));
+    return () => { alive = false; };
+  }, [furiOn, prosKey]);
 
   useEffect(() => {
     setInlineEdit(null); setSplitModal(null); setMergeModal(null); setSegMenu(null); setExplainIdx(null);
@@ -389,13 +407,24 @@ export default function StudyView() {
                 {tr('复述')}
               </button>
             )}
-            <button
-              className={`btn sm prosody-toggle ${settings && settings.prosodyMarks ? 'on' : ''}`}
-              title={tr('提示性标注：连读（弧线）、弱读（灰色小字）、失爆（删除线）、闪音、重读（加粗）、句末升降调')}
-              onClick={() => useStore.getState().patchSettings({ prosodyMarks: !(settings && settings.prosodyMarks) })}
-            >
-              {tr('发音标注')}
-            </button>
+            {canFuri && (
+              <button
+                className={`btn sm furi-toggle ${furiOn ? 'on' : ''}`}
+                title={tr('在汉字上方标出平假名读音')}
+                onClick={() => useStore.getState().patchSettings({ furigana: !(settings && settings.furigana) })}
+              >
+                {tr('假名注音')}
+              </button>
+            )}
+            {!isJa && (
+              <button
+                className={`btn sm prosody-toggle ${settings && settings.prosodyMarks ? 'on' : ''}`}
+                title={tr('提示性标注：连读（弧线）、弱读（灰色小字）、失爆（删除线）、闪音、重读（加粗）、句末升降调')}
+                onClick={() => useStore.getState().patchSettings({ prosodyMarks: !(settings && settings.prosodyMarks) })}
+              >
+                {tr('发音标注')}
+              </button>
+            )}
             <button className="btn sm mini-open" title={tr('缩成置顶的小悬浮窗，边看别的边跟读（全局快捷键见设置）')} onClick={() => getPlatform().miniToggle(true)}>
               {tr('迷你窗')}
             </button>
@@ -426,7 +455,8 @@ export default function StudyView() {
               idx={i}
               active={i === currentIdx}
               mode={displayMode}
-              pros={pros && pros[seg.id]}
+              pros={isJa ? null : pros && pros[seg.id]}
+              furi={furi && furi[seg.id]}
               onSelect={(k) => setCurrentIdx(k)}
               onPlay={(k) => { setCurrentIdx(k); playSeg(k); }}
               onShadow={(k) => requestShadow(k)}

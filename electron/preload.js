@@ -114,6 +114,7 @@ contextBridge.exposeInMainWorld('api', {
   retellRun: (req) => invoke('retell:run', req),
   pronPair: (req) => invoke('pron:pair', req),
   prosodyAnnotate: (texts) => invoke('prosody:annotate', texts),
+  jaFurigana: (texts) => invoke('ja:furigana', texts),
   chatWarm: () => invoke('chat:warm'),
   onChatAudio: (cb) => {
     const handler = (e, d) => cb(d);
