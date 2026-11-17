@@ -1035,11 +1035,17 @@ module.exports = [
     go: `(async () => {
       document.querySelector('.top-right .iconb[title="设置"]').click();
       for (let i = 0; i < 30 && !document.querySelector('.learn-lang'); i++) await new Promise((r) => setTimeout(r, 100));
+      // 选日语时出现「要下载多语种模型」的提示，再换回英语
+      ${setSelect('.learn-lang', 'ja')};
+      for (let i = 0; i < 20 && !document.querySelector('.learn-lang-asr'); i++) await new Promise((r) => setTimeout(r, 100));
+      window.__llJa = !!document.querySelector('.learn-lang-asr');
+      ${setSelect('.learn-lang', 'en')};
+      for (let i = 0; i < 20 && document.querySelector('.learn-lang-asr'); i++) await new Promise((r) => setTimeout(r, 100));
       document.querySelector('.learn-lang').scrollIntoView({ block: 'center' });
     })()`,
     wait: 300,
     check: ['.learn-lang'],
-    expect: `document.querySelector('.learn-lang').value === 'en' && document.querySelectorAll('.learn-lang option').length === 2`,
+    expect: `document.querySelector('.learn-lang').value === 'en' && document.querySelectorAll('.learn-lang option').length === 2 && !document.querySelector('.learn-lang-asr') && window.__llJa === true`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
   // 设置页排版：全局快捷键的「开启」勾选框和自己的标题在同一项、顶端对齐（之前上下居中，看起来像属于「外观」）

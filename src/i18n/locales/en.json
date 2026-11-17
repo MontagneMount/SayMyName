@@ -1325,5 +1325,6 @@
   "原文": "Original",
   "清晰自然，默认": "Clear and natural (default)",
   "网页版暂不评分：正在回放你的录音": "Scoring isn't available on the web yet: playing back your recording",
-  "听我的录音": "Play my recording"
+  "听我的录音": "Play my recording",
+  "日语素材会自动改用多语种识别模型 whisper-small（约 240 MB，第一次识别时从模型下载源下载），英语素材仍用上面选的模型。": "Japanese materials automatically use the multilingual whisper-small model (about 240 MB, downloaded from the model source the first time); English materials keep the model selected below."
 }

@@ -568,6 +568,9 @@ export default function SettingsView() {
               ))}
             </select>
           </Field>
+          {settings.learnLang === 'ja' ? (
+            <p className="setting-desc learn-lang-asr">{tr('日语素材会自动改用多语种识别模型 whisper-small（约 240 MB，第一次识别时从模型下载源下载），英语素材仍用上面选的模型。')}</p>
+          ) : null}
         </div>
 
         <div className="setting-card">
