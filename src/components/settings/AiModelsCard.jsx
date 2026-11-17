@@ -118,7 +118,9 @@ export default function AiModelsCard({ notify }) {
         {tr('，不会写进设置文件；换电脑后需要重新填写。')}
       </p>
       {data.secrets && !data.secrets.encrypted ? (
-        <p className="setting-desc ai-warn">{tr('这台电脑上系统加密不可用，Key 只做了简单编码保存。')}</p>
+        <p className="setting-desc ai-warn">
+          {tr('这台电脑上系统加密不可用：Key 只在本次运行期间有效，不会写进磁盘，关掉程序后要重新填。')}
+        </p>
       ) : null}
 
       {providers.length ? (
@@ -131,7 +133,13 @@ export default function AiModelsCard({ notify }) {
                   <div className="ai-row-name">
                     {p.name}
                     <span className={'ai-key ' + (p.hasKey || !p.needsKey ? 'ok' : 'missing')}>
-                      {p.needsKey ? (p.hasKey ? tr('Key 已保存') : tr('缺 Key')) : tr('无需 Key')}
+                      {p.needsKey
+                        ? p.hasKey
+                          ? tr('Key 已保存')
+                          : p.keyStale
+                            ? tr('地址改了，请重新填 Key')
+                            : tr('缺 Key')
+                        : tr('无需 Key')}
                     </span>
                   </div>
                   <div className="ai-row-sub">

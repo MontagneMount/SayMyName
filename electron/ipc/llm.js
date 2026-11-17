@@ -19,7 +19,11 @@ function register(ipcMain, ctx) {
 
   function view() {
     return {
-      providers: listOf().map((p) => ({ ...p, hasKey: secrets().has(p.id) })),
+      providers: listOf().map((p) => ({
+        ...p,
+        hasKey: secrets().has(p.id, { bind: p.baseUrl }),
+        keyStale: secrets().stale(p.id, { bind: p.baseUrl }),
+      })),
       routes: { ...(settings().llmRoutes || {}) },
       routeNames: ROUTES,
       secrets: secrets().status(),
@@ -37,7 +41,7 @@ function register(ipcMain, ctx) {
     const i = list.findIndex((x) => x.id === p.id);
     if (i >= 0) list[i] = p;
     else list.push(p);
-    if (typeof apiKey === 'string') secrets().set(p.id, apiKey.trim());
+    if (typeof apiKey === 'string') secrets().set(p.id, apiKey.trim(), { bind: p.baseUrl });
     ctx.setSettings({ llmProviders: list });
     return { ...view(), saved: p.id };
   });

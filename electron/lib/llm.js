@@ -177,7 +177,7 @@ function migrateLegacy(settings, secrets) {
       model: old.model || '',
       needsKey: true,
     });
-    if (old.apiKey) secrets.set(p.id, old.apiKey);
+    if (old.apiKey) secrets.set(p.id, old.apiKey, { bind: p.baseUrl });
     patch.llmProviders = [p];
     patch.llmRoutes = { ...(settings.llmRoutes || {}), translate: p.id };
   }
@@ -205,8 +205,9 @@ function createLlm({ getSettings, secrets, usageFile, fetch: fetchImpl, now = ()
     return list.find((p) => p.id === id) || (id === 'off' ? null : list[0]);
   }
 
+  // 审查 2026-11-17：Key 和保存时的接口地址绑定，地址变了就不发旧 Key
   function keyOf(p) {
-    return secrets ? secrets.get(p.id) : '';
+    return secrets ? secrets.get(p.id, { bind: p.baseUrl }) : '';
   }
 
   function ready(route) {

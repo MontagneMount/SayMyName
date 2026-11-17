@@ -988,7 +988,6 @@
   "这句上次得分 {a}。再跟读一次试试。": "Last score for this sentence: {a}. Try shadowing it again.",
   "这句话太短，无法拆分": "This sentence is too short to split",
   "这句还没有保存的跟读录音。": "No saved shadowing recordings for this sentence yet.",
-  "这台电脑上系统加密不可用，Key 只做了简单编码保存。": "System encryption isn't available on this computer; the key is only lightly encoded.",
   "这台电脑不支持系统通知": "This computer doesn't support system notifications",
   "这本书里没有读到正文章节": "No body chapters found in this book",
   "这段文字里没有识别到英文句子，请粘贴英文内容": "No English sentences recognised in this text; please paste English",
@@ -1375,5 +1374,7 @@
   "全选筛出的 {a} 篇（共 {b} 篇）": "Select the {a} shown ({b} in total)",
   "没有符合条件的篇目": "Nothing matches",
   "带配音": "voiced",
-  "带原声": "original audio"
+  "带原声": "original audio",
+  "这台电脑上系统加密不可用：Key 只在本次运行期间有效，不会写进磁盘，关掉程序后要重新填。": "System encryption isn't available on this computer: the key is kept for this session only, never written to disk, and must be re-entered after restarting.",
+  "地址改了，请重新填 Key": "URL changed, re-enter the key"
 }

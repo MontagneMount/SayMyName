@@ -487,6 +487,12 @@ app.whenReady().then(() => {
   } catch (err) {
     console.error('[llm] 迁移旧设置失败：', err && err.message);
   }
+  try {
+    // 审查 2026-11-17：没有绑定地址的老 Key 绑到当前地址（必须在任何恢复备份之前）
+    secrets.bindLegacy(store.getSettings().llmProviders || []);
+  } catch (err) {
+    console.error('[llm] 绑定 Key 失败：', err && err.message);
+  }
   llm = createLlm({
     getSettings: () => store.getSettings(),
     secrets,
