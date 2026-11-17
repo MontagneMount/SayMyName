@@ -151,7 +151,10 @@ export default function PitchChart({ index, mineUrl }) {
                 <span className="pitch-key mine">{tr('我的')}</span>
                 {state.result.worst ? <span className="pitch-key worst">{tr('差异最大')}</span> : null}
                 {estimateWordBounds(text, state.result.ref.length).length ? (
-                  <span className="pitch-key est" title={tr('跟读录音没有词级时间戳，词边界按字母数比例估算，可能差一两个词')}>
+                  <span
+                    className="pitch-key est"
+                    title={tr('跟读录音没有词级时间戳，词边界按字母数比例估算，可能差一两个词')}
+                  >
                     {tr('词边界（估算）')}
                   </span>
                 ) : null}
