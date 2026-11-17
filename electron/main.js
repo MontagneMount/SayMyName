@@ -247,6 +247,7 @@ function createWindow() {
 
 // ---------------------------------------------------------------- 2.5.4 处理队列
 let saveQueue = () => {}; // 2.5.4 在 registerIpc 里接上 queue.json 持久化
+let flushQueue = () => {}; // 退出时同步写 queue.json
 const queue = createQueue({
   limits: { asr: 1, net: 3, cpu: 2, translate: 2, tts: 2 },
   onChange: (jobs) => {
@@ -576,6 +577,9 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  try {
+    flushQueue(); // 先于停止识别：停掉进程会让任务失败，那些变化不能覆盖最后一份队列
+  } catch (_) {}
   try {
     if (activity) activity.flush();
   } catch (_) {}
@@ -1276,16 +1280,13 @@ function registerIpc() {
     translate: (a, o) => enqueueTranslate(a, o),
     tts: (a, o) => enqueueTts(a, o),
   };
-  let saveQueueTimer = null;
-  saveQueue = () => {
-    if (!restoredOnce) return; // 还没读回上次的任务前不写，免得把它覆盖掉
-    clearTimeout(saveQueueTimer);
-    saveQueueTimer = setTimeout(() => {
-      try {
-        queueStore.saveQueue(queueFile, queue.pending());
-      } catch (_) {}
-    }, 300);
-  };
+  // 还没读回上次的任务前不写，免得把它覆盖掉；退出时 flushQueue 同步写最后一份（审查 2026-11-17）
+  const queueSaver = queueStore.createQueueSaver({
+    write: () => queueStore.saveQueue(queueFile, queue.pending()),
+    ready: () => restoredOnce,
+  });
+  saveQueue = () => queueSaver.schedule();
+  flushQueue = () => queueSaver.flushAndFreeze();
   let restoredOnce = false;
   const restoreQueue = () => {
     if (restoredOnce) return 0;

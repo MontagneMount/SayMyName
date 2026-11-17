@@ -39,4 +39,39 @@ function loadQueue(file) {
   return clean(data && data.jobs);
 }
 
-module.exports = { saveQueue, loadQueue, TYPES };
+/**
+ * 审查 2026-11-17：队列变化后延迟写盘（合并频繁变化），退出时同步写最后一份并冻结，
+ * 之后退出过程中任务被打断引起的变化不再覆盖它（重启时这些任务还要恢复）。
+ * @param {{ write: () => void, delay?: number, ready?: () => boolean }} o
+ */
+function createQueueSaver({ write, delay = 300, ready = () => true } = {}) {
+  let timer = null;
+  let frozen = false;
+  const run = () => {
+    timer = null;
+    try {
+      write();
+    } catch (_) {}
+  };
+  return {
+    schedule() {
+      if (frozen || !ready()) return;
+      clearTimeout(timer);
+      timer = setTimeout(run, delay);
+    },
+    /** 退出时调用：立即同步写一次，然后不再写 */
+    flushAndFreeze() {
+      if (frozen) return false;
+      clearTimeout(timer);
+      timer = null;
+      const ok = ready();
+      if (ok) run();
+      frozen = true;
+      return ok;
+    },
+    pending: () => !!timer,
+    frozen: () => frozen,
+  };
+}
+
+module.exports = { saveQueue, loadQueue, createQueueSaver, TYPES };
