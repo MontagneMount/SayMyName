@@ -880,7 +880,7 @@ module.exports = [
     })()`,
     wait: 400,
     check: ['.mp-title .accent-demo', '.mp-group.on .mp-group-ipa', '.mp-group:not(.on) .mp-group-title', '.mp-title', '.mp-tip', '.mp-word', '.mp-zh', '.mp-result', '.mp-stats'],
-    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent) && document.querySelector('.mp-title .accent-demo').title.includes('Jenny')`,
+    expect: `document.querySelectorAll('.mp-group').length >= 34 && !!document.querySelector('.mp-group[data-id="uh-uw"]') && !!document.querySelector('.mp-group[data-id="dh-z"]') && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent) && document.querySelector('.mp-title .accent-demo').title.includes('Jenny')`,
   },
   {
     // 1.3.2：发音题（假麦克风 + 预设识别结果，识别不出目标词时提示再读）
