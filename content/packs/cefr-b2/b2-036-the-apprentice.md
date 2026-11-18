@@ -6,7 +6,7 @@ genre: story
 license: CC0-1.0
 source: original
 ---
-At sixteen, Leo left school to work as an apprentice to an elderly violin maker in a small workshop at the edge of town. | 十六岁时，利奥辍学去城边一家小作坊给一位年迈的小提琴制作师当学徒。
+At sixteen, Leo left school to work as an apprentice to an elderly violin maker in a small workshop at the edge of town. | 十六岁时，利奥离开学校，到城边一家小作坊给一位年迈的小提琴制作师当学徒。
 For the first six months, he was not allowed to touch a single instrument; instead, he swept the floor, sharpened tools and watched. | 头六个月，他连一把琴都不许碰，只是扫地、磨工具，然后看。
 He grew increasingly frustrated and began to suspect that the old man simply wanted a cleaner rather than a student. | 他越来越沮丧，开始怀疑这位老人只是想找个清洁工，而不是收个徒弟。
 One evening, he finally gathered the courage to complain, expecting to be dismissed on the spot. | 一天晚上，他终于鼓起勇气抱怨了一番，以为会被当场赶走。

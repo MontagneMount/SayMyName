@@ -13,6 +13,7 @@
 #### 修复
 - 插件来的链接检查：连不上、解析失败时显示「链接检查未完成」并让任务失败、可在队列里重试（之前静默放行）；检查请求和 yt-dlp 下载用同一份代理设置；解析到内网地址直接拒绝（Q86）
 - 英文界面用词统一：生词本 / 生词库 → My Vocabulary，错题本 → Mistake Review，自由复述 → Retelling；听写提示改为 Import a text or recording to start dictation practice.；词源 → 词表来源（Word list）、生成素材的「主题」→「话题」（Topic）、失爆统一为 Unreleased stop、新手引导写「准确度、流利度、音量」、雅思「Average of {n} assessed criteria」、难词听写「in priority order」、英文界面拼写统一用美式；日语设置说明区分素材语言和界面 / 讲解语言（Q61 抽查）
+- 素材文本更正：月球的水（改为几乎没有空气、没有能喝的水）、谈薪水的复评时间译文、「定做」夹克、leave school 的译法（离开学校）、早餐「something quick」的译法、四天工作周里无依据的「大多数研究者认为」改为较弱说法；重打内置素材包（审查文章抽查 A01–A08）
 
 ## [2.0.0-alpha.2] - 2026-11-18
 
