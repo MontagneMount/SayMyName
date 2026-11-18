@@ -694,8 +694,8 @@ module.exports = [
         await until(() => document.querySelector('.chat-report .corr-diff'), 10000);
         // Q17：对话默认不自动保存，手动保存练习摘要
         document.querySelector('.chat-save-summary').click();
-        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要')), 4000);
-        window.__chatSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要'));
+        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录')), 4000);
+        window.__chatSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录'));
       })()`;
     },
     wait: 400,
@@ -712,6 +712,54 @@ module.exports = [
     ],
     expect: `window.__chatSaved && !document.querySelector('.ai-banner') && document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
     after: `(async () => { ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
+  },
+  // Q90 练习记录：AI 练习页「练习记录」→ 列表（新的在前）→ 点一条看摘要 → 导出 Markdown → 删除（先确认）
+  {
+    name: 'practice-records',
+    go: async () => {
+      global.__smokeSaveTo = require('path').join(require('os').tmpdir(), 'ms-pr-export-' + Date.now() + '.md');
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const until = async (fn, ms) => { for (let t = 0; t < ms && !fn(); t += 100) await sleep(100); };
+        for (const r of await window.api.practiceList()) await window.api.practiceRemove(r.id);
+        await window.api.practiceAdd({ type: 'retell', topic: 'My Morning', summary: '# 复述练习 · My Morning\\n\\n- 时间：2026-11-18 09:00\\n- 关键词覆盖（本地计算）：60%\\n\\n## 原文\\nI wake up at seven.' });
+        await window.api.practiceAdd({ type: 'chat', topic: '咖啡店店员', summary: '# 对话练习 · 咖啡店店员\\n\\n- 难度：A2 · 我说了 3 轮' });
+        ${clickText('.tab', 'AI 练习')};
+        await until(() => document.querySelector('.pr-open'), 4000);
+        document.querySelector('.pr-open').click();
+        await until(() => document.querySelectorAll('.pr-item').length === 2, 4000);
+        const r = { n: document.querySelectorAll('.pr-item').length, first: document.querySelector('.pr-item .pr-topic').textContent, types: [...document.querySelectorAll('.pr-type')].map((x) => x.textContent).join('|') };
+        document.querySelectorAll('.pr-item')[1].click();
+        await until(() => document.querySelector('.pr-body'), 3000);
+        r.body = document.querySelector('.pr-body').textContent;
+        document.querySelector('.pr-export').click();
+        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已导出')), 4000);
+        r.exported = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已导出'));
+        window.__pr = r;
+      })()`;
+    },
+    wait: 400,
+    check: ['.pr-modal .modal-title', '.pr-item .pr-type', '.pr-item .pr-date', '.pr-topic', '.pr-detail-title', '.pr-body', '.pr-export', '.pr-del', '.pr-close'],
+    expect: `window.__pr.n === 2 && window.__pr.first === '咖啡店店员' && window.__pr.types === '对话练习|复述练习' && /My Morning/.test(window.__pr.body) && /I wake up at seven/.test(window.__pr.body) && window.__pr.exported`,
+    after: `document.querySelector('.pr-del').click()`,
+  },
+  {
+    name: 'practice-records-del',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(300);
+      const r = { dialog: !!document.querySelector('.confirm-modal'), still: (await window.api.practiceList()).length };
+      document.querySelector('.confirm-modal .btn.primary').click();
+      await sleep(600);
+      r.left = (await window.api.practiceList()).length;
+      r.rows = document.querySelectorAll('.pr-item').length;
+      r.detailGone = !document.querySelector('.pr-body');
+      window.__prDel = r;
+    })()`,
+    wait: 300,
+    check: ['.pr-modal .modal-title', '.pr-item .pr-topic', '.pr-empty'],
+    expect: `window.__prDel.dialog && window.__prDel.still === 2 && window.__prDel.left === 1 && window.__prDel.rows === 1 && window.__prDel.detailGone`,
+    after: `(async () => { for (const r of await window.api.practiceList()) await window.api.practiceRemove(r.id); document.querySelector('.pr-close') && document.querySelector('.pr-close').click(); ${clickText('.tab', '学习跟读')}; })()`,
   },
   // 2.2.1 语音模式：打开语音模式 → 按住麦克风 1 秒（假麦克风）→ 识别（自检用预设文字）→ AI 流式回复并分句配音播放
   {
@@ -971,8 +1019,8 @@ module.exports = [
         for (let i = 0; i < 100 && !document.querySelector('.retell-result'); i++) await new Promise((r) => setTimeout(r, 100));
         // Q17 / Q35：手动保存练习摘要（测试里保存位置已预设）；AI 评价和关键词覆盖率分开显示
         document.querySelector('.retell-save').click();
-        for (let i = 0; i < 40 && ![...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要')); i++) await new Promise((r) => setTimeout(r, 100));
-        window.__retellSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要'));
+        for (let i = 0; i < 40 && ![...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录')); i++) await new Promise((r) => setTimeout(r, 100));
+        window.__retellSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录'));
         window.__retellScores = [...document.querySelectorAll('.retell-score')].map((x) => x.textContent).join('|');
       })()`;
     },
