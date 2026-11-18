@@ -10,11 +10,13 @@
 - 翻译设置新增「允许使用公共翻译备用服务」开关（默认关）：关闭时大模型翻译失败就停下并提示，不会把文字发到公共服务；第一次开启前说明文字会发送到 MyMemory 和 Google。备用链补全为 大模型 → MyMemory → Google（之前只试到 MyMemory 就结束）（Q87）
 - AI 服务商预设新增 Claude（Anthropic）、Gemini（Google）、Grok（xAI），所有预设标「未验证」（没有真实 Key 测过）；AI 模型卡片写明是个人 API Key、费用由服务商向你收取，Key 的保存说明按真实状态显示（系统加密不可用时不再写「加密保存」）
 - 最小对立词对补上 /ʊ/–/uː/（full–fool、pull–pool 等）和 /ð/–/z/（breathe–breeze、bathe–bays 等）两组，每组先放人工核对的常用词对；取消「至少凑够 6 对才收录」的门槛，共 34 组（Q31）
+- 无障碍：axe-core 作为开发依赖加入，界面测试 axe-scan 按 WCAG 2.0 / 2.1 A + AA（含对比度）和最佳实践扫每个主界面和设置；原有自带扫描和键盘走查保留（Q89）
 
 #### 修复
 - 插件来的链接检查：连不上、解析失败时显示「链接检查未完成」并让任务失败、可在队列里重试（之前静默放行）；检查请求和 yt-dlp 下载用同一份代理设置；解析到内网地址直接拒绝（Q86）
 - 英文界面用词统一：生词本 / 生词库 → My Vocabulary，错题本 → Mistake Review，自由复述 → Retelling；听写提示改为 Import a text or recording to start dictation practice.；词源 → 词表来源（Word list）、生成素材的「主题」→「话题」（Topic）、失爆统一为 Unreleased stop、新手引导写「准确度、流利度、音量」、雅思「Average of {n} assessed criteria」、难词听写「in priority order」、英文界面拼写统一用美式；日语设置说明区分素材语言和界面 / 讲解语言（Q61 抽查）
 - 素材文本更正：月球的水（改为几乎没有空气、没有能喝的水）、谈薪水的复评时间译文、「定做」夹克、leave school 的译法（离开学校）、早餐「something quick」的译法、四天工作周里无依据的「大多数研究者认为」改为较弱说法；重打内置素材包（审查文章抽查 A01–A08）
+- 跟读分数的颜色改用主题变量（axe 扫出原来的青色在浅绿底上对比度只有 3.5:1，现在明暗主题都达标）
 
 ## [2.0.0-alpha.2] - 2026-11-18
 

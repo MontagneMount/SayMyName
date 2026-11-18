@@ -75,9 +75,10 @@ export function collectWords(segments, { limit = 200, minLen = 3 } = {}) {
 
 export function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+/** 分数颜色：用主题里的 CSS 变量（--score-*，明暗主题各一套，对比度都过 AA；Q89 axe 扫出原来的青色在浅绿底上只有 3.5:1） */
 export function scoreColor(score) {
-  if (score >= 90) return '#16a34a';
-  if (score >= 80) return '#0891b2';
-  if (score >= 70) return '#d97706';
-  return '#dc2626';
+  if (score >= 90) return 'var(--score-90)';
+  if (score >= 80) return 'var(--score-80)';
+  if (score >= 70) return 'var(--score-70)';
+  return 'var(--score-low)';
 }

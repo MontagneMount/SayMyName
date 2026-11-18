@@ -23,6 +23,10 @@
   --danger: #c2414e;
   --danger-hi: #ad3542;
   --focus-ring: 0 0 0 3px rgba(13, 148, 136, 0.35);
+  --score-90: #15803d; /* 分数颜色（跟读评分）：浅色底上都 ≥4.5:1 */
+  --score-80: #0e7490;
+  --score-70: #b45309;
+  --score-low: #b91c1c;
   /* 老代码里用到但从没定义过的变量（拆句高亮、编辑框文字），补上别名 */
   --brand: var(--accent);
   --ink-1: var(--ink);
@@ -663,6 +667,10 @@ kbd {
 
 /* ---------------- 夜晚模式 ---------------- */
 html[data-theme="dark"] {
+  --score-90: #4ade80;
+  --score-80: #22d3ee;
+  --score-70: #fbbf24;
+  --score-low: #f87171;
   --bg: #12181a;
   --panel: #182124;
   --panel-2: #1d272a;

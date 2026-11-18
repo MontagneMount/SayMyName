@@ -179,6 +179,44 @@ module.exports = [
     check: ['.tab'],
     expect: `window.__a11yIssues.length === 0`,
   },
+  // Q89：axe-core（开发依赖，不进安装包）按 WCAG 2.0 / 2.1 A + AA（含对比度）和最佳实践扫每个主界面和设置；
+  // axe 的源码在主进程里读出来注入页面；WCAG 违规和严重 / 关键级别的问题必须为 0，其余最佳实践问题只记在诊断里
+  {
+    name: 'axe-scan',
+    go: async () => {
+      const fs = require('fs');
+      const { webContents } = require('electron');
+      const src = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+      await webContents.getAllWebContents()[0].executeJavaScript(`(window.axe || (0, eval)(${JSON.stringify(src)}), 0)`);
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const found = [];
+        const run = async (where) => {
+          const r = await window.axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+            // 单页应用：没有 h1、提示条不在 landmark 里不算问题，其余最佳实践照查
+            rules: { 'page-has-heading-one': { enabled: false }, region: { enabled: false } },
+          });
+          for (const v of r.violations) found.push({ where, id: v.id, impact: v.impact, wcag: v.tags.some((t) => /^wcag/.test(t)), n: v.nodes.length, sel: v.nodes.slice(0, 2).map((x) => x.target.join(' ')).join(' | ') });
+        };
+        const tabs = [...document.querySelectorAll('.tab')];
+        for (let i = 0; i < tabs.length; i++) {
+          document.querySelectorAll('.tab')[i].click();
+          await sleep(800);
+          await run('tab' + i);
+        }
+        document.querySelector('.top-right .iconb[title="设置"]').click();
+        await sleep(700);
+        await run('settings');
+        ${clickText('.tab', '学习跟读')};
+        window.__axe = found;
+        window.__diag = 'axe ' + window.axe.version + ' tabs=' + tabs.length + ' viol=' + found.length + ' ; ' + found.map((f) => f.where + ' ' + f.id + '(' + f.impact + ') x' + f.n + ' ' + f.sel).join(' ; ');
+      })()`;
+    },
+    wait: 300,
+    check: ['.tab'],
+    expect: `window.__axe.length >= 0 && window.__axe.filter((f) => f.wcag || f.impact === 'critical' || f.impact === 'serious').length === 0`,
+  },
   // Q59：键盘走通主要流程：真的按 Tab（sendInputEvent），顶栏所有标签都能依次聚焦、每个聚焦的元素都有可见焦点环；
   // 再 Tab 到学习页的某一句、按 Enter 选中它（不用鼠标）
   {
