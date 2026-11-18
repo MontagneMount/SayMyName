@@ -11,9 +11,19 @@ const DEFAULT_SETTINGS = {
   pitch: 'default',
   volume: 'default',
   translateProvider: 'auto', // auto | mymemory | google | llm
-  llm: { baseUrl: '', apiKey: '', model: '' },
+  // 2.2.5：AI 模型服务（Key 不在这里，在 secrets.json）和用途路由 { translate, explain, chat, generate } → provider id
+  llmProviders: [],
+  llmRoutes: {},
+  llmUsageAlert: 0, // Q8 每天 AI 用量提醒阈值（tokens），0 = 不提醒；只提醒、不拦截
   asrModel: 'Xenova/whisper-small.en',
+  learnLang: 'en',
+  furigana: false, // 3.6 日语素材在汉字上标假名（Q79）
+  jaVoice: 'ja-JP-NanamiNeural', // 3.6 日语素材的配音音色（英语素材仍用 voice）            // 3.6 学习语言：新导入的素材默认按哪种语言处理（en | ja）
   modelHost: 'https://hf-mirror.com', // 国内可用的模型镜像
+  abMode: 'alternate',        // 2.1.4 A/B 对比：alternate 交替 | loop 循环交替 | overlay 叠加
+  abLoops: 3,
+  abBalance: 0.5,             // 叠加时我的录音所占音量
+  phonemeScoring: false,      // 2.1.1：音素级评分（实验，需要下载约 320 MB 的音素模型）
   wpm: 150,
   gap: 0.35,
   autoTranslate: true,
@@ -34,6 +44,16 @@ const DEFAULT_SETTINGS = {
   autoSpeakSpell: false,   // 听写页自动播报（默认关）
   autoSpeakVocab: false,   // 背生词页自动播报（默认关）
   theme: 'light',
+  // 2.6.3 阅读区字号（1–5 档）、行距、英文字体；界面缩放（%）
+  readingSize: 3,
+  readingLeading: 'normal',
+  readingFont: 'sans',
+  uiZoom: 100,
+  reportAuto: true, // 2.4.5 每周一 / 每月 1 号自动弹出报告
+  reportLastShown: '',
+  uiLang: 'zh-CN', // 2.6.4 界面语言
+  onboardingDone: false, // 2.6.5 新手引导看过 / 跳过后为 true
+  demoSeeded: false, // Q5 / Q60 第一次启动已经自动导入过示范素材（或者本来就有素材）
   singleLoopCount: 5,        // 单句循环次数
   allLoopCount: 5,           // 全篇循环次数
   spellMax: 100,             // 听写题量上限（最小 100，可调到 9999）
@@ -42,6 +62,22 @@ const DEFAULT_SETTINGS = {
   vocabPageSize: 20,         // 生词本一页的词数
   wordLevel: 3,              // 单词拼写取词策略 0–9（0 基础 / 9 英语专业）
   phoneticStyle: 'dj',       // 音标体系：dj = DJ 英式，kk = KK 美式
+  dictLocalFirst: true,      // 查词先查内置离线词典 ECDICT（1.2.1），查不到再联网
+  historyKeep: 10,           // 2.1.5 每句保留最近几条跟读录音，更旧的自动清理
+  srsNewPerDay: 20,          // 2.3.1 每天最多学多少个新词
+  quizType: 'spell',         // 2.3.2 背词题型：spell | en2zh | zh2en | listen | cloze | mix
+  srsRetention: 0.9,         // 2.3.1 FSRS 目标记忆保持率（0.7–0.97，越高复习越频繁）
+  checkinMinutes: 10,        // 2.4.2 打卡标准：当天学习满这么多分钟（0 = 不看这一项）
+  checkinAttempts: 20,       // 2.4.2 或者跟读满这么多句
+  checkinReviews: 30,        // 2.4.2 或者复习满这么多个单词
+  streakFreezePerMonth: 1,
+  dailyGoals: { attempts: 20, minutes: 15, reviews: 0, dictation: 0 }, // 2.4.3 每日目标，0 = 不设这一项
+  examName: '',              // 2.4.3 考试倒计时：名称（如 雅思）
+  examDate: '',
+  globalHotkeysEnabled: false, // 2.6.1 全局快捷键（默认关，开了之后在后台也能用）
+  miniOpacity: 0.95,         // 2.6.1 迷你窗不透明度
+  reminderEnabled: false,    // 2.4.6 桌面提醒（默认关）
+  reminderTimes: ['20:30'],  // 2.4.6 每天提醒时间，可多个              // 2.4.3 考试日期 YYYY-MM-DD，空 = 不显示倒计时   // 2.4.2 每月几张补签卡：漏打卡的那天自动补上，连续天数不清零
   autoPreviewVoice: true,    // 选完音色是否自动试听当前句
   pinnedDocs: [],            // 置顶素材 id，越靠前越新置顶
   sentenceHintPercent: 60,   // 整句拼写提示百分比：越高，挖空的词越少
@@ -136,6 +172,9 @@ function createStore(storePath) {
     },
     getLastDocId: () => state.lastDocId,
     setLastDocId(id) { state.lastDocId = id; save(); },
+    /** 迁移用：拿到完整状态（原地修改后调用 flush 写盘） */
+    rawState: () => state,
+    flush: () => save(),
     getSpellingStats: () => state.spellingStats || {},
     setSpellingStats(s) { state.spellingStats = s; save(); },
   };

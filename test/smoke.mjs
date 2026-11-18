@@ -17,6 +17,8 @@ const ff = require('../electron/lib/ffmpeg.js');
 const tts = require('../electron/lib/tts.js');
 const { translateTexts } = require('../electron/lib/translate.js');
 const { parseSubtitle } = require('../electron/lib/import.js');
+const packs = require('../electron/lib/packs.js');
+const { zipSync, strToU8 } = require('fflate');
 
 const results = [];
 function ok(name, fn) {
@@ -168,7 +170,7 @@ await okAsync('mp3 拼接导出', async () => {
   const a = await tts.ensure('First sentence.', { voice: 'en-GB-SoniaNeural', rate: 1 }, tmp);
   const b = await tts.ensure('Second sentence.', { voice: 'en-GB-SoniaNeural', rate: 1 }, tmp);
   const out = path.join(tmp, 'out.mp3');
-  const r = await ff.concatToMp3([a.file, b.file], out, { gap: 0.3 });
+  await ff.concatToMp3([a.file, b.file], out, { gap: 0.3 });
   assert.ok(fs.statSync(out).size > 5000);
   const info = await ff.probe(out);
   assert.ok(info.duration > 1.5, String(info.duration));
@@ -208,6 +210,40 @@ await okAsync('免费翻译通道', async () => {
   const r = await translateTexts(['Good morning, how are you today?'], { translateProvider: 'mymemory' });
   assert.ok(r.texts[0] && r.texts[0].length > 0, 'empty translation');
 }, { soft: true });
+
+// ---------- 素材包 .mspack（1.1.6） ----------
+{
+  const pdir = path.join(tmp, 'packs');
+  const seg = (i, t) => ({ id: 's' + i, idx: i - 1, text: t, zh: '译文' + i, start: i, end: i + 1, timed: true });
+  const doc = { id: 'd_smoke', title: 'Smoke pack', sourceType: 'text', segments: [seg(1, 'Hello there.'), seg(2, 'How are you?')] };
+  const out = path.join(pdir, 'smoke.mspack');
+  ok('素材包：导出再导入，句子/译文/时间轴一致', () => {
+    packs.exportPack([doc], { out, withAudio: false });
+    const r = packs.importPack(out, { dirs: { media: path.join(pdir, 'media'), tts: path.join(pdir, 'tts') } });
+    assert.strictEqual(r.docs.length, 1);
+    const d = r.docs[0];
+    assert.deepStrictEqual(d.segments.map((x) => [x.text, x.zh, x.start, x.end]), doc.segments.map((x) => [x.text, x.zh, x.start, x.end]));
+  });
+  ok('素材包：包含 ../ 路径的包被拒绝（zip slip）', () => {
+    const f = path.join(pdir, 'evil.mspack');
+    fs.writeFileSync(f, zipSync({ 'manifest.json': strToU8('{}'), '../../evil.txt': strToU8('x') }));
+    assert.throws(() => packs.importPack(f, { dirs: { media: pdir, tts: pdir } }), /不安全的路径/);
+  });
+  ok('素材包：manifest 校验（缺字段、版本过新）', () => {
+    assert.ok(packs.validateManifest({}).length >= 3);
+    const m = { format: 'mspack', version: 99, id: 'p1', title: 't', docs: [{ id: 'd1', file: 'docs/d1.json' }] };
+    assert.ok(packs.validateManifest(m).some((e) => e.includes('升级')));
+    assert.deepStrictEqual(packs.validateManifest({ ...m, version: 1 }), []);
+  });
+}
+
+// ---------- 自动定级（1.1.1） ----------
+ok('自动定级：A2 短文比 C1 学术文本等级低', () => {
+  const { levelText } = require('../electron/lib/leveler.js');
+  const a = levelText('I get up at seven. I have bread and milk for breakfast. Then I walk to school with my sister.');
+  const c = levelText('The proliferation of ubiquitous surveillance technologies has precipitated unprecedented dilemmas regarding autonomy and the legitimacy of institutional authority.');
+  assert.ok(a.levelIndex < c.levelIndex, `${a.level} vs ${c.level}`);
+});
 
 // ---------- 汇总 ----------
 console.log('\n核心逻辑冒烟测试\n' + results.join('\n'));

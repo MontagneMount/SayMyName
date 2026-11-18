@@ -3,6 +3,8 @@
  * 纯 Node 模块，不依赖 electron，便于单测。
  */
 
+const { normLang, splitSentencesCjk, segmentWords } = require('./lang');
+
 const ABBREVIATIONS = new Set([
   'mr', 'mrs', 'ms', 'miss', 'dr', 'prof', 'sr', 'jr', 'st', 'mt', 'ft',
   'etc', 'vs', 'e.g', 'i.e', 'a.m', 'p.m', 'u.s', 'u.k', 'u.n', 'no',
@@ -49,8 +51,9 @@ function trailingWord(buf) {
   return m ? m[1] : '';
 }
 
-/** 核心断句 */
-function splitSentences(input) {
+/** 核心断句（3.6：opts.lang 不是英语时走对应语言的规则；默认英语，行为不变） */
+function splitSentences(input, opts = {}) {
+  if (normLang(opts.lang) !== 'en') return splitSentencesCjk(input);
   const text = cleanText(input).replace(/\n+/g, ' ');
   const out = [];
   let buf = '';
@@ -143,11 +146,11 @@ function postProcess(rawList) {
 }
 
 /** 只有文本时，按语速估算时间轴 */
-function estimateTimeline(sentences, { wpm = 150, gap = 0.35 } = {}) {
+function estimateTimeline(sentences, { wpm = 150, gap = 0.35, lang } = {}) {
   let t = 0;
   const segs = [];
   sentences.forEach((text, idx) => {
-    const wc = Math.max(1, wordCount(text));
+    const wc = Math.max(1, normLang(lang) === 'en' ? wordCount(text) : segmentWords(text, lang).length);
     const dur = Math.max(1.2, (wc / wpm) * 60);
     segs.push({ idx, text, start: round2(t), end: round2(t + dur), timed: false });
     t += dur + gap;
@@ -216,11 +219,11 @@ function alignToChunks(sentences, chunks, totalDuration) {
 
 /** 构建完整句表 */
 function buildSegments(text, opts = {}) {
-  const sentences = splitSentences(text);
+  const sentences = splitSentences(text, { lang: opts.lang });
   const { chunks, duration, wpm, gap } = opts;
   const base = chunks && chunks.length
     ? alignToChunks(sentences, chunks, duration)
-    : estimateTimeline(sentences, { wpm, gap });
+    : estimateTimeline(sentences, { wpm, gap, lang: opts.lang });
   return base.map((s) => ({
     id: `s${s.idx + 1}`,
     idx: s.idx,

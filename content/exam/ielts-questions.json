@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "placeholder": true,
+  "note": "占位题库：全部为原创的练习题，仿照雅思口语三部分的形式编写，不是真题。正式题库见规划 1.1.2。",
+  "part1": [
+    {
+      "topic": "Hometown",
+      "questions": [
+        "Where is your hometown?",
+        "What do you like most about it?",
+        "Has it changed much since you were a child?",
+        "Would you like to live there in the future?"
+      ]
+    },
+    {
+      "topic": "Work or study",
+      "questions": [
+        "Do you work or are you a student?",
+        "Why did you choose that job or subject?",
+        "What is a typical day like for you?",
+        "What would you like to change about it?"
+      ]
+    },
+    {
+      "topic": "Music",
+      "questions": [
+        "What kind of music do you enjoy?",
+        "When do you usually listen to music?",
+        "Did you learn to play an instrument as a child?",
+        "Is live music popular where you live?"
+      ]
+    },
+    {
+      "topic": "Food",
+      "questions": [
+        "What is your favourite food?",
+        "Do you prefer eating at home or eating out?",
+        "Can you cook?",
+        "Has your diet changed in recent years?"
+      ]
+    }
+  ],
+  "part2": [
+    {
+      "id": "c1",
+      "card": "Describe a skill you learned that was difficult at first.",
+      "points": [
+        "what the skill is",
+        "when and how you learned it",
+        "why it was difficult",
+        "and explain how you feel about it now."
+      ],
+      "part3": [
+        "Which skills do young people most need to learn today?",
+        "Is it better to learn a skill from a teacher or by yourself online?",
+        "Why do some people give up learning new things?",
+        "Will technology make some skills unnecessary in the future?"
+      ]
+    },
+    {
+      "id": "c2",
+      "card": "Describe a place in your city where you like to relax.",
+      "points": ["where it is", "how often you go there", "what you do there", "and explain why it helps you relax."],
+      "part3": [
+        "Why is it important for cities to have public green spaces?",
+        "Do people relax differently now compared with the past?",
+        "Should employers help their staff reduce stress?",
+        "How might cities change to make life less stressful?"
+      ]
+    },
+    {
+      "id": "c3",
+      "card": "Describe a time you helped someone.",
+      "points": ["who you helped", "what the situation was", "how you helped", "and explain how you felt afterwards."],
+      "part3": [
+        "Why do some people enjoy helping others more than others do?",
+        "Should schools teach children to volunteer?",
+        "Is it the government's job or the community's job to help people in need?",
+        "Do you think people are less helpful in big cities?"
+      ]
+    }
+  ]
+}

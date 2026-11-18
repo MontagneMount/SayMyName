@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "note": "2.4.4 成就徽章：规则数据驱动。metric 见 src/lib/badges.js 的 METRICS；op 支持 >= > <= ==。文案和图标是草稿，等你改。",
+  "badges": [
+    {
+      "id": "first-shadow",
+      "name": "开口第一句",
+      "desc": "完成第 1 次跟读打分",
+      "icon": "🎤",
+      "rule": { "metric": "attempts", "op": ">=", "value": 1 }
+    },
+    {
+      "id": "shadow-100",
+      "name": "百句跟读",
+      "desc": "累计跟读 100 句",
+      "icon": "🗣️",
+      "rule": { "metric": "attempts", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "shadow-1000",
+      "name": "千句达人",
+      "desc": "累计跟读 1000 句",
+      "icon": "🏅",
+      "rule": { "metric": "attempts", "op": ">=", "value": 1000 }
+    },
+    {
+      "id": "shadow-5000",
+      "name": "影子大师",
+      "desc": "累计跟读 5000 句",
+      "icon": "👑",
+      "rule": { "metric": "attempts", "op": ">=", "value": 5000 }
+    },
+    {
+      "id": "avg-85",
+      "name": "稳定发挥",
+      "desc": "累计平均分达到 85 分（至少跟读 50 句）",
+      "icon": "🎯",
+      "rule": { "metric": "avgScore50", "op": ">=", "value": 85 }
+    },
+    {
+      "id": "streak-3",
+      "name": "三天热身",
+      "desc": "连续打卡 3 天",
+      "icon": "🔥",
+      "rule": { "metric": "longestStreak", "op": ">=", "value": 3 }
+    },
+    {
+      "id": "streak-7",
+      "name": "一周坚持",
+      "desc": "连续打卡 7 天",
+      "icon": "📅",
+      "rule": { "metric": "longestStreak", "op": ">=", "value": 7 }
+    },
+    {
+      "id": "streak-30",
+      "name": "月度习惯",
+      "desc": "连续打卡 30 天",
+      "icon": "🌙",
+      "rule": { "metric": "longestStreak", "op": ">=", "value": 30 }
+    },
+    {
+      "id": "streak-100",
+      "name": "百日筑基",
+      "desc": "连续打卡 100 天",
+      "icon": "💯",
+      "rule": { "metric": "longestStreak", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "active-50",
+      "name": "五十个学习日",
+      "desc": "累计有学习记录的日子达到 50 天",
+      "icon": "🗓️",
+      "rule": { "metric": "activeDays", "op": ">=", "value": 50 }
+    },
+    {
+      "id": "hours-10",
+      "name": "十小时投入",
+      "desc": "累计学习 600 分钟",
+      "icon": "⏱️",
+      "rule": { "metric": "minutes", "op": ">=", "value": 600 }
+    },
+    {
+      "id": "hours-100",
+      "name": "百小时投入",
+      "desc": "累计学习 6000 分钟",
+      "icon": "⌛",
+      "rule": { "metric": "minutes", "op": ">=", "value": 6000 }
+    },
+    {
+      "id": "review-100",
+      "name": "百词复习",
+      "desc": "累计复习单词 100 次",
+      "icon": "🃏",
+      "rule": { "metric": "reviews", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "review-1000",
+      "name": "千次复习",
+      "desc": "累计复习单词 1000 次",
+      "icon": "📚",
+      "rule": { "metric": "reviews", "op": ">=", "value": 1000 }
+    },
+    {
+      "id": "bank-100",
+      "name": "生词百宝箱",
+      "desc": "生词本收录 100 个词",
+      "icon": "🧰",
+      "rule": { "metric": "vocabTotal", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "mastered-100",
+      "name": "牢牢记住",
+      "desc": "生词本里有 100 个词达到「已掌握」",
+      "icon": "🧠",
+      "rule": { "metric": "vocabMastered", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "dictation-100",
+      "name": "听写百题",
+      "desc": "累计听写 100 题",
+      "icon": "✍️",
+      "rule": { "metric": "dictation", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "dictation-ok-500",
+      "name": "耳聪手快",
+      "desc": "累计听写正确 500 题",
+      "icon": "👂",
+      "rule": { "metric": "dictationOk", "op": ">=", "value": 500 }
+    },
+    {
+      "id": "retell-10",
+      "name": "复述新手",
+      "desc": "完成 10 次自由复述",
+      "icon": "💬",
+      "rule": { "metric": "retells", "op": ">=", "value": 10 }
+    },
+    {
+      "id": "drill-100",
+      "name": "辨音练习生",
+      "desc": "完成 100 次最小对立词对练习",
+      "icon": "🔤",
+      "rule": { "metric": "drills", "op": ">=", "value": 100 }
+    },
+    {
+      "id": "mistake-clear-50",
+      "name": "错题清道夫",
+      "desc": "从错题本练掉 50 道题",
+      "icon": "🧹",
+      "rule": { "metric": "mistakesCleared", "op": ">=", "value": 50 }
+    },
+    {
+      "id": "lookup-200",
+      "name": "勤查字典",
+      "desc": "累计查词 200 次",
+      "icon": "🔍",
+      "rule": { "metric": "lookups", "op": ">=", "value": 200 }
+    },
+    {
+      "id": "import-10",
+      "name": "素材收藏家",
+      "desc": "累计导入 10 篇素材",
+      "icon": "📥",
+      "rule": { "metric": "imports", "op": ">=", "value": 10 }
+    },
+    {
+      "id": "new-words-500",
+      "name": "五百新词",
+      "desc": "累计学了 500 个新词",
+      "icon": "🌱",
+      "rule": { "metric": "newWords", "op": ">=", "value": 500 }
+    }
+  ]
+}

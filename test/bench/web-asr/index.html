@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script type="importmap">
+      {
+        "imports": {
+          "onnxruntime-web/webgpu": "/node_modules/onnxruntime-web/dist/ort.webgpu.bundle.min.mjs",
+          "onnxruntime-common": "/node_modules/onnxruntime-common/dist/esm/index.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script type="module">
+      import { pipeline, env } from '/node_modules/@huggingface/transformers/dist/transformers.web.js';
+      // 只用本地模型（bench 里的小服务器提供），不连外网
+      env.allowRemoteModels = false;
+      env.allowLocalModels = true;
+      env.localModelPath = '/models/';
+      env.backends.onnx.wasm.wasmPaths = '/node_modules/onnxruntime-web/dist/';
+      window.__run = async (model, samples, language) => {
+        const t0 = performance.now();
+        const asr = await pipeline('automatic-speech-recognition', model, { dtype: 'q8', device: 'wasm' });
+        const load = performance.now() - t0;
+        const f32 = new Float32Array(samples);
+        const times = [];
+        let text = '';
+        for (let i = 0; i < 2; i++) {
+          const t1 = performance.now();
+          const out = await asr(f32, language ? { language, task: 'transcribe' } : {});
+          times.push(Math.round(performance.now() - t1));
+          text = out.text;
+        }
+        return { load: Math.round(load), times, text };
+      };
+      window.__ready = true;
+    </script>
+  </body>
+</html>

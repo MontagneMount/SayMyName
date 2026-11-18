@@ -33,3 +33,6 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+test/ui/screenshots/
+dist-web/
+release-linux/

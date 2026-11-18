@@ -1,7 +1,14 @@
+import BRAND from './brand.js';
+import { enqueuePick, nextPick } from './lib/packQueue.js';
+import { applyTheme } from './lib/theme.js';
 import { create } from 'zustand';
 import * as player from './lib/player.js';
+import { translate } from './i18n/translate.js';
+import enDict from './i18n/locales/en.json';
+import { getPlatform, platformName } from './platform/index.js';
+import { voiceForDoc } from './lib/learnLang.js';
 
-const api = window.api;
+const api = getPlatform();
 
 function replaceDocIn(list, doc) {
   const i = list.findIndex((d) => d.id === doc.id);
@@ -20,6 +27,8 @@ export const useStore = create((set, get) => ({
   activeId: null,
   doc: null,
   view: 'study',
+  importRange: '', // 2.5.3 导入音视频 / 链接时只要一段，如 05:30-08:00；用过一次就清空
+  spellingSource: 'doc', // 单词听写题源：doc 当前素材 / mywords 我的难词
   progress: null,
   toast: null,
   busy: false,
@@ -34,8 +43,13 @@ export const useStore = create((set, get) => ({
   init: async () => {
     const [settings, docs] = await Promise.all([api.getSettings(), api.getDocs()]);
     const active = docs[0] || null;
-    const theme = (settings && settings.theme) || 'light';
-    document.documentElement.setAttribute('data-theme', theme);
+    const theme = applyTheme(settings || {}); // 2.6.2 主题 + 主题色 + 跟随系统
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        const st = get().settings || {};
+        if (st.themeFollowSystem) set({ theme: applyTheme(st) });
+      });
+    }
     set({
       settings,
       theme,
@@ -46,7 +60,25 @@ export const useStore = create((set, get) => ({
       ready: true,
       currentIdx: 0,
     });
+    // 2.5.4 上次没做完的后台任务重新排队（等监听装好再恢复，做完的结果才能送到界面）
+    setTimeout(() => {
+      if (api.queueRestore)
+        api
+          .queueRestore()
+          .then((n) => n && get().notify(translate(get().settings && get().settings.uiLang === 'en' ? enDict : null, '已恢复 {n} 个上次没做完的后台任务', { n }), 'info'))
+          .catch(() => {});
+    }, 0);
     api.onProgress((p) => {
+      // 2.5.4 重启后恢复的任务做完了：新导入的素材加进列表并补翻译配音；翻译 / 配音任务刷新这篇素材
+      if (p.type === 'queue-restored') {
+        const d = p.doc;
+        if (d && d.id) {
+          const isNew = !get().docs.some((x) => x.id === d.id);
+          set((st) => ({ docs: replaceDocIn(st.docs, d), doc: st.activeId === d.id ? d : st.doc }));
+          if (isNew && ['file', 'url', 'web', 'rss'].includes(p.kind)) get().enrichDoc(d.id).catch(() => {});
+        }
+        return;
+      }
       if (p.scope === 'import' && p.taskId) {
         set((st) => ({
           tasks: st.tasks.map((t) => (t.id === p.taskId
@@ -65,8 +97,18 @@ export const useStore = create((set, get) => ({
     });
   },
 
-  notify: (message, type = 'info') => {
+  notify: (message0, type = 'info') => {
     const id = Date.now();
+    // 2.6.4 提示和主进程错误也翻译：去掉 IPC 前缀后按原文查表（查不到原样显示）
+    const raw = String(message0 == null ? '' : message0).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    const st0 = get().settings;
+    let message = raw;
+    if (st0 && st0.uiLang === 'en') {
+      message = translate(enDict, raw);
+      // 「配音失败：原因」这类拼接的提示：前半句查表，后面的原因原样保留（原因本身能查到也翻）
+      const i = raw.indexOf('：');
+      if (message === raw && i > 0) message = translate(enDict, raw.slice(0, i + 1)) + ' ' + translate(enDict, raw.slice(i + 1).trim());
+    }
     set({ toast: { message, type, id } });
     setTimeout(() => {
       if (get().toast && get().toast.id === id) set({ toast: null });
@@ -86,6 +128,17 @@ export const useStore = create((set, get) => ({
   },
 
   // ---------------------------------------------------------------- 素材
+  /** 2.5.3：把当前素材第 from–to 句（从 0 开始）另存为新素材并打开 */
+  clipDoc: async (from, to) => {
+    const src = get().doc;
+    if (!src) return null;
+    const doc = await api.docClip({ docId: src.id, from, to });
+    player.stop();
+    set((st) => ({ docs: [doc, ...st.docs.filter((d) => d.id !== doc.id)], doc, activeId: doc.id, currentIdx: 0, view: 'study' }));
+    get().notify(`已另存为新素材：${doc.title}（${doc.segments.length} 句）`);
+    return doc;
+  },
+
   selectDoc: (id) => {
     if (get().activeId === id) { player.stop(); set({ currentIdx: 0 }); return; }
     player.stop();
@@ -117,13 +170,33 @@ export const useStore = create((set, get) => ({
     if (!paths || !paths.length) return;
     set({ busy: true });
     const added = [];
+    let skippedAudio = 0;
     try {
       for (const p of paths) {
         const taskId = 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
         const name = String(p).split(/[\\/]/).pop() || '素材';
         set((st) => ({ tasks: [{ id: taskId, title: name, kind: 'file', percent: 15, phase: '读取素材…' }, ...st.tasks] }));
         try {
-          const doc = await api.importFile(p);
+          if (api.packPreview && (platformName() !== 'web' || (p && p.bytes)) && String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
+            // 素材包（桌面版 1.1.6 / 网页版 3.2）：先弹逐篇选择框（PackPicker），选好再导入
+            const preview = await api.packPreview(p);
+            set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId), ...enqueuePick(st, { file: p, ...preview, seq: taskId }) }));
+            continue;
+          }
+          if (String(p).toLowerCase().endsWith('.' + (BRAND.packExt || 'mspack'))) {
+            // 1.1.6 素材包：一个包里可能有多篇，配音和译文通常已经带着
+            const r = await api.packImport(p);
+            set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId) }));
+            skippedAudio += r.skippedAudio || 0; // 3.2 网页版导入素材包只取文字
+            for (const d of r.docs) {
+              const needs = d.segments.some((s) => !s.zh) || (!d.playbackPath && d.segments.some((s) => !s.ttsFile));
+              const ready = needs ? (await get().enrichDoc(d.id).catch(() => null)) || d : d;
+              set((st) => ({ docs: replaceDocIn(st.docs, ready) }));
+              added.push(ready);
+            }
+            continue;
+          }
+          const doc = await api.importFile(p, { range: get().importRange });
           set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
           const ready = (await get().enrichDoc(doc.id).catch(() => null)) || doc;
           set((st) => ({ docs: replaceDocIn(st.docs, ready), tasks: st.tasks.filter((t) => t.id !== taskId) }));
@@ -133,16 +206,55 @@ export const useStore = create((set, get) => ({
           get().notify(`${name}：${e.message || '导入失败'}`, 'error');
         }
       }
+      if (get().importRange) set({ importRange: '' });
       if (added.length) {
         const last = added[added.length - 1];
         const docs = get().docs;
         const fresh = docs.find((d) => d.id === last.id) || last;
         set({ doc: fresh, activeId: fresh.id, currentIdx: 0, view: 'study' });
         if (fresh.playbackPath) get().patchSettings({ voice: 'original' }).catch(() => {});
-        get().notify(`已导入 ${added.length} 个素材`);
+        if (skippedAudio)
+          get().notify(translate(get().settings && get().settings.uiLang === 'en' ? enDict : null, '已导入 {n} 个素材（{a} 句配音没带过来，网页版只取文字）', { n: added.length, a: skippedAudio }));
+        else get().notify(`已导入 ${added.length} 个素材`);
       }
     } finally {
       set({ busy: false, progress: null });
+    }
+  },
+
+  // 3.2 网页版素材包逐篇选择：packPick = { file, pack, docs }；确认后只导入选中的篇目
+  packPick: null,
+  packQueue: [],
+  closePackPick: () => set((st) => nextPick(st)),
+  importPackPicked: async (ids) => {
+    const pick = get().packPick;
+    if (!pick || !ids || !ids.length) return;
+    set({ busy: true });
+    let r = null;
+    try {
+      r = await api.packImport(pick.file, { only: ids });
+      const fresh = await api.getDocs();
+      const lastId = r.docs[r.docs.length - 1].id;
+      const last = fresh.find((d) => d.id === lastId) || r.docs[r.docs.length - 1];
+      set((st) => ({ docs: fresh, ...nextPick(st), doc: last, activeId: last.id, currentIdx: 0, view: 'study' }));
+      if (last.playbackPath) get().patchSettings({ voice: 'original' }).catch(() => {});
+      const en = get().settings && get().settings.uiLang === 'en' ? enDict : null;
+      get().notify(
+        r.skippedAudio
+          ? translate(en, '已导入 {n} 个素材（{a} 句配音没带过来，网页版只取文字）', { n: r.docs.length, a: r.skippedAudio })
+          : `已导入 ${r.docs.length} 个素材`,
+      );
+    } catch (e) {
+      get().notify(e.message || '导入失败', 'error');
+    } finally {
+      set({ busy: false });
+    }
+    // 桌面版：缺译文或配音的篇目在后台补翻译、补配音（和整包导入时一样）；网页版没有这两样，跳过
+    if (r && platformName() !== 'web') {
+      for (const d of r.docs) {
+        const needs = d.segments.some((x) => !x.zh) || (!d.playbackPath && d.segments.some((x) => !x.ttsFile));
+        if (needs) await get().enrichDoc(d.id).catch(() => null);
+      }
     }
   },
 
@@ -151,12 +263,12 @@ export const useStore = create((set, get) => ({
     if (paths && paths.length) await get().importPaths(paths);
   },
 
-  importText: async (text, title) => {
+  importText: async (text, title, lang) => {
     const taskId = 'task-' + Date.now();
     const label = String(title || '').trim() || '粘贴的文本';
     set((st) => ({ tasks: [{ id: taskId, title: label, kind: 'text', percent: 15, phase: '切分句子…' }, ...st.tasks] }));
     try {
-      const doc = await api.importText({ text, title });
+      const doc = await api.importText({ text, title, ...(lang ? { lang } : {}) });
       set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
       // 文章等翻译/配音都补齐后再出现在素材列表
       get().enrichDoc(doc.id).then((fresh) => {
@@ -175,6 +287,39 @@ export const useStore = create((set, get) => ({
     }
   },
 
+  // 2.6.5 新手引导：开始时切到学习页并保证有一篇素材被选中；结束（走完或跳过）记下 onboardingDone
+  tourOn: false,
+  reportPopup: null, // 2.4.5 { kind, id }：自动弹出的周报 / 月报
+  startTour: () => {
+    const st = get();
+    const doc = st.doc || st.docs[0];
+    if (!st.doc && doc) st.selectDoc(doc.id);
+    set({ tourOn: true, view: 'study' });
+  },
+  finishTour: async () => {
+    set({ tourOn: false });
+    await get().patchSettings({ onboardingDone: true }).catch(() => {});
+  },
+
+  /** 2.5.1 网页 / 播客 / epub 等来源：run() 在主进程导入并返回素材，之后和粘贴文本一样补翻译配音 */
+  importVia: async (run, label) => {
+    const taskId = 'task-' + Date.now();
+    set((st) => ({ tasks: [{ id: taskId, title: label || '导入中', kind: 'text', percent: 10, phase: '导入中…' }, ...st.tasks] }));
+    try {
+      const doc = await run();
+      set((st) => ({ tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, title: doc.title, percent: 92, phase: '翻译并配音…' } : t)) }));
+      const fresh = await get().enrichDoc(doc.id).catch(() => null);
+      const ready = fresh || doc;
+      set((st) => ({ docs: replaceDocIn(st.docs, ready), doc: ready, activeId: ready.id, currentIdx: 0, view: 'study', tasks: st.tasks.filter((t) => t.id !== taskId) }));
+      get().notify(`已导入 ${ready.segments.length} 句`);
+      return ready;
+    } catch (e) {
+      set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId) }));
+      get().notify(e.message || '导入失败', 'error');
+      return null;
+    }
+  },
+
   importUrl: async (url) => {
     if (!/^https?:\/\//.test(url)) {
       get().notify('请填写以 http(s) 开头的视频链接', 'error');
@@ -184,7 +329,9 @@ export const useStore = create((set, get) => ({
     const title = /bilibili|b23\.tv/i.test(url) ? 'B站视频' : '网络视频';
     set((st) => ({ tasks: [{ id: taskId, title, url, percent: 2, phase: '解析链接…' }, ...st.tasks] }));
     // 后台独立导入：不锁界面、不抢当前文章
-    api.importUrl(url, taskId).then(async (doc) => {
+    const range = get().importRange;
+    if (range) set({ importRange: '' });
+    api.importUrl(url, taskId, { range }).then(async (doc) => {
       set((st) => ({
         docs: replaceDocIn(st.docs, doc),
         tasks: st.tasks.map((t) => (t.id === taskId ? { ...t, percent: 92, phase: '翻译并配音…' } : t)),
@@ -201,6 +348,18 @@ export const useStore = create((set, get) => ({
       set((st) => ({ tasks: st.tasks.filter((t) => t.id !== taskId) }));
       get().notify(e.message || '链接导入失败', 'error');
     });
+  },
+
+  /** 1.1.1 素材库：按篇导入内置素材包，导入后马上出现在列表里，配音在后台补齐 */
+  importLibrary: async (packId, docIds) => {
+    const docs = await api.libraryImport({ packId, docIds });
+    if (!docs.length) return [];
+    set((st) => ({ docs: docs.reduce((list, d) => replaceDocIn(list, d), st.docs) }));
+    get().notify(`已导入 ${docs.length} 篇，配音会在后台生成`);
+    (async () => {
+      for (const d of docs) await get().enrichDoc(d.id).catch(() => null);
+    })();
+    return docs;
   },
 
   /** 后台补齐译文与配音，不阻塞界面、不切换当前文章 */
@@ -293,14 +452,14 @@ export const useStore = create((set, get) => ({
   ensureSegTts: async (seg, opts = {}) => {
     const s = get().settings;
     const doc = get().doc;
-    const wanted = opts.voice || s.voice;
+    const wanted = opts.voice || voiceForDoc(doc, s); // 3.6：日语素材用 jaVoice，英语不变
     // 「原声」：直接返回片段坐标，由调用方播放素材音轨（视频/音频/链接导入才有）
     if (wanted === 'original') {
       if (doc && doc.playbackPath) {
         return { original: true, file: doc.playbackPath, start: seg.start || 0, end: seg.end || null, duration: seg.ttsDuration };
       }
       // 纯文本素材没有原声 → 回落到上次用的配音音色
-      return get().ensureSegTts(seg, { ...opts, voice: s.lastVoice || 'en-GB-SoniaNeural' });
+      return get().ensureSegTts(seg, { ...opts, voice: doc && doc.lang ? voiceForDoc(doc, s) : s.lastVoice || 'en-GB-SoniaNeural' });
     }
     const rate = opts.rate || s.rate;
     const voice = wanted;
@@ -341,9 +500,15 @@ export const useStore = create((set, get) => ({
     return s.voice === 'original' ? (s.lastVoice || 'en-GB-SoniaNeural') : s.voice;
   },
   setTheme: (v) => {
-    document.documentElement.setAttribute('data-theme', v);
-    set({ theme: v });
-    get().patchSettings({ theme: v }).catch(() => {});
+    // 手动切换主题时关掉「跟随系统」
+    const next = { ...(get().settings || {}), theme: v, themeFollowSystem: false };
+    set({ theme: applyTheme(next) });
+    get().patchSettings({ theme: v, themeFollowSystem: false }).catch(() => {});
+  },
+  /** 2.6.2：主题色、跟随系统等外观设置 */
+  setAppearance: async (patch) => {
+    const s = await get().patchSettings(patch);
+    set({ theme: applyTheme(s || {}) });
   },
 
   setDisplayMode: (v) => {

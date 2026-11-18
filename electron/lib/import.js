@@ -1,12 +1,16 @@
 /** 素材导入：文本 / PDF / Word / 字幕 / 音频 / 视频 / 视频网站链接 */
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const { spawn } = require('child_process');
 const mammoth = require('mammoth');
-const { probe, extractPlayback, extractAsrWav } = require('./ffmpeg');
+const { probe, extractPlayback, extractAsrWav, cutSegment, ffmpegPath, run: runFfmpeg } = require('./ffmpeg');
+const { prepareVideo } = require('./video');
+const { findSidecar, pickEmbedded, extractArgs } = require('./subtitles');
+const { clipSegments, clipCues, fmtClock } = require('./clip');
 const { transcribe } = require('./asr');
-const { buildSegments, cleanText } = require('./text');
+const { buildSegments } = require('./text');
+const { asrModelFor, asrLanguageFor, docLangField } = require('./lang');
+const { parseDialogue, dialogueSegments } = require('./dialogue');
 
 const TEXT_EXT = ['.txt', '.md', '.text'];
 const SUB_EXT = ['.srt', '.vtt', '.lrc'];
@@ -135,15 +139,20 @@ function runYtdlp(bin, args, { proxy } = {}) {
  * @returns {Promise<doc>}
  */
 /** 从粘贴的文字创建素材（不需要文件） */
-async function importText(rawText, { settings, dirs, title = '' }) {
+async function importText(rawText, { settings, dirs, title = '', lang } = {}) {
   const text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
   if (text.length < 3) throw new Error('粘贴的内容太短了');
   const id = newId();
   fs.mkdirSync(path.join(dirs.media, id), { recursive: true });
-  const segs = buildSegments(text, { wpm: settings.wpm, gap: settings.gap });
+  // 1.1.3 「Name: 台词」格式的对话：每句标上说话人，可以分角色配音和角色扮演
+  const dlg = parseDialogue(text);
+  const segs = dlg
+    ? dialogueSegments(dlg, { wpm: settings.wpm, gap: settings.gap })
+    : buildSegments(text, { wpm: settings.wpm, gap: settings.gap, ...(docLangField(lang).lang ? { lang } : {}) });
   if (!segs.length) throw new Error('这段文字里没有识别到英文句子，请粘贴英文内容');
+  const head = dlg ? dlg.map((l) => l.text).join(' ') : text; // 对话不拿「Waiter:」当标题
   const autoTitle = title
-    || (text.slice(0, 40).replace(/\s+/g, ' ').trim() + (text.length > 40 ? '…' : ''));
+    || (head.slice(0, 40).replace(/\s+/g, ' ').trim() + (head.length > 40 ? '…' : ''));
   return {
     id,
     title: autoTitle,
@@ -156,10 +165,11 @@ async function importText(rawText, { settings, dirs, title = '' }) {
     hasTiming: false,
     textLength: text.length,
     pasted: true,
+    ...docLangField(lang),
   };
 }
 
-async function importFile(filePath, { settings, dirs, onProgress = () => {} }) {
+async function importFile(filePath, { settings, dirs, onProgress = () => {}, range = null }) {
   if (!fs.existsSync(filePath)) throw new Error('文件不存在：' + filePath);
   const ext = path.extname(filePath).toLowerCase();
   const title = path.basename(filePath, ext);
@@ -236,12 +246,66 @@ async function importFile(filePath, { settings, dirs, onProgress = () => {} }) {
       onProgress({ phase: 'extract', percent: 18, message: '从视频中分离音轨' });
       playbackPath = await extractPlayback(filePath, path.join(docDir, 'audio.wav'));
     }
+    // 2.5.2 原视频画面：能直接播的用副本，否则转封装 / 转码成 mp4；只截一段时不带画面（时间轴对不上）
+    let videoPath = null;
+    if (isVideo && info.hasVideo && !range && settings.videoPanel !== false) {
+      videoPath = await prepareVideo(copied, info, { run: runFfmpeg, outDir: docDir, onProgress });
+    }
+
+    // 2.5.3：只要一段时，先精确截成 wav 再识别，处理时间按片段长度缩短
+    let duration = info.duration;
+    let clipOf = null;
+    if (range) {
+      if (info.duration && range.start >= info.duration) throw new Error(`开始时间超出了素材长度（${fmtClock(info.duration)}）`);
+      const end = info.duration ? Math.min(range.end, info.duration) : range.end;
+      onProgress({ phase: 'extract', percent: 20, message: `截取 ${fmtClock(range.start)}–${fmtClock(end)}` });
+      playbackPath = await cutSegment(playbackPath, path.join(docDir, 'clip.wav'), range.start, end);
+      duration = end - range.start;
+      clipOf = { start: range.start, end };
+    }
+
+    // 2.5.1 带字幕的视频：外挂字幕 > 内嵌英文字幕轨 > 语音识别
+    if (isVideo && settings.useVideoSubs !== false) {
+      let subFile = findSidecar(filePath);
+      let subFrom = subFile ? 'sidecar' : '';
+      const emb = !subFile ? pickEmbedded(info.subtitles) : null;
+      if (emb) {
+        try {
+          subFile = path.join(docDir, 'embedded.srt');
+          onProgress({ phase: 'subtitle', percent: 26, message: '抽取视频里的英文字幕' });
+          await runFfmpeg(extractArgs(copied, emb.sub, subFile));
+          subFrom = 'embedded';
+        } catch (_) {
+          subFile = null;
+        }
+      }
+      if (subFile) {
+        let cues = parseSubtitle(fs.readFileSync(subFile, 'utf8'));
+        if (range) cues = clipCues(cues, range.start, range.end);
+        if (cues.length) {
+          onProgress({ phase: 'subtitle', percent: 60, message: subFrom === 'sidecar' ? '使用同名字幕文件断句' : '使用内嵌字幕断句' });
+          return {
+            ...base,
+            ...(clipOf ? { title: `${title}（${fmtClock(clipOf.start)}–${fmtClock(clipOf.end)}）`, clipOf } : {}),
+            sourceType: 'video',
+            playbackPath,
+            ...(videoPath ? { videoPath } : {}),
+            duration,
+            subtitleFrom: subFrom,
+            segments: buildSegments(cues.map((c) => c.text).join(' '), { chunks: cues, duration }),
+            hasTiming: true,
+          };
+        }
+      }
+    }
 
     return await transcribeToDoc({
       ...base,
+      ...(clipOf ? { title: `${title}（${fmtClock(clipOf.start)}–${fmtClock(clipOf.end)}）`, clipOf } : {}),
       sourceType: isVideo ? 'video' : 'audio',
       playbackPath,
-      duration: info.duration,
+      ...(videoPath ? { videoPath } : {}),
+      duration,
       docDir,
     }, { settings, onProgress });
   }
@@ -259,7 +323,8 @@ async function transcribeToDoc(base, { settings, onProgress }) {
 
   onProgress({ phase: 'asr', percent: 35, message: '正在识别语音…' });
   const res = await transcribe(asrWav, {
-    model: settings.asrModel,
+    model: asrModelFor(base.lang, settings.asrModel),
+    ...(asrLanguageFor(base.lang) ? { language: asrLanguageFor(base.lang) } : {}),
     remoteHost: settings.modelHost,
     cacheDir: settings.modelCacheDir,
     localDir: settings.localModelDir,
@@ -280,6 +345,7 @@ async function transcribeToDoc(base, { settings, onProgress }) {
     duration: res.duration || base.duration,
     wpm: settings.wpm,
     gap: settings.gap,
+    ...(docLangField(base.lang).lang ? { lang: base.lang } : {}),
   });
   onProgress({ phase: 'done', percent: 100, message: '识别完成' });
   const { docDir: _drop, ...rest } = base;
@@ -295,7 +361,7 @@ async function transcribeToDoc(base, { settings, onProgress }) {
 /** 用户经常整段粘贴分享文案，这里把真正的链接抠出来 */
 function extractUrl(raw) {
   const t = String(raw || '');
-  const m = t.match(/https?:\/\/[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+/);
+  const m = t.match(/https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/);
   if (!m) return '';
   let u = m[0];
   // 去掉中文标点、右括号等尾巴
@@ -304,7 +370,7 @@ function extractUrl(raw) {
 }
 
 /** 导入视频网站链接（yt-dlp） */
-async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
+async function importUrl(rawUrl, { settings, dirs, onProgress = () => {}, range = null }) {
   const url = extractUrl(rawUrl) || String(rawUrl || '').trim();
   if (!/^https?:\/\//.test(url)) throw new Error('没有识别到有效链接，请把 http 开头的地址贴进来');
   const bin = settings.ytdlpBin || settings.ytdlpPath || 'yt-dlp';
@@ -324,10 +390,17 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
   try {
     await runYtdlp(bin, [
       ...common,
-      '-f', 'bestaudio/best',
+      // 2.5.2「带画面」：≤720p 的 mp4（视频 + 音频合并）；默认只要音频，体积小
+      ...(settings.urlVideo
+        ? ['-f', 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b', '--merge-output-format', 'mp4', '--ffmpeg-location', path.dirname(ffmpegPath())]
+        : ['-f', 'bestaudio/best']),
       '--write-subs', '--write-auto-subs',
       '--sub-langs', 'en.*,en',
       '--sub-format', 'srt/vtt/best',
+      // 2.5.3：只下载一段（yt-dlp 需要 ffmpeg；在切点强制关键帧，起点更准）
+      ...(range
+        ? ['--download-sections', `*${range.start}-${range.end}`, '--force-keyframes-at-cuts', '--ffmpeg-location', path.dirname(ffmpegPath())]
+        : []),
       '-o', outTpl, url,
     ], { proxy: settings.proxy });
   } catch (e) {
@@ -345,15 +418,21 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
 
   onProgress({ phase: 'extract', percent: 30, message: '转换音轨' });
   const playbackPath = await extractPlayback(srcPath, path.join(docDir, 'audio.wav'));
+  const videoPath = settings.urlVideo && info.hasVideo && !range
+    ? await prepareVideo(srcPath, info, { run: runFfmpeg, outDir: docDir, onProgress })
+    : null;
 
   const base = {
     id, title, createdAt: new Date().toISOString(), sourcePath: srcPath,
     playbackPath, duration: info.duration, sourceType: 'url', url,
+    ...(videoPath ? { videoPath } : {}),
+    ...(range ? { clipOf: { start: range.start, end: range.end } } : {}),
   };
 
   if (sub) {
     onProgress({ phase: 'subtitle', percent: 65, message: '使用网站自带字幕断句' });
-    const cues = parseSubtitle(fs.readFileSync(path.join(docDir, sub), 'utf8'));
+    let cues = parseSubtitle(fs.readFileSync(path.join(docDir, sub), 'utf8'));
+    if (range) cues = clipCues(cues, range.start, range.end); // 字幕是整集的，按片段筛选并平移
     if (cues.length) {
       const text = cues.map((c) => c.text).join(' ');
       return {
@@ -367,4 +446,43 @@ async function importUrl(rawUrl, { settings, dirs, onProgress = () => {} }) {
   return await transcribeToDoc({ ...base, docDir }, { settings, onProgress });
 }
 
-module.exports = { importFile, importText, importUrl, transcribeToDoc, parseSubtitle, parseLrc, extractUrl, readPdf, readDocx };
+/**
+ * 2.5.3：已有素材「另存一段为新素材」：按句子序号（从 0 开始，含两端）取句子；有音频和时间轴时截音频、平移时间轴，不重新识别
+ */
+async function clipDoc(doc, { from, to, dirs }) {
+  const segs = doc.segments || [];
+  const a = Math.max(0, Math.min(from, to));
+  const b = Math.min(segs.length - 1, Math.max(from, to));
+  if (!segs.length || a > b) throw new Error('选的句子范围不对');
+  if (a === 0 && b === segs.length - 1) throw new Error('选了全部句子，不用另存');
+  const id = newId();
+  const base = {
+    id,
+    sourceType: doc.sourceType,
+    sourcePath: doc.sourcePath,
+    createdAt: new Date().toISOString(),
+    ...(doc.level ? { level: doc.level } : {}),
+    ...(doc.url ? { url: doc.url } : {}),
+  };
+  const timed = doc.playbackPath && doc.hasTiming && fs.existsSync(doc.playbackPath);
+  if (!timed) {
+    const picked = segs.slice(a, b + 1).map(({ score: _s, lastScore: _l, attempts: _a, ...rest }, i) => ({ ...rest, id: `s${i + 1}` }));
+    return { ...base, title: `${doc.title}（第 ${a + 1}–${b + 1} 句）`, segments: picked, playbackPath: null, duration: 0, hasTiming: false, clipOf: { docId: doc.id, from: a, to: b } };
+  }
+  const start = Math.max(0, segs[a].start - 0.15);
+  const end = segs[b].end + 0.15;
+  const docDir = path.join(dirs.media, id);
+  fs.mkdirSync(docDir, { recursive: true });
+  const playbackPath = await cutSegment(doc.playbackPath, path.join(docDir, 'clip.wav'), start, end);
+  return {
+    ...base,
+    title: `${doc.title}（${fmtClock(start)}–${fmtClock(end)}）`,
+    segments: clipSegments(segs.slice(a, b + 1), start, end),
+    playbackPath,
+    duration: end - start,
+    hasTiming: true,
+    clipOf: { docId: doc.id, from: a, to: b, start, end },
+  };
+}
+
+module.exports = { clipDoc, importFile, importText, importUrl, transcribeToDoc, parseSubtitle, parseLrc, extractUrl, readPdf, readDocx };

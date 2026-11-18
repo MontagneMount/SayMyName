@@ -6,8 +6,14 @@ import {
 } from './Icons.jsx';
 import { wordDiff } from '../lib/utils.js';
 import * as player from '../lib/player.js';
+import { QUIZ_TYPES, buildQuestion, pickType } from '../lib/quiz.js';
+import ChoiceCard from './quiz/ChoiceCard.jsx';
+import MistakesView from './MistakesView.jsx';
+import MyWordsView from './MyWordsView.jsx';
+import { t as tr } from '../i18n/index.js';
+import { getPlatform } from '../platform/index.js';
 
-const api = window.api;
+const api = getPlatform();
 
 const DEFAULT_KEYS = {
   replay: '1', meaning: '0', hint: '2', next: 'ArrowRight',
@@ -16,6 +22,7 @@ const DEFAULT_KEYS = {
 const DEFAULT_COLS = [34, 146, 104, 264, 118, 77];
 
 const ORDERS = [
+  { key: 'due', label: '今日到期 + 新词（推荐）' },
   { key: 'shuffle', label: '随机' },
   { key: 'az', label: '字母顺序 A–Z' },
   { key: 'addedDesc', label: '加入时间（新→旧）' },
@@ -74,7 +81,10 @@ export default function VocabView() {
 
   const [tab, setTab] = useState('study'); // study | library
   const [bank, setBank] = useState({});
-  const [order, setOrder] = useState('shuffle');
+  const [order, setOrder] = useState('due');
+  const [srsInfo, setSrsInfo] = useState(null); // 2.3.1 今日待复习 / 剩余新词
+  const [question, setQuestion] = useState(null); // 2.3.2 当前选择题（null = 走原来的认词 + 拼写）
+  const [quizLoading, setQuizLoading] = useState(false);
   const [goal, setGoal] = useState(10);
   const [session, setSession] = useState([]);
   const [pos, setPos] = useState(0);
@@ -91,7 +101,6 @@ export default function VocabView() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [rate, setRate] = useState(1);
   const [busy, setBusy] = useState(false);
-  const mounted = useRef(false);
   const inputRef = useRef(null);
 
   // 生词本
@@ -103,6 +112,7 @@ export default function VocabView() {
   const [revealed, setRevealed] = useState({});
   const [libDetails, setLibDetails] = useState({});
   const [exportFormat, setExportFormat] = useState('csv');
+  const [exportAudio, setExportAudio] = useState(false); // 2.3.4 Anki 导出可选带发音
   const [exportOpen, setExportOpen] = useState(false);
   const [exportPhonetic, setExportPhonetic] = useState(false);
   const [exportMeaning, setExportMeaning] = useState(true);
@@ -113,6 +123,11 @@ export default function VocabView() {
   const [libKind, setLibKind] = useState('all');
   const [cols, setCols] = useState(DEFAULT_COLS);
   const [zhTip, setZhTip] = useState('');
+  // 1.2.1 词源：bank = 我的生词库；其余是考试词表的 tag（cet4、ielts…）
+  const [source, setSource] = useState('bank');
+  const [studyKind, setStudyKind] = useState('word'); // Q14：单词和整句 / 短语表达分开复习
+  const [lists, setLists] = useState([]);
+  const [listProgress, setListProgress] = useState(null);
 
   const keys = {
     ...DEFAULT_KEYS,
@@ -127,11 +142,21 @@ export default function VocabView() {
   }, [settings && settings.rate]);
 
   useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    if (api.wordlists) api.wordlists().then((l) => setLists(l || [])).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (finished && api.srsStats) api.srsStats().then(setSrsInfo).catch(() => {});
+  }, [finished]);
+  useEffect(() => {
+    if (source === 'bank' || !api.wordlistProgress) { setListProgress(null); return; }
+    api.wordlistProgress(source).then(setListProgress).catch(() => setListProgress(null));
+  }, [source, bank, finished]);
   // 切换音标体系后清掉本地释义缓存，重新按新音标取
   useEffect(() => { setLibDetails({}); }, [settings && settings.phoneticStyle]);
   // 常驻挂载后，切回生词库/切回本页时要重新拉一次，否则会显示旧列表
   useEffect(() => {
-    if (tab === 'library') reload();
+    if (tab === 'library' || tab === 'mywords') reload();
   }, [tab]);
   useEffect(() => useStore.subscribe((st, prev) => {
     if (st.view === 'vocab' && prev.view !== 'vocab' && tab === 'library') reload();
@@ -142,6 +167,7 @@ export default function VocabView() {
       const b = await api.vocabList();
       setBank(b || {});
     } catch (_) { setBank({}); }
+    if (api.srsStats) api.srsStats().then(setSrsInfo).catch(() => {});
   }
 
   const bankList = useMemo(() => Object.values(bank || {}), [bank]);
@@ -157,7 +183,7 @@ export default function VocabView() {
       const r = await api.ttsOne({ text: word, voice: storeVoice(), rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('配音失败：' + (e.message || ''), 'error');
+      notify(tr('配音失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -167,7 +193,7 @@ export default function VocabView() {
       const r = await api.ttsOne({ text, voice: storeVoice(), rate });
       player.play({ src: api.mediaUrl(r.file) });
     } catch (e) {
-      notify('例句配音失败：' + (e.message || ''), 'error');
+      notify(tr('例句配音失败：') + (e.message || ''), 'error');
     }
   }
 
@@ -213,10 +239,62 @@ export default function VocabView() {
     return () => clearTimeout(t);
   }, [qkey, pos, settings && settings.autoSpeakVocab]);
 
-  function buildSession() {
-    if (!bankList.length) { notify('生词库还是空的，可以先去听写，或从文件导入生词', 'info'); return; }
-    const list = sortWords(bankList.map((x) => ({ ...x })), order);
+  // 2.3.2：每换一个词按题型出题；出不了题（没有例句、干扰项不够）就退回认词 + 拼写
+  const quizType = (settings && settings.quizType) || 'spell';
+  useEffect(() => {
+    setQuestion(null);
+    if (!cur || quizType === 'spell') return;
+    let alive = true;
+    setQuizLoading(true);
+    (async () => {
+      try {
+        // 出题只用本地数据（生词本 + ECDICT），不等联网查词
+        const pool = await api.quizDistractors(cur.word, 3).catch(() => null);
+        if (!alive) return;
+        const zh = cur.zh || (pool && pool.zh) || '';
+        const sentence = cur.sentence || '';
+        const kind = pickType(quizType, { hasSentence: !!sentence, hasZh: !!zh });
+        const q = kind === 'spell' || !pool ? null : buildQuestion({ word: cur.word, zh, sentence, forms: pool.forms }, kind, pool.distractors);
+        setQuestion(q);
+      } finally {
+        if (alive) setQuizLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [qkey, pos, quizType]);
+
+  function onQuizPick(correct, picked) {
+    // 选择题：答对记 Good，答错记 Again
+    openAnswer(correct ? 'correct' : 'unknown', { quiz: true, picked: (picked && picked.label) || '' });
+  }
+
+  async function buildSession() {
     const size = Math.max(1, Math.min(9999, parseInt(goal, 10) || 10));
+    let list;
+    if (source !== 'bank') {
+      // 按考试词表学：先复习这个词表里到期的词，再补还没学过的新词（常用词在前，受每日新词配额限制）
+      const due = await api.srsDue({ limit: size, tag: source, kind: studyKind }).catch(() => ({ words: [], newLeft: size }));
+      const reviews = (due.words || []).filter((w) => w.fsrs);
+      const room = Math.min(size - reviews.length, due.newLeft == null ? size : due.newLeft);
+      const fresh = room > 0 ? await api.wordlistFresh(source, room).catch(() => []) : [];
+      list = [...reviews, ...fresh.map((word) => ({ word, source: 'wordlist:' + source }))];
+      if (!list.length) {
+        notify(due.newLeft === 0 ? tr('今天的新词配额用完了，到期的词也复习完了。可以在设置里调高每天新词数') : tr('这个词表今天没有要背的词了'), 'info');
+        return;
+      }
+    } else if (order === 'due') {
+      // 2.3.1：今日到期的词（按到期时间）+ 新词配额
+      const due = await api.srsDue({ limit: size, kind: studyKind }).catch(() => null);
+      list = (due && due.words) || [];
+      if (!list.length) {
+        notify(studyKind === 'phrase' ? tr('今天没有要复习的整句表达') : bankList.length ? tr('今天到期的词都复习完了，新词配额也用完了。想多背可以把「背的顺序」换成随机') : tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info');
+        return;
+      }
+    } else {
+      const pool = bankList.filter((x) => studyKind === 'all' || (studyKind === 'phrase') === /\s/.test(String(x.word || '').trim()));
+      if (!pool.length) { notify(bankList.length ? tr('这一类里还没有内容：单词和整句表达是分开复习的，可以在「复习内容」里切换') : tr('生词库还是空的，可以先去听写，或从文件导入生词'), 'info'); return; }
+      list = sortWords(pool.map((x) => ({ ...x })), order);
+    }
     setSession(list.slice(0, size));
     setPos(0);
     setPhase('ask');
@@ -235,20 +313,33 @@ export default function VocabView() {
     });
   }
 
-  async function openAnswer(reason) {
+  /** 2.3.3 错题本 */
+  function logMistake(view, answer, d) {
+    if (!api.mistakesAdd || !cur) return;
+    api.mistakesAdd({ kind: 'word', target: cur.word, answer, zh: (d && d.zh) || '', source: { view } }).catch(() => {});
+  }
+
+  async function openAnswer(reason, meta = {}) {
     setPhase('reveal');
-    setResult(reason === 'correct' ? { ok: true } : { ok: false, reason });
+    setResult(reason === 'correct' ? { ok: true, ...meta } : { ok: false, reason, ...meta });
+    // FSRS 评级：不认识 → again，认识但拼错 → hard，拼对 → good（之后还可以改判为 easy）
+    const rating = reason === 'unknown' ? 'again' : reason === 'wrong' ? 'hard' : 'good';
     const d = await ensureDetail(cur.word);
     setDetail(d);
+    // 从词表来的新词：第一次作答时带上中文和来源，进生词本后能直接显示
+    const extra = { rating, ...(cur.source ? { zh: (d && d.zh) || '', source: cur.source } : {}) };
     if (reason === 'unknown') {
       setStats((s) => ({ ...s, unknown: s.unknown + 1 }));
-      api.vocabMark({ word: cur.word, wrong: 1, seen: 1 }).catch(() => {});
+      api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
+      // 选择题选错才算错题；自己点「不认识」不算
+      if (meta.quiz) logMistake('quiz', meta.picked || '', d);
     } else if (reason === 'wrong') {
       setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
-      api.vocabMark({ word: cur.word, wrong: 1, seen: 1 }).catch(() => {});
+      api.vocabMark({ word: cur.word, wrong: 1, seen: 1, ...extra }).catch(() => {});
+      logMistake('vocab', input, d);
     } else {
       setStats((s) => ({ ...s, correct: s.correct + 1 }));
-      api.vocabMark({ word: cur.word, correct: 1, seen: 1 }).catch(() => {});
+      api.vocabMark({ word: cur.word, correct: 1, seen: 1, ...extra }).catch(() => {});
     }
     setProgress((p) => p + 1);
   }
@@ -275,10 +366,18 @@ export default function VocabView() {
     else setPos(pos + 1);
   }
 
+  /** 拼对后觉得太简单：改判为 Easy，下次隔更久才出现（不删除） */
+  async function markEasy() {
+    if (!cur || !result || !result.ok || result.easy) return;
+    await api.srsRegrade({ word: cur.word, rating: 'easy' }).catch(() => {});
+    setResult((r) => ({ ...r, easy: true }));
+    notify(tr('已标为简单，会隔更久再出现'), 'info');
+  }
+
   async function deleteCurrent() {
     await api.vocabRemove(cur.word).catch(() => {});
     await reload();
-    notify('已从生词库移除，这个单词以后不会再出现', 'info');
+    notify(tr('已从生词库移除，这个单词以后不会再出现'), 'info');
     nextWord();
   }
 
@@ -300,6 +399,7 @@ export default function VocabView() {
     function onKey(e) {
       if (useStore.getState().view !== 'vocab') return;
       if (!cur || finished) return;
+      if (phase === 'ask' && (question || quizLoading)) return; // 选择题自己处理 1–4 键
       if (phase === 'ask') {
         if (matchKey(e, keys.replay)) { e.preventDefault(); playWord(cur.word); }
         else if (matchKey(e, keys.hint)) { e.preventDefault(); setAskShowDef((v) => !v); }
@@ -314,11 +414,11 @@ export default function VocabView() {
         openAnswer('unknown');
       } else if (matchKey(e, keys.hint) && phase === 'spell') {
         e.preventDefault();
-        notify(`提示：${cur.word[0].toUpperCase()} 开头，共 ${cur.word.length} 个字母`, 'info');
+        notify(tr('提示：{a} 开头，共 {b} 个字母', { a: cur.word[0].toUpperCase(), b: cur.word.length }), 'info');
       } else if (matchKey(e, keys.next) && phase === 'reveal') {
         e.preventDefault(); nextWord();
       } else if (matchKey(e, keys.tooEasy) && phase === 'reveal' && result && result.ok) {
-        e.preventDefault(); deleteCurrent();
+        e.preventDefault(); markEasy();
       } else if (matchKey(e, keys.rewrite) && phase === 'reveal') {
         e.preventDefault();
         setPhase('spell'); setInput('');
@@ -327,7 +427,7 @@ export default function VocabView() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cur, phase, finished, result, keys.replay, keys.meaning, keys.hint, keys.next, keys.tooEasy, keys.rewrite, keys.known, keys.unknown, wrongLimit, rate, detail]);
+  }, [cur, phase, finished, result, question, quizLoading, keys.replay, keys.meaning, keys.hint, keys.next, keys.tooEasy, keys.rewrite, keys.known, keys.unknown, wrongLimit, rate, detail]);
 
   useEffect(() => {
     if (!api.onVocabEnrichProgress) return undefined;
@@ -341,7 +441,9 @@ export default function VocabView() {
     if (!api.onVocabExportProgress) return undefined;
     return api.onVocabExportProgress((p) => {
       if (!p) return;
-      setExportTask((t) => ({ ...t, running: true, percent: Math.max(0, Math.min(100, p.percent || 0)) }));
+      const percent = Math.max(0, Math.min(100, p.percent || 0));
+      // 到 100% 就结束「导出中」状态（不依赖发起导出的那次调用回来，免得按钮一直卡在进度条）
+      setExportTask((t) => ({ ...t, running: percent < 100, percent }));
     });
   }, []);
 
@@ -394,7 +496,7 @@ export default function VocabView() {
       const newWords = all.filter((w) => !bank[w]);
       const needEnrich = all.filter((w) => !bank[w] || !bank[w].zh || !bank[w].phonetic);
       setImportTask({ running: true, percent: 8 });
-      if (newWords.length) await api.vocabAddMany({ words: newWords });
+      if (newWords.length) await api.vocabAddMany({ words: newWords, meanings: r.meanings || null });
       setImportTask({ running: true, percent: 15 });
       await reload();
       if (needEnrich.length) {
@@ -402,11 +504,11 @@ export default function VocabView() {
       }
       await reload();
       setImportTask({ running: true, percent: 100 });
-      notify(`已从文件导入 ${newWords.length} 个新单词，音标和中文意思已补全`, 'info');
+      notify(tr('已从文件导入 {a} 个新单词，音标和中文意思已补全', { a: newWords.length }), 'info');
       setTimeout(() => setImportTask({ running: false, percent: 0 }), 1500);
     } catch (e) {
       setImportTask({ running: false, percent: 0 });
-      notify('导入失败：' + (e.message || ''), 'error');
+      notify(tr('导入失败：') + (e.message || ''), 'error');
     } finally { setBusy(false); }
   }
 
@@ -451,7 +553,7 @@ export default function VocabView() {
     setSelected([]);
     await reload();
     setPage((p) => Math.min(p, nextPageCount)); // 一次删除、页码一次性收拢，避免表格连续抽动
-    notify(`已删除 ${n} 个生词`, 'info');
+    notify(tr('已删除 {a} 个生词', { a: n }), 'info');
   }
 
   async function openExport() {
@@ -471,41 +573,48 @@ export default function VocabView() {
       const r = await api.chooseDir({ defaultPath: exportPath });
       if (r && r.ok) setExportPath(r.path);
     } catch (e) {
-      setExportError('选择目录失败：' + (e.message || ''));
+      setExportError(tr('选择目录失败：') + (e.message || ''));
     }
   }
 
   async function startExport() {
-    if (!exportPath.trim()) { setExportError('请填写或选择导出目录'); return; }
+    if (!exportPath.trim()) { setExportError(tr('请填写或选择导出目录')); return; }
     if (exportTask.running) return;
     setExportError('');
     setExportOpen(false);
     setExportTask({ running: true, percent: 2 });
     try {
-      const rows = libList.map((x) => ({ word: x.word, zh: x.zh || '', phonetic: x.phonetic || '' }));
+      const rows = libList.map((x) => ({ word: x.word, zh: x.zh || '', phonetic: x.phonetic || '', sentence: x.sentence || '', senZh: x.senZh || '' }));
       const r = await api.vocabExport({
         format: exportFormat,
         rows,
-        fields: { phonetic: exportPhonetic, meaning: exportMeaning },
+        fields: { phonetic: exportPhonetic, meaning: exportMeaning, audio: exportFormat === 'anki' && exportAudio },
         targetPath: exportPath.trim(),
       });
       if (r && r.ok) {
         setExportTask({ running: false, percent: 100 });
-        notify(`已导出 ${r.count} 个单词：${r.path}`, 'info');
+        notify(
+          r.mediaDir
+            ? tr('已导出 {a} 个单词（{b} 个发音）：{c}。在 Anki 里「文件 → 导入」这个 txt，再把 {d} 里的 mp3 复制到 Anki 的 collection.media 文件夹', { a: r.count, b: r.audioCount, c: r.path, d: r.mediaDir })
+            : exportFormat === 'anki'
+              ? tr('已导出 {a} 个单词：{b}。在 Anki 里「文件 → 导入」即可', { a: r.count, b: r.path })
+              : tr('已导出 {a} 个单词：{b}', { a: r.count, b: r.path }),
+          'info',
+        );
         setTimeout(() => setExportTask({ running: false, percent: 0 }), 1500);
       } else if (r && r.canceled) {
         setExportTask({ running: false, percent: 0 });
         setExportOpen(true);
-        setExportError('已取消导出');
+        setExportError(tr('已取消导出'));
       } else {
         setExportTask({ running: false, percent: 0 });
         setExportOpen(true);
-        setExportError('导出没有完成，请重试');
+        setExportError(tr('导出没有完成，请重试'));
       }
     } catch (e) {
       setExportTask({ running: false, percent: 0 });
       setExportOpen(true);
-      setExportError('导出失败：' + (e.message || '未知错误'));
+      setExportError(tr('导出失败：') + (e.message || tr('未知错误')));
     }
   }
 
@@ -518,9 +627,15 @@ export default function VocabView() {
     <div className="vocab-page">
       <div className="spell-head vocab-head">
         <div className="seg-tabs">
-          <button className={`seg-tab ${tab === 'study' ? 'active' : ''}`} onClick={() => setTab('study')}>背单词</button>
+          <button className={`seg-tab ${tab === 'study' ? 'active' : ''}`} onClick={() => setTab('study')}>{tr('背单词')}</button>
           <button className={`seg-tab ${tab === 'library' ? 'active' : ''}`} onClick={() => setTab('library')}>
-            生词库（{bankList.length}）
+            {tr('生词库（{a}）', { a: bankList.length })}
+          </button>
+          <button className={`seg-tab mistakes-tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>
+            {tr('错题本')}
+          </button>
+          <button className={`seg-tab mywords-tab ${tab === 'mywords' ? 'active' : ''}`} onClick={() => setTab('mywords')}>
+            {tr('我的难词')}
           </button>
         </div>
         <div className="spell-head-right">
@@ -528,63 +643,94 @@ export default function VocabView() {
             className={`btn sm vocab-import-btn ${importTask.running ? 'running' : ''}`}
             onClick={importWords}
             disabled={busy}
-            title={importTask.running ? '正在导入并补全音标/释义，全部完成后才算导入完成' : '从文件导入生词'}
+            title={importTask.running ? tr('正在导入并补全音标/释义，全部完成后才算导入完成') : tr('从文件导入生词')}
           >
             {importTask.running ? (
               <>
                 <span className="vocab-import-fill" style={{ width: `${importTask.percent}%` }} />
-                <span className="vocab-import-label">导入中 {importTask.percent}%</span>
+                <span className="vocab-import-label">{tr('导入中 {a}%', { a: importTask.percent })}</span>
               </>
             ) : (
-              <><IconUpload size={12} /> 从文件导入生词</>
+              <><IconUpload size={12} /> {tr('从文件导入生词')}</>
             )}
           </button>
           <button
             className={`btn sm vocab-export-btn ${exportTask.running ? 'running' : ''}`}
             onClick={openExport}
             disabled={!libList.length || exportTask.running}
-            title={exportTask.running ? '正在后台导出，不影响使用其他功能' : '导出单词本'}
+            title={exportTask.running ? tr('正在后台导出，不影响使用其他功能') : tr('导出单词本')}
           >
             {exportTask.running ? (
               <>
                 <span className="vocab-export-fill" style={{ width: `${exportTask.percent}%` }} />
-                <span className="vocab-export-label">导出中 {exportTask.percent}%</span>
+                <span className="vocab-export-label">{tr('导出中 {a}%', { a: exportTask.percent })}</span>
               </>
             ) : (
-              <><IconDownload size={12} /> 导出单词本</>
+              <><IconDownload size={12} /> {tr('导出单词本')}</>
             )}
           </button>
         </div>
       </div>
 
-      {tab === 'study' ? (
+      {tab === 'mywords' ? (
+        <MyWordsView bank={bank} voice={storeVoice()} rate={rate} onAdded={reload} />
+      ) : tab === 'mistakes' ? (
+        <MistakesView voice={storeVoice()} rate={rate} />
+      ) : tab === 'study' ? (
         <>
           <div className="vocab-bar">
-            <span className="ctrl-label">背的顺序</span>
-            <select className="mini-select" value={order} onChange={(e) => setOrder(e.target.value)}>
-              {ORDERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            <span className="ctrl-label">{tr('词源')}</span>
+            <select className="mini-select wordlist-select" value={source} onChange={(e) => setSource(e.target.value)} title={tr('背自己的生词库，或者按考试词表学新词')}>
+              <option value="bank">{tr('我的生词库（{a}）', { a: bankList.length })}</option>
+              {lists.filter((l) => l.count).map((l) => (
+                <option key={l.tag} value={l.tag}>{l.name}（{l.count}）</option>
+              ))}
             </select>
-            <span className="ctrl-label">背几个</span>
+            <span className="ctrl-label">{tr('复习内容')}</span>
+            <select className="mini-select kind-select" value={studyKind} onChange={(e) => setStudyKind(e.target.value)} title={tr('单词和整句 / 短语表达分开复习；整句表达来自「更地道的说法」等手动加入的内容')}>
+              <option value="word">{tr('单词')}</option>
+              <option value="phrase">{tr('整句 / 短语表达（{a}）', { a: bankList.filter((x) => /\s/.test(String(x.word || '').trim())).length })}</option>
+              <option value="all">{tr('单词 + 表达')}</option>
+            </select>
+            <span className="ctrl-label">{tr('背的顺序')}</span>
+            <select className="mini-select order-select" value={order} onChange={(e) => setOrder(e.target.value)} disabled={source !== 'bank'} title={source !== 'bank' ? tr('按词表学新词时按词频从常用到少用') : ''}>
+              {ORDERS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
+            </select>
+            <span className="ctrl-label">{tr('题型')}</span>
+            <select
+              className="mini-select quiz-type-select"
+              value={quizType}
+              onChange={(e) => useStore.getState().patchSettings({ quizType: e.target.value }).catch(() => {})}
+              title={tr('认词 + 拼写是原来的玩法；选择题用数字键 1–4 作答')}
+            >
+              {QUIZ_TYPES.map((t) => <option key={t.key} value={t.key}>{tr(t.label)}</option>)}
+            </select>
+            <span className="ctrl-label">{tr('背几个')}</span>
             <input
               className="mini-num"
               type="number" min={1} max={9999}
               value={goal}
               onChange={(e) => setGoal(parseInt(e.target.value, 10) || 1)}
-              title="输入这次要背多少个单词"
+              title={tr('输入这次要背多少个单词')}
             />
             <button className="btn primary sm" onClick={buildSession}>
-              <IconShuffle size={12} /> 开始
+              <IconShuffle size={12} /> {tr('开始')}
             </button>
-            <button className="btn sm" onClick={cancelSession} disabled={!session.length} title="结束这次背单词，回到开始页">
-              取消
+            <button className="btn sm" onClick={cancelSession} disabled={!session.length} title={tr('结束这次背单词，回到开始页')}>
+              {tr('取消')}
             </button>
+            {srsInfo ? (
+              <span className="srs-today" title={tr('FSRS 间隔重复：今天到期要复习的词 / 今天还能学的新词')}>
+                今日待复习 <b>{srsInfo.dueNow}</b> {tr('· 新词')} <b>{Math.min(srsInfo.newLeft, srsInfo.new)}</b>
+              </span>
+            ) : null}
             <span className="bar-sep" />
             <button
               className={`toggle ${settings && settings.autoSpeakVocab ? 'on' : ''}`}
               onClick={() => useStore.getState().patchSettings({ autoSpeakVocab: !(settings && settings.autoSpeakVocab) }).catch(() => {})}
-              title="打开后每换一个词自动播报；关闭时点播放键才读"
+              title={tr('打开后每换一个词自动播报；关闭时点播放键才读')}
             >
-              <IconPlay size={11} /> 自动播报 {settings && settings.autoSpeakVocab ? '开' : '关'}
+              <IconPlay size={11} /> 自动播报 {settings && settings.autoSpeakVocab ? tr('开') : tr('关')}
             </button>
             <div className="rate-chips small" style={{ marginLeft: 'auto' }}>
               {[0.5, 0.75, 1, 1.25, 1.5].map((r) => (
@@ -595,62 +741,81 @@ export default function VocabView() {
             </div>
           </div>
 
+          {listProgress ? (
+            <div className="wordlist-progress" title={tr('词表收词口径来自 ECDICT，和官方大纲不完全一致')}>
+              <span className="wl-name">{(lists.find((l) => l.tag === source) || {}).name}</span>
+              <div className="wl-bar">
+                <i className="wl-mastered" style={{ width: `${(listProgress.mastered / Math.max(1, listProgress.total)) * 100}%` }} />
+                <i className="wl-learning" style={{ width: `${(listProgress.learning / Math.max(1, listProgress.total)) * 100}%` }} />
+              </div>
+              <span>{tr('已掌握 {a} · 学习中 {b} · 共 {c}', { a: listProgress.mastered, b: listProgress.learning, c: listProgress.total })}</span>
+            </div>
+          ) : null}
+
           {finished ? (
             <div className="spell-card vocab-summary">
-              <div className="empty-title" style={{ fontSize: 17 }}>这一轮背完了</div>
+              <div className="empty-title" style={{ fontSize: 17 }}>{tr('这一轮背完了')}</div>
               <div className="summary-grid">
-                <div><div className="stat-num">{session.length}</div><div className="stat-label">本次目标</div></div>
-                <div><div className="stat-num" style={{ color: 'var(--green)' }}>{stats.correct}</div><div className="stat-label">拼对</div></div>
-                <div><div className="stat-num" style={{ color: 'var(--amber)' }}>{stats.unknown + stats.wrong}</div><div className="stat-label">不认识 / 拼错</div></div>
-                <div><div className="stat-num">{accuracy}%</div><div className="stat-label">正确率</div></div>
+                <div><div className="stat-num">{session.length}</div><div className="stat-label">{tr('本次目标')}</div></div>
+                <div><div className="stat-num" style={{ color: 'var(--green)' }}>{stats.correct}</div><div className="stat-label">{tr('拼对')}</div></div>
+                <div><div className="stat-num" style={{ color: 'var(--amber)' }}>{stats.unknown + stats.wrong}</div><div className="stat-label">{tr('不认识 / 拼错')}</div></div>
+                <div><div className="stat-num">{accuracy}%</div><div className="stat-label">{tr('正确率')}</div></div>
               </div>
               <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
-                <button className="btn primary" onClick={buildSession}>再背一轮</button>
-                <button className="btn" onClick={() => setTab('library')}>去生词库看看</button>
+                <button className="btn primary" onClick={buildSession}>{tr('再背一轮')}</button>
+                <button className="btn" onClick={() => setTab('library')}>{tr('去生词库看看')}</button>
               </div>
             </div>
           ) : !cur ? (
             <div className="spell-card">
               <div className="empty-title" style={{ fontSize: 15 }}>
-                {bankList.length ? '准备好了就开始' : '生词库还是空的'}
+                {bankList.length ? tr('准备好了就开始') : tr('生词库还是空的')}
               </div>
               <div className="empty-hint">
                 {bankList.length
-                  ? `生词库里有 ${bankList.length} 个词。选好「背的顺序」和「背几个」，点上面的「开始背」就行。`
-                  : '可以从文件导入生词（txt / pdf / word / csv），或者在「听写拼写」里拼错几个词，它们会自动进来。'}
+                  ? tr('生词库里有 {a} 个词。选好「背的顺序」和「背几个」，点上面的「开始背」就行。', { a: bankList.length })
+                  : tr('可以从文件导入生词（txt / pdf / word / csv），或者在「听写拼写」里拼错几个词，它们会自动进来。')}
               </div>
               <div style={{ marginTop: 16 }} className="inline empty-actions">
                 {bankList.length ? (
-                  <button className="btn primary" onClick={buildSession}>开始</button>
+                  <button className="btn primary" onClick={buildSession}>{tr('开始')}</button>
                 ) : (
-                  <button className="btn primary" onClick={importWords} disabled={busy}>从文件导入生词</button>
+                  <button className="btn primary" onClick={importWords} disabled={busy}>{tr('从文件导入生词')}</button>
                 )}
-                <button className="btn" onClick={() => setTab('library')}>打开生词库</button>
+                <button className="btn" onClick={() => setTab('library')}>{tr('打开生词库')}</button>
               </div>
             </div>
           ) : (
             <div className="spell-card vocab-card">
               <div className="spell-top">
-                <span>第 {pos + 1} / {session.length} 个</span>
+                <span>{tr('第 {a} / {b} 个', { a: pos + 1, b: session.length })}</span>
                 <div className="spell-progress"><div style={{ width: `${(progress / Math.max(1, session.length)) * 100}%` }} /></div>
-                <span>已背 {progress}</span>
-                {cur.wrong ? <span className="tag-bank">不认识 {cur.wrong} 次</span> : null}
+                <span>{tr('已背 {a}', { a: progress })}</span>
+                {cur.fsrs ? <span className="tag-srs" title={tr('FSRS 间隔重复：这是一个到期复习的词')}>{tr('复习')}</span> : <span className="tag-srs new" title={tr('第一次学的新词')}>{tr('新词')}</span>}
+                {cur.wrong ? <span className="tag-bank">{tr('不认识 {a} 次', { a: cur.wrong })}</span> : null}
               </div>
 
+              {phase === 'ask' && quizType !== 'spell' && (question || quizLoading) ? (
+                question ? (
+                  <ChoiceCard question={question} onPick={onQuizPick} onPlay={() => playWord(cur.word)} />
+                ) : (
+                  <div className="quiz-card"><div className="quiz-title">{tr('出题中…')}</div></div>
+                )
+              ) : (
               <div className={`vocab-ask ${phase === 'ask' ? 'ask' : ''}`}>
                 <div className="vocab-ask-row">
-                  <button className="spell-btn vocab-play" onClick={() => playWord(cur.word)} title="点一下听发音">
+                  <button className="spell-btn vocab-play" onClick={() => playWord(cur.word)} title={tr('点一下听发音')}>
                     <IconVolume size={18} />
                   </button>
                   {phase === 'ask' ? (
                     <div className="vocab-peek">
                       <span className={`vocab-peek-text ${askShowDef ? '' : 'masked'}`}>
-                        {(askDetail && ((askDetail.defs && askDetail.defs[0]) || askDetail.zh)) || '查词中…'}
+                        {(askDetail && ((askDetail.defs && askDetail.defs[0]) || askDetail.zh)) || tr('查词中…')}
                       </span>
                       <button
                         className="icon-btn peek-eye"
                         onClick={() => setAskShowDef((v) => !v)}
-                        title={askShowDef ? '遮住释义' : '提示：先看一个中文意思'}
+                        title={askShowDef ? tr('遮住释义') : tr('提示：先看一个中文意思')}
                       >
                         <IconEye size={13} />
                       </button>
@@ -659,35 +824,36 @@ export default function VocabView() {
                 </div>
                 {phase === 'ask' ? (
                   <>
-                    <div className="vocab-ask-title">你认识这个单词吗？</div>
+                    <div className="vocab-ask-title">{tr('你认识这个单词吗？')}</div>
                     <div className="known-split">
-                      <button className="known-half known" onClick={markKnown} title={`认识，去拼写（${keys.known}）`}>
-                        认识
+                      <button className="known-half known" onClick={markKnown} title={tr('认识，去拼写（{a}）', { a: keys.known })}>
+                        {tr('认识')}
                       </button>
-                      <button className="known-half unknown" onClick={() => openAnswer('unknown')} title={`不认识，直接看释义（${keys.unknown}）`}>
-                        不认识
+                      <button className="known-half unknown" onClick={() => openAnswer('unknown')} title={tr('不认识，直接看释义（{a}）', { a: keys.unknown })}>
+                        {tr('不认识')}
                       </button>
                     </div>
                   </>
                 ) : null}
               </div>
+              )}
 
               {phase === 'spell' ? (
                 <>
                   <div className="vocab-spell-hint">
-                    <div>听发音，把这个单词拼出来</div>
-                    <div className="wrong-left">还可以再试 {Math.max(0, wrongLimit - attempts)} 次</div>
+                    <div>{tr('听发音，把这个单词拼出来')}</div>
+                    <div className="wrong-left">{tr('还可以再试 {a} 次', { a: Math.max(0, wrongLimit - attempts) })}</div>
                   </div>
                   <div className="spell-input-row">
                     <input
                       ref={inputRef}
                       className="spell-input"
-                      placeholder="输入你听到的单词…"
+                      placeholder={tr('输入你听到的单词…')}
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') submitSpell(); }}
                     />
-                    <button className="btn primary" onClick={submitSpell} disabled={!input.trim()}>检查</button>
+                    <button className="btn primary" onClick={submitSpell} disabled={!input.trim()}>{tr('检查')}</button>
                   </div>
                 </>
               ) : null}
@@ -695,42 +861,49 @@ export default function VocabView() {
               {phase === 'reveal' ? (
                 <div className="spell-result">
                   {result && result.ok && (
-                    <button className="easy-btn" onClick={deleteCurrent} title={`从生词库移除（${keys.tooEasy}）`}>
-                      太简单了！
-                    </button>
+                    <div className="easy-actions">
+                      <button className="easy-btn" onClick={markEasy} disabled={result.easy} title={tr('标为简单，隔更久再出现（{a}）', { a: keys.tooEasy })}>
+                        {result.easy ? tr('已标为简单') : tr('太简单了！')}
+                      </button>
+                      <button className="btn ghost sm" onClick={deleteCurrent} title={tr('从生词库移除，以后不再出现')}>
+                        {tr('移出生词本')}
+                      </button>
+                    </div>
                   )}
                   <div className={`result-banner ${result && result.ok ? 'right' : 'wrong'}`}>
                     {result && result.ok ? <IconCheck size={16} /> : <IconClose size={16} />}
-                    {result && result.ok
-                      ? '拼写正确，记住它'
-                      : (result && result.reason === 'unknown' ? '不认识没关系，看看怎么记' : '这个词还没拼对，看看怎么记')}
+                    {result && result.quiz
+                      ? (result.ok ? tr('选对了，记住它') : tr('选错了，看看正确答案'))
+                      : result && result.ok
+                      ? tr('拼写正确，记住它')
+                      : (result && result.reason === 'unknown' ? tr('不认识没关系，看看怎么记') : tr('这个词还没拼对，看看怎么记'))}
                   </div>
 
                   <div className="vocab-word">
                     <span className="vocab-main">{cur.word}</span>
                     {detail && detail.phonetic ? <span className="vocab-ph">{detail.phonetic}</span> : null}
-                    <button className="icon-btn" onClick={() => playWord(cur.word)} title="再听一遍单词"><IconVolume size={14} /></button>
+                    <button className="icon-btn" onClick={() => playWord(cur.word)} title={tr('再听一遍单词')}><IconVolume size={14} /></button>
                   </div>
 
                   <div className="vocab-block">
-                    <div className="vocab-label">词性 + 中文意思</div>
+                    <div className="vocab-label">{tr('词性 + 中文意思')}</div>
                     <div className="vocab-text">
                       {detail && detail.defs && detail.defs.length
                         ? detail.defs.slice(0, 2).map((x, i) => <div key={i}>{x}</div>)
-                        : (detail && detail.zh ? detail.zh : (loadingDetail ? '查词典中…' : '（词典没查到，检查网络）'))}
+                        : (detail && detail.zh ? detail.zh : (loadingDetail ? tr('查词典中…') : tr('（词典没查到，检查网络）')))}
                     </div>
                   </div>
 
                   {detail && detail.mnemonic && (
                     <div className="vocab-block">
-                      <div className="vocab-label">联想记忆</div>
+                      <div className="vocab-label">{tr('联想记忆')}</div>
                       <div className="vocab-text">{detail.mnemonic}</div>
                     </div>
                   )}
 
                   {detail && detail.family && detail.family.length > 0 && (
                     <div className="vocab-block">
-                      <div className="vocab-label">单词派生</div>
+                      <div className="vocab-label">{tr('单词派生')}</div>
                       <div className="word-diff">
                         {detail.family.map((w) => <span className="word-chip ok" key={w}>{w}</span>)}
                       </div>
@@ -739,10 +912,10 @@ export default function VocabView() {
 
                   {detail && detail.example && (
                     <div className="vocab-block">
-                      <div className="vocab-label">例句</div>
+                      <div className="vocab-label">{tr('例句')}</div>
                       <div className="vocab-text en">
                         {detail.example}
-                        <button className="icon-btn inline-audio" onClick={() => playExample(detail.example)} title="播放例句">
+                        <button className="icon-btn inline-audio" onClick={() => playExample(detail.example)} title={tr('播放例句')}>
                           <IconPlay size={11} />
                         </button>
                       </div>
@@ -752,7 +925,7 @@ export default function VocabView() {
 
                   {detail && detail.sentence && (
                     <div className="vocab-block">
-                      <div className="vocab-label">导入原文</div>
+                      <div className="vocab-label">{tr('导入原文')}</div>
                       <div className="vocab-text en">{detail.sentence}</div>
                       {detail.senZh ? <div className="vocab-sub">{detail.senZh}</div> : null}
                     </div>
@@ -762,12 +935,12 @@ export default function VocabView() {
                     <button
                       className="btn sm"
                       onClick={() => { setPhase('spell'); setInput(''); setTimeout(() => inputRef.current && inputRef.current.focus(), 30); }}
-                      title={`重写一遍（${keys.rewrite}）`}
+                      title={tr('重写一遍（{a}）', { a: keys.rewrite })}
                     >
-                      重写一遍
+                      {tr('重写一遍')}
                     </button>
                     <button className="btn primary sm" onClick={nextWord}>
-                      {pos + 1 >= session.length ? '完成' : '下一个'} <IconNext size={12} />
+                      {pos + 1 >= session.length ? tr('完成') : tr('下一个')} <IconNext size={12} />
                     </button>
                   </div>
                 </div>
@@ -781,26 +954,26 @@ export default function VocabView() {
             <div className="vocab-search">
               <IconSearch size={12} />
               <input
-                placeholder="搜索生词"
+                placeholder={tr('搜索生词')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
             <select className="mini-select" value={libKind} onChange={(e) => { setLibKind(e.target.value); setPage(1); }}>
-              <option value="all">全部内容</option>
-              <option value="word">全单词</option>
-              <option value="phrase">全短语</option>
+              <option value="all">{tr('全部内容')}</option>
+              <option value="word">{tr('全单词')}</option>
+              <option value="phrase">{tr('全短语')}</option>
             </select>
             <select className="mini-select" value={libSort} onChange={(e) => { setLibSort(e.target.value); setPage(1); }}>
-              {LIB_SORTS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+              {LIB_SORTS.map((x) => <option key={x.key} value={x.key}>{tr(x.label)}</option>)}
             </select>
             <div className="seg-tabs">
-              <button className={`seg-tab ${mask === 'word' ? 'active' : ''}`} onClick={() => setMask('word')}>遮挡单词</button>
-              <button className={`seg-tab ${mask === 'meaning' ? 'active' : ''}`} onClick={() => setMask('meaning')}>遮挡释义</button>
-              <button className={`seg-tab ${mask === 'none' ? 'active' : ''}`} onClick={() => setMask('none')}>不遮挡</button>
+              <button className={`seg-tab ${mask === 'word' ? 'active' : ''}`} onClick={() => setMask('word')}>{tr('遮挡单词')}</button>
+              <button className={`seg-tab ${mask === 'meaning' ? 'active' : ''}`} onClick={() => setMask('meaning')}>{tr('遮挡释义')}</button>
+              <button className={`seg-tab ${mask === 'none' ? 'active' : ''}`} onClick={() => setMask('none')}>{tr('不遮挡')}</button>
             </div>
             <button className="btn sm" onClick={removeSelected} disabled={!selected.length}>
-              <IconTrash size={12} /> 删除 {selected.length ? `(${selected.length})` : ''}
+              <IconTrash size={12} /> {tr('删除')} {selected.length ? `(${selected.length})` : ''}
             </button>
           </div>
 
@@ -809,11 +982,11 @@ export default function VocabView() {
               <span className="bank-check">
                 <input type="checkbox" checked={pageWords().length > 0 && pageWords().every((w) => selected.includes(w))} onChange={toggleAllOnPage} />
               </span>
-              {['单词', '音标', '词性 / 中文意思', '熟悉度', '加入时间'].map((label, idx) => (
+              {[tr('单词'), tr('音标'), tr('词性 / 中文意思'), tr('熟悉度'), tr('加入时间')].map((label, idx) => (
                 <span className="bank-th" key={label}>
                   {label}
                   {idx < 4 && (
-                    <span className="col-resize" onMouseDown={(e) => startResize(idx + 1, e)} title="拖动调整列宽" />
+                    <span className="col-resize" onMouseDown={(e) => startResize(idx + 1, e)} title={tr('拖动调整列宽')} />
                   )}
                 </span>
               ))}
@@ -834,7 +1007,7 @@ export default function VocabView() {
                   </span>
                   <div
                     className={`bank-word ${showWord ? '' : 'masked'}`}
-                    title={showWord ? '点击发音' : '点击显示单词'}
+                    title={showWord ? tr('点击发音') : tr('点击显示单词')}
                     onClick={() => {
                       if (!showWord) setRevealed((m) => ({ ...m, [w.word]: true }));
                       else playWord(w.word);
@@ -852,14 +1025,14 @@ export default function VocabView() {
                     onClick={() => setRevealed((m) => ({ ...m, [w.word]: true }))}
                   >
                     <div className="bank-zh">{full}</div>
-                    {long ? <button className="zh-more" title="展开完整释义" onClick={(e) => { e.stopPropagation(); setZhTip(w.word); }}>…</button> : null}
+                    {long ? <button className="zh-more" title={tr('展开完整释义')} onClick={(e) => { e.stopPropagation(); setZhTip(w.word); }}>…</button> : null}
                     {showMeaning && zhTip === w.word && long ? (
                       <div className="bank-zh-pop">{full}</div>
                     ) : null}
                   </div>
                   <div className="bank-fam">
-                    <span className="tag-warn">不认识 {w.wrong || 0}</span>
-                    <span className="tag-bank">看过 {w.peek || 0}</span>
+                    <span className="tag-warn">{tr('不认识 {a}', { a: w.wrong || 0 })}</span>
+                    <span className="tag-bank">{tr('看过 {a}', { a: w.peek || 0 })}</span>
                   </div>
                   <div className="bank-added">{(w.createdAt || '').slice(0, 10) || '—'}</div>
                 </div>
@@ -867,21 +1040,21 @@ export default function VocabView() {
             })}
             {!libList.length && (
               <div className="bank-empty">
-                {search ? '没有匹配的生词' : '生词本还是空的，先导入一些单词吧！'}
+                {search ? tr('没有匹配的生词') : tr('生词本还是空的，先导入一些单词吧！')}
               </div>
             )}
           </div>
 
           {allWordsMode ? (
             <div className="pager">
-              <span>共 {libList.length} 词 · 全部显示，滚轮往下浏览</span>
+              <span>{tr('共 {a} 词 · 全部显示，滚轮往下浏览', { a: libList.length })}</span>
             </div>
           ) : (
             <div className="pager">
-              <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
-              <span>{page} / {pageCount} 页 · 共 {libList.length} 词</span>
-              <button className="btn sm" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>下一页</button>
-              <span className="hint-inline">每页 {pageSize} 词（设置里可改）</span>
+              <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr('上一页')}</button>
+              <span>{tr('{a} / {b} 页 · 共 {c} 词', { a: page, b: pageCount, c: libList.length })}</span>
+              <button className="btn sm" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>{tr('下一页')}</button>
+              <span className="hint-inline">{tr('每页 {a} 词（设置里可改）', { a: pageSize })}</span>
             </div>
           )}
         </>
@@ -890,40 +1063,44 @@ export default function VocabView() {
       {exportOpen && (
         <div className="modal-mask" onClick={() => setExportOpen(false)}>
           <div className="modal export-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">导出设置</div>
+            <div className="modal-title">{tr('导出设置')}</div>
             <div className="export-row">
-              <div className="export-label">导出格式</div>
+              <div className="export-label">{tr('导出格式')}</div>
               <div className="export-choices">
                 <button className={`choice ${exportFormat === 'csv' ? 'on' : ''}`} onClick={() => setExportFormat('csv')}>CSV</button>
                 <button className={`choice ${exportFormat === 'txt' ? 'on' : ''}`} onClick={() => setExportFormat('txt')}>TXT</button>
+                <button className={`choice export-anki ${exportFormat === 'anki' ? 'on' : ''}`} onClick={() => setExportFormat('anki')} title={tr('Anki 2.1.55 及以上可以直接导入：正面单词 + 音标 + 发音，背面释义 + 例句')}>Anki</button>
               </div>
             </div>
             <div className="export-row export-path-row">
-              <div className="export-label">导出路径</div>
+              <div className="export-label">{tr('导出路径')}</div>
               <div className="export-path">
                 <input
                   className="export-path-input"
                   value={exportPath}
-                  placeholder="选择或直接输入导出目录"
+                  placeholder={tr('选择或直接输入导出目录')}
                   onChange={(e) => { setExportPath(e.target.value); setExportError(''); }}
                 />
-                <button className="btn sm" onClick={pickExportDir}>选择目录</button>
+                <button className="btn sm" onClick={pickExportDir}>{tr('选择目录')}</button>
               </div>
             </div>
             <div className="export-row">
-              <div className="export-label">导出项</div>
+              <div className="export-label">{tr('导出项')}</div>
               <div className="export-checks">
-                <label className="ck"><input type="checkbox" checked disabled /> 英文单词（必选）</label>
-                <label className="ck"><input type="checkbox" checked={exportPhonetic} onChange={(e) => setExportPhonetic(e.target.checked)} /> 音标</label>
-                <label className="ck"><input type="checkbox" checked={exportMeaning} onChange={(e) => setExportMeaning(e.target.checked)} /> 中文意思</label>
+                <label className="ck"><input type="checkbox" checked disabled /> {tr('英文单词（必选）')}</label>
+                <label className="ck"><input type="checkbox" checked={exportPhonetic} onChange={(e) => setExportPhonetic(e.target.checked)} /> {tr('音标')}</label>
+                <label className="ck"><input type="checkbox" checked={exportMeaning} onChange={(e) => setExportMeaning(e.target.checked)} /> {tr('中文意思')}</label>
+                {exportFormat === 'anki' && (
+                  <label className="ck export-audio"><input type="checkbox" checked={exportAudio} onChange={(e) => setExportAudio(e.target.checked)} /> {tr('单词发音（mp3，需联网合成）')}</label>
+                )}
               </div>
             </div>
-            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：生词本-日期.{exportFormat === 'txt' ? 'txt' : 'csv'}。音标和中文缺失时会在导出前自动补齐。</div>
+            <div className="export-tip">共 {libList.length} 个单词。文件名自动生成：{exportFormat === 'anki' ? tr('生词本-Anki-日期.txt（带例句和原句翻译，用 Anki「文件 → 导入」）') : tr('生词本-日期.{a}', { a: exportFormat === 'txt' ? 'txt' : 'csv' })}。音标和中文缺失时会在导出前自动补齐。</div>
             {exportError ? <div className="export-error">{exportError}</div> : null}
             <div className="modal-foot">
-              <button className="btn" onClick={startExport} title="关闭弹窗，导出放到后台继续，不影响其他操作">后台导出</button>
-              <button className="btn" onClick={() => setExportOpen(false)}>取消</button>
-              <button className="btn primary" onClick={startExport} disabled={exportTask.running}>导出</button>
+              <button className="btn" onClick={startExport} title={tr('关闭弹窗，导出放到后台继续，不影响其他操作')}>{tr('后台导出')}</button>
+              <button className="btn" onClick={() => setExportOpen(false)}>{tr('取消')}</button>
+              <button className="btn primary" onClick={startExport} disabled={exportTask.running}>{tr('导出')}</button>
             </div>
           </div>
         </div>
