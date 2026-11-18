@@ -8,9 +8,11 @@
 ### 第二阶段后续（2026-11-18 起）
 #### 新增
 - 翻译设置新增「允许使用公共翻译备用服务」开关（默认关）：关闭时大模型翻译失败就停下并提示，不会把文字发到公共服务；第一次开启前说明文字会发送到 MyMemory 和 Google。备用链补全为 大模型 → MyMemory → Google（之前只试到 MyMemory 就结束）（Q87）
+- AI 服务商预设新增 Claude（Anthropic）、Gemini（Google）、Grok（xAI），所有预设标「未验证」（没有真实 Key 测过）；AI 模型卡片写明是个人 API Key、费用由服务商向你收取，Key 的保存说明按真实状态显示（系统加密不可用时不再写「加密保存」）
 
 #### 修复
 - 插件来的链接检查：连不上、解析失败时显示「链接检查未完成」并让任务失败、可在队列里重试（之前静默放行）；检查请求和 yt-dlp 下载用同一份代理设置；解析到内网地址直接拒绝（Q86）
+- 英文界面用词统一：生词本 / 生词库 → My Vocabulary，错题本 → Mistake Review，自由复述 → Retelling；听写提示改为 Import a text or recording to start dictation practice.；词源 → 词表来源（Word list）、生成素材的「主题」→「话题」（Topic）、失爆统一为 Unreleased stop、新手引导写「准确度、流利度、音量」、雅思「Average of {n} assessed criteria」、难词听写「in priority order」、英文界面拼写统一用美式；日语设置说明区分素材语言和界面 / 讲解语言（Q61 抽查）
 
 ## [2.0.0-alpha.2] - 2026-11-18
 

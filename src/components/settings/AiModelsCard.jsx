@@ -112,19 +112,19 @@ export default function AiModelsCard({ notify }) {
       <h3>{tr('AI 模型')}</h3>
       <p className="setting-desc">
         {tr(
-          'AI 讲解、纠错、对话陪练、生成素材和「大模型翻译」都走这里。支持 DeepSeek、通义千问、豆包、Kimi、智谱、OpenAI，',
+          'AI 讲解、纠错、对话陪练、生成素材和「大模型翻译」都走这里。你自己选服务商（DeepSeek、通义千问、豆包、Kimi、智谱、OpenAI、Claude、Gemini、Grok 等，或本机运行的 Ollama 和任何 OpenAI 兼容接口）。',
         )}
-        {tr(
-          '以及本机运行的 Ollama（免费、离线）和任何 OpenAI 兼容接口。不配置也能正常使用其它功能。 API Key 加密保存在本机',
+        {tr('用的是你自己的个人 API Key，调用费用由服务商向你收取；本软件不提供也不代付。不配置也能正常使用其它功能。')}{' '}
+        {data.secrets && data.secrets.encrypted ? (
+          tr('API Key 加密保存在本机（Windows 凭据保护），不会写进设置文件；换电脑后需要重新填写。')
+        ) : (
+          <span className="ai-warn">
+            {tr(
+              'API Key 不会写进设置文件；这台电脑上系统加密不可用，所以只在本次运行期间保存在内存里，关掉程序后要重新填写。',
+            )}
+          </span>
         )}
-        {data.secrets && data.secrets.encrypted ? tr('（Windows 凭据保护）') : ''}
-        {tr('，不会写进设置文件；换电脑后需要重新填写。')}
       </p>
-      {data.secrets && !data.secrets.encrypted ? (
-        <p className="setting-desc ai-warn">
-          {tr('这台电脑上系统加密不可用：Key 只在本次运行期间有效，不会写进磁盘，关掉程序后要重新填。')}
-        </p>
-      ) : null}
 
       {providers.length ? (
         <div className="ai-list">
@@ -190,7 +190,10 @@ export default function AiModelsCard({ notify }) {
               onChange={(e) => setEdit({ ...edit, provider: { ...edit.provider, baseUrl: e.target.value } })}
             />
           </Field>
-          <Field label={tr('模型名')} help={presetOf(edit.provider.preset).hint || ''}>
+          <Field
+            label={tr('模型名')}
+            help={presetOf(edit.provider.preset).hint ? tr(presetOf(edit.provider.preset).hint) : ''}
+          >
             <input
               type="text"
               value={edit.provider.model}
@@ -225,6 +228,7 @@ export default function AiModelsCard({ notify }) {
               {presets.map((p) => (
                 <option key={p.preset} value={p.preset}>
                   {p.name}
+                  {p.verified ? '' : tr('（未验证）')}
                 </option>
               ))}
             </select>
@@ -232,6 +236,9 @@ export default function AiModelsCard({ notify }) {
               {tr('添加')}
             </button>
           </div>
+          <p className="setting-desc ai-unverified">
+            {tr('标「未验证」的服务按 OpenAI 兼容协议实现，还没有用真实 Key 测过；加好后可以点「测试」试一下。')}
+          </p>
         </Field>
       )}
 

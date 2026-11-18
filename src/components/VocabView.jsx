@@ -679,7 +679,7 @@ export default function VocabView() {
       ) : tab === 'study' ? (
         <>
           <div className="vocab-bar">
-            <span className="ctrl-label">{tr('词源')}</span>
+            <span className="ctrl-label">{tr('词表来源')}</span>
             <select className="mini-select wordlist-select" value={source} onChange={(e) => setSource(e.target.value)} title={tr('背自己的生词库，或者按考试词表学新词')}>
               <option value="bank">{tr('我的生词库（{a}）', { a: bankList.length })}</option>
               {lists.filter((l) => l.count).map((l) => (
