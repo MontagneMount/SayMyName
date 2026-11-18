@@ -195,10 +195,13 @@ async function translateTexts(texts, settings, { onProgress, llm, lang = 'en' } 
     firstError = firstError || e;
   }
 
-  // 主通道失败的句子（整体失败或单句失败）换备用通道再试一次
-  pending = pending.filter((i) => !results[i]);
-  const alt = provider === 'mymemory' ? 'google' : 'mymemory';
-  if (pending.length) {
+  // 主通道失败的句子（整体失败或单句失败）按备用链依次再试：大模型 → MyMemory → Google。
+  // Q87：主通道是大模型时，只有用户打开「允许使用公共翻译备用服务」才会把文字发给公共服务；
+  // 主通道本来就是公共服务（MyMemory / Google）时，文字已经发给公共服务了，两家之间互为备用。
+  const chain = fallbackChain(provider, settings);
+  for (const alt of chain) {
+    pending = pending.filter((i) => !results[i]);
+    if (!pending.length) break;
     try {
       await runFree(alt, pending, false);
     } catch (e2) {
@@ -207,10 +210,17 @@ async function translateTexts(texts, settings, { onProgress, llm, lang = 'en' } 
   }
 
   const failed = results.filter((r) => !r).length;
-  const prov = used.has(provider) || !used.size ? provider : alt;
+  const prov = used.has(provider) || !used.size ? provider : [...used].pop();
   const out = { texts: results, provider: prov, failed };
   if (failed && firstError) out.error = firstError.message || String(firstError);
+  if (failed && provider === 'llm' && !chain.length) out.fallbackOff = true;
   return out;
 }
 
-module.exports = { translateTexts, myMemoryOne, googleOne, llmBatch, chatVia };
+/** 备用链：llm → [mymemory, google]（要用户允许）；mymemory → [google]；google → [mymemory] */
+function fallbackChain(provider, settings = {}) {
+  if (provider === 'llm') return settings.allowPublicTranslateFallback ? ['mymemory', 'google'] : [];
+  return [provider === 'mymemory' ? 'google' : 'mymemory'];
+}
+
+module.exports = { fallbackChain, translateTexts, myMemoryOne, googleOne, llmBatch, chatVia };

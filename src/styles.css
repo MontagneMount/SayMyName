@@ -1966,3 +1966,18 @@ textarea:focus-visible,
 .retell-score-cov .retell-total { color: var(--amber); }
 .sentence-row .score-slot { cursor: default; }
 .row-tap:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 8px; }
+
+/* Q87 公共翻译备用服务：开关 + 首次开启前的说明 */
+.check-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.public-tr-ack {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.public-tr-ack p { margin: 0 0 6px; }
+.public-tr-ack ul { margin: 0 0 8px; padding-left: 20px; }

@@ -1433,6 +1433,63 @@ module.exports = [
     expect: `document.querySelector('.learn-lang').value === 'en' && document.querySelectorAll('.learn-lang option').length === 2 && !document.querySelector('.learn-lang-asr') && window.__llJa === true`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // Q87：公共翻译备用服务开关——第一次开启前先说明文字会发到哪些服务，取消不开启，确认后才开启；关闭不再追问
+  {
+    name: 'public-translate',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      // 明暗两轮各跑一遍，先回到「从没开过」的状态
+      await window.__msStore.getState().patchSettings({ allowPublicTranslateFallback: false, publicTranslateAck: false });
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.public-tr-toggle'); i++) await sleep(100);
+      const tg = () => document.querySelector('.public-tr-toggle');
+      const st = async () => (await window.api.getSettings()).allowPublicTranslateFallback === true;
+      const r = { start: await st() };
+      tg().click();
+      await sleep(300);
+      r.ack = !!document.querySelector('.public-tr-ack');
+      r.ackText = document.querySelector('.public-tr-ack') ? document.querySelector('.public-tr-ack').textContent : '';
+      r.afterAsk = await st();
+      document.querySelector('.public-tr-cancel').click();
+      await sleep(300);
+      r.cancelled = !document.querySelector('.public-tr-ack') && !(await st()) && !tg().checked;
+      tg().click();
+      await sleep(300);
+      document.querySelector('.public-tr-ack').scrollIntoView({ block: 'center' });
+      window.__pt = r;
+    })()`,
+    wait: 300,
+    check: ['.public-tr-ack'],
+    expect: `window.__pt.start === false && window.__pt.ack && window.__pt.afterAsk === false && window.__pt.cancelled && /MyMemory/.test(window.__pt.ackText) && /Google/.test(window.__pt.ackText) && /Ollama/.test(window.__pt.ackText)`,
+    after: `document.querySelector('.public-tr-ok').click()`,
+  },
+  {
+    name: 'public-translate-on',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(400);
+      const s = await window.api.getSettings();
+      window.__pt2 = { on: s.allowPublicTranslateFallback === true, ack: s.publicTranslateAck === true, checked: document.querySelector('.public-tr-toggle').checked, panel: !!document.querySelector('.public-tr-ack') };
+      document.querySelector('.public-tr-toggle').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.public-tr-toggle'],
+    expect: `window.__pt2.on && window.__pt2.ack && window.__pt2.checked && !window.__pt2.panel`,
+    after: `document.querySelector('.public-tr-toggle').click()`,
+  },
+  {
+    name: 'public-translate-off',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(400);
+      const s = await window.api.getSettings();
+      window.__pt3 = { off: s.allowPublicTranslateFallback === false, ack: s.publicTranslateAck === true, checked: document.querySelector('.public-tr-toggle').checked, panel: !!document.querySelector('.public-tr-ack') };
+    })()`,
+    wait: 200,
+    check: ['.public-tr-toggle'],
+    expect: `window.__pt3.off && window.__pt3.ack && !window.__pt3.checked && !window.__pt3.panel`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
   // 设置页排版：全局快捷键的「开启」勾选框和自己的标题在同一项、顶端对齐（之前上下居中，看起来像属于「外观」）
   {
     name: 'settings-ghk-layout',

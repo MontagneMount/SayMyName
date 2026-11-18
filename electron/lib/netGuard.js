@@ -56,6 +56,15 @@ function isPrivateHostname(host) {
   return isPrivateIp(h);
 }
 
+/** 链接检查没做完（连不上、超时、解析失败）：不是「内网地址」，可以重试 */
+class LinkCheckIncomplete extends Error {
+  constructor(cause) {
+    const why = (cause && (cause.code || cause.message)) || String(cause || '');
+    super('链接检查未完成：' + why);
+    this.code = 'LINK_CHECK_INCOMPLETE';
+  }
+}
+
 /** 域名解析出的所有地址都必须是公网地址 */
 async function assertPublicHost(host, { lookup = dns.promises.lookup } = {}) {
   const h = String(host || '').replace(/^\[|\]$/g, '');
@@ -65,10 +74,10 @@ async function assertPublicHost(host, { lookup = dns.promises.lookup } = {}) {
   try {
     addrs = await lookup(h, { all: true, verbatim: true });
   } catch (e) {
-    throw new Error('无法解析这个网址的域名：' + ((e && e.code) || (e && e.message) || e));
+    throw new LinkCheckIncomplete(e);
   }
   const list = (Array.isArray(addrs) ? addrs : [addrs]).map((a) => (a && a.address) || a).filter(Boolean);
-  if (!list.length) throw new Error('无法解析这个网址的域名');
+  if (!list.length) throw new LinkCheckIncomplete('没有解析到地址');
   if (list.some(isPrivateIp)) throw new Error('这个网址解析到了本机或内网地址，不能导入');
   return list;
 }
@@ -96,8 +105,9 @@ async function checkPublicUrl(url, { fetchImpl = globalThis.fetch, lookup, maxHo
       r = await fetchImpl(u.toString(), { method: 'GET', redirect: 'manual', signal: ctrl.signal });
     } catch (e) {
       clearTimeout(t);
-      // 网络不通时交给后面的下载去报错；地址本身已经检查过
-      return u.toString();
+      // Q86：检查没做完就不放行（之前网络不通时静默跳过，检查走直连、下载走代理时检查会一直被跳过）。
+      // 任务失败后队列里有「重试」。
+      throw new LinkCheckIncomplete(e);
     }
     clearTimeout(t);
     try {
@@ -110,4 +120,4 @@ async function checkPublicUrl(url, { fetchImpl = globalThis.fetch, lookup, maxHo
   throw new Error('跳转次数太多');
 }
 
-module.exports = { isPrivateIp, isPrivateHostname, assertPublicHost, checkPublicUrl };
+module.exports = { LinkCheckIncomplete, isPrivateIp, isPrivateHostname, assertPublicHost, checkPublicUrl };

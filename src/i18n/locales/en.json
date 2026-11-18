@@ -1442,5 +1442,15 @@
   "关键词覆盖（本地计算）": "Keyword coverage (computed locally)",
   "命中 {a} / {b} 个关键词": "{a} / {b} keywords hit",
   "配音音色": "Voice",
-  "第 {a} 句": "Sentence {a}"
+  "第 {a} 句": "Sentence {a}",
+  "允许使用公共翻译备用服务": "Allow public translation as a fallback",
+  "关闭时，大模型翻译失败就停下并提示，不会把文字发到别处。开启后，失败的句子会依次交给 MyMemory、Google 再试。": "When off, a failed AI translation stops with an error and your text is not sent anywhere else. When on, failed sentences are retried with MyMemory, then Google.",
+  "大模型失败时用 MyMemory / Google 备用": "Use MyMemory / Google when the AI model fails",
+  "公共翻译备用服务说明": "About the public translation fallback",
+  "开启后，大模型翻译失败的句子原文会发送到：": "If you turn this on, the text of sentences the AI model fails to translate is sent to:",
+  "MyMemory（mymemory.translated.net，免费公共服务）": "MyMemory (api.mymemory.translated.net, free public service)",
+  "Google 翻译免费端点（translate.googleapis.com）": "Google Translate free endpoint (translate.googleapis.com)",
+  "这些是第三方公共服务，不是你自己的 AI 服务商，也不是本机。用本地 Ollama 是为了文字不出本机的话，建议保持关闭。": "These are third-party public services, not your own AI provider and not this computer. If you use local Ollama to keep text on this machine, keep this off.",
+  "我了解，开启": "I understand, turn on",
+  "链接检查未完成": "Link check not completed"
 }
