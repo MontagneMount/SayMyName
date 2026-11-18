@@ -161,7 +161,12 @@ test('Q64 验收 3：重启恢复 — 运行中 / 排队 / 暂停中的任务在
   assert.ok(['running', 'queued'].includes(names.running.state));
   assert.equal(names.paused.state, 'paused', '暂停的恢复后仍是暂停');
   // 恢复后按新状态重新存盘（再次重启还能恢复）
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map((j) => j.args.name).sort(), ['paused', 'queued', 'running']);
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(file, 'utf8'))
+      .jobs.map((j) => j.args.name)
+      .sort(),
+    ['paused', 'queued', 'running'],
+  );
   assert.equal(names.running.meta.restored, true);
   assert.equal(await jobs[0].promise, 'running');
   assert.equal(await jobs[1].promise, 'queued');
