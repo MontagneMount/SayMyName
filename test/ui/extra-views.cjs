@@ -472,7 +472,7 @@ module.exports = [
       '.ai-usage',
       '.ai-del',
     ],
-    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5`,
+    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5 && (() => { const opts = [...document.querySelectorAll('.ai-models .inline select option')].map((o) => o.textContent); return ['OpenAI', 'Claude', 'Gemini', 'Grok', 'Kimi', 'DeepSeek'].every((n) => opts.some((t) => t.includes(n) && t.includes('（未验证）'))); })() && !!document.querySelector('.ai-unverified') && document.querySelector('.ai-models .setting-desc').textContent.includes('个人 API Key，调用费用由服务商向你收取')`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
   },
   // 2.2.4 AI 讲解：接上假服务，学习页句子菜单 → AI 讲解 → 抽屉流式出内容；关掉再开一次走缓存

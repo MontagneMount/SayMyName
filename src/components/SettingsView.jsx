@@ -613,7 +613,7 @@ export default function SettingsView() {
 
         <div className="setting-card">
           <h3>{tr('学习语言')}</h3>
-          <p className="setting-desc">{tr('新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验，界面和讲解仍是中文。')}</p>
+          <p className="setting-desc">{tr('新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验。这里只管素材本身的语言；软件界面语言在「界面语言」里选，AI 讲解和翻译目前一律用简体中文解释。')}</p>
           <Field label={tr('默认学习语言')} help={tr('粘贴文字时也可以单独选')}>
             <select className="learn-lang" value={settings.learnLang || 'en'} onChange={(e) => save({ learnLang: e.target.value })}>
               {LEARN_LANGS.map((l) => (

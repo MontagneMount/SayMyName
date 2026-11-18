@@ -70,7 +70,7 @@ export default function GenerateModal({ onClose }) {
         <div className="modal-hint">{tr('按主题、等级和长度生成一篇原创短文，确认后像普通素材一样自动断句、翻译、配音。用的是设置 → AI 里「生成素材」对应的服务。')}</div>
         <div className="gen-form">
           <label>
-            <span>{tr('主题')}</span>
+            <span>{tr('话题')}</span>
             <input className="gen-topic" placeholder={tr('比如：周末去菜市场、第一次面试、睡眠和记忆')} value={p.topic} maxLength={80} onChange={(e) => setP({ ...p, topic: e.target.value })} />
           </label>
           <label>

@@ -46,7 +46,38 @@ const PRESETS = [
     model: 'glm-4-flash',
     needsKey: true,
   },
-  { preset: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', needsKey: true },
+  {
+    preset: 'openai',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    needsKey: true,
+    hint: '要用 chat/completions 接口能调用的模型；只开放新接口的模型（部分 Codex 模型）可能不能用',
+  },
+  {
+    preset: 'claude',
+    name: 'Claude（Anthropic）',
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: '',
+    needsKey: true,
+    hint: '走 Anthropic 的 OpenAI 兼容接口；模型名填 Anthropic 控制台里的当前模型 ID',
+  },
+  {
+    preset: 'gemini',
+    name: 'Gemini（Google）',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: '',
+    needsKey: true,
+    hint: '走 Google 的 OpenAI 兼容接口；模型名填 Google AI Studio 里的当前模型 ID',
+  },
+  {
+    preset: 'grok',
+    name: 'Grok（xAI）',
+    baseUrl: 'https://api.x.ai/v1',
+    model: '',
+    needsKey: true,
+    hint: '模型名填 xAI 控制台里的当前模型 ID',
+  },
   {
     preset: 'ollama',
     name: 'Ollama（本机，免费）',
@@ -57,6 +88,10 @@ const PRESETS = [
   },
   { preset: 'custom', name: '自定义（OpenAI 兼容接口）', baseUrl: '', model: '', needsKey: false },
 ];
+
+// 目前没有任何一家用真实 Key 逐家验证过（只用假服务测了协议）；验证过一家就把它的 verified 改成 true 并写上日期
+const VERIFIED = {};
+for (const p of PRESETS) p.verified = !!VERIFIED[p.preset];
 
 const ROUTES = {
   translate: '翻译',
