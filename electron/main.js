@@ -6,6 +6,7 @@ const fs = require('fs');
 const BRAND = require('./brand');
 const { PROTOCOL, parseProtocolUrl, protocolArg } = require('./lib/protocol');
 const { checkPublicUrl } = require('./lib/netGuard');
+const { createGuardFetch } = require('./lib/guardFetch');
 // 打包后的 package.json 里没有 build 字段（electron-builder 会去掉），不能在运行时读 build.appId
 const APP_ID = 'com.shadowing.studio';
 const { ensureDirs } = require('./lib/paths');
@@ -1057,6 +1058,13 @@ function registerIpc() {
     return doc;
   });
 
+  const guardFetches = new Map();
+  const guardFetchFor = (proxy) => {
+    const k = String(proxy || '').trim();
+    if (!guardFetches.has(k)) guardFetches.set(k, createGuardFetch({ electron: require('electron'), proxy: k }));
+    return guardFetches.get(k);
+  };
+
   const enqueueUrl = (urlStr, taskId, opts = {}, ro = {}) => {
     const range = parseRange(opts && opts.range); // 2.5.3 只下载一段
     // 插件发来的链接：记在任务参数里（重启恢复后也要查），下载前查域名解析和跳转都不是内网
@@ -1073,8 +1081,8 @@ function registerIpc() {
       run: async (ctx) => {
         if (guard && !process.env.SMOKE_SCRIPT) {
           ctx.progress(5, '检查链接');
-          // 用 Node 自带的 fetch：redirect: 'manual' 时能读到 3xx 和 Location（Chromium 的 net.fetch 只给不透明响应）
-          await checkPublicUrl(urlStr);
+          // Q86：检查和下载用同一份代理设置；检查没做完（连不上等）任务就失败并可重试，内网地址直接拒绝
+          await checkPublicUrl(urlStr, { fetchImpl: guardFetchFor(settingsWithCache().proxy) });
         }
         const doc = await importUrl(urlStr, {
           settings: { ...settingsWithCache(), ytdlpBin: bundledYtdlp() },
