@@ -1989,3 +1989,28 @@ textarea:focus-visible,
 }
 .public-tr-ack p { margin: 0 0 6px; }
 .public-tr-ack ul { margin: 0 0 8px; padding-left: 20px; }
+
+/* Q90 练习记录 */
+.btn.pr-danger { color: var(--danger); border-color: var(--danger); }
+.pr-modal { width: min(860px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }
+.pr-grid { display: grid; grid-template-columns: 250px 1fr; gap: 12px; min-height: 320px; flex: 1; overflow: hidden; }
+.pr-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 4px; max-height: 56vh; }
+.pr-item {
+  display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px 10px;
+  border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.pr-item:hover { border-color: var(--accent); }
+.pr-item.on { border-color: var(--accent); background: var(--accent-soft); }
+.pr-item-top { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+.pr-type { font-weight: 600; color: var(--accent); }
+.pr-topic { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-detail { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.pr-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pr-detail-title { font-weight: 700; font-size: 13.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-detail-actions { display: inline-flex; gap: 6px; flex: none; }
+.pr-body {
+  margin: 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel-2);
+  color: var(--ink); font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; overflow-y: auto; max-height: 56vh;
+  font-family: inherit;
+}
+.pr-empty { color: var(--ink-2); font-size: 12.5px; line-height: 1.7; padding: 10px 4px; }

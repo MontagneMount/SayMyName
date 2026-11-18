@@ -150,6 +150,10 @@ contextBridge.exposeInMainWorld('api', {
   openExternal: (u) => invoke('shell:open', u),
   savePath: (defaultName) => invoke('dialog:savePath', { defaultName }),
   saveText: (defaultName, text) => invoke('text:save', { defaultName, text }),
+  practiceAdd: (payload) => invoke('practice:add', payload),
+  practiceList: () => invoke('practice:list'),
+  practiceGet: (id) => invoke('practice:get', { id }),
+  practiceRemove: (id) => invoke('practice:remove', { id }),
   copyFile: (from, to) => invoke('file:copy', { from, to }),
 
   vocabRank: (payload) => invoke('vocab:rank', payload),

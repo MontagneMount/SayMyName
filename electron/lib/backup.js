@@ -19,6 +19,7 @@ const DATA_MANIFEST = [
   { name: 'dict-cache.json', label: '查词缓存' },
   { name: 'mywords.json', label: '我的难词' },
   { name: 'mistakes.json', label: '错题本' },
+  { name: 'practice-records.json', label: '练习记录' },
   { name: 'badges.json', label: '成就徽章' },
   { name: 'llm-usage.json', label: 'AI 用量' },
   { name: 'activity', dir: true, label: '学习记录' },

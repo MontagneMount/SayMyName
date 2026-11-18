@@ -7,7 +7,7 @@ import { IconMic, IconPlay, IconStop } from './Icons.jsx';
 import { fmtTime } from '../lib/examFlow.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform } from '../platform/index.js';
-import { retellSummary, safeName } from '../lib/practiceSummary.js';
+import { retellSummary } from '../lib/practiceSummary.js';
 
 const MAX_SEC = 180;
 
@@ -152,11 +152,12 @@ export default function RetellPanel({ doc, startIdx = 0, onClose }) {
             onAgain={() => setPhase('pick')}
             onSaveSummary={async () => {
               try {
-                const f = await getPlatform().saveText(
-                  `${safeName(tr('复述练习'))}-${safeName(doc.title)}.md`,
-                  retellSummary({ title: doc.title, source, result }),
-                );
-                if (f) notify(tr('已保存练习摘要'), 'success');
+                await getPlatform().practiceAdd({
+                  type: 'retell',
+                  topic: doc.title,
+                  summary: retellSummary({ title: doc.title, source, result }),
+                });
+                notify(tr('已保存到练习记录'), 'success');
               } catch (e) {
                 notify(tr('保存失败：') + ((e && e.message) || e), 'error');
               }

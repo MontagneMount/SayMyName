@@ -6,6 +6,7 @@ import MockExamView from './ai/MockExamView.jsx';
 import { parseAiError } from '../lib/ai.js';
 import { t as tr } from '../i18n/index.js';
 import { getPlatform } from '../platform/index.js';
+import PracticeRecords from './PracticeRecords.jsx';
 
 const SAMPLE =
   'Yesterday I go to the park with my friend and we very enjoy it. He said me that the weather is good for play football.';
@@ -23,6 +24,7 @@ export default function AiView() {
   const [ready, setReady] = useState(null);
   const reqRef = useRef(null);
   const [tab, setTab] = useState('chat'); // chat | correct | exam
+  const [recordsOpen, setRecordsOpen] = useState(false); // Q90 练习记录
 
   useEffect(() => () => reqRef.current && getPlatform().aiCancel(reqRef.current), []);
   // 每次切换面板都重新检查一次（用户可能刚在设置里加了模型）
@@ -106,7 +108,11 @@ export default function AiView() {
             </button>
           ))}
         </div>
+        <button className="btn sm pr-open" onClick={() => setRecordsOpen(true)}>
+          {tr('练习记录')}
+        </button>
       </div>
+      {recordsOpen ? <PracticeRecords onClose={() => setRecordsOpen(false)} /> : null}
 
       {noLlm && (
         <div className="ai-banner">
