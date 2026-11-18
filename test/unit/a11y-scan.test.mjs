@@ -133,3 +133,21 @@ test('Q59 labelControl：用设置项标题 / 前面的小标题 / placeholder �
   none.previousElementSibling = null;
   assert.equal(labelControl(none), false);
 });
+
+test('Q89：axe-core 是开发依赖（不进安装包），界面测试里有 axe-scan、同时保留键盘走查', async () => {
+  const fs = await import('node:fs');
+  const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  assert.ok(pkg.devDependencies['axe-core']);
+  assert.ok(!(pkg.dependencies || {})['axe-core']);
+  const views = fs.readFileSync(new URL('../../test/ui/extra-views.cjs', import.meta.url), 'utf8');
+  for (const n of ['axe-scan', 'a11y-scan', 'a11y-keyboard']) assert.match(views, new RegExp(`name: '${n}'`));
+  assert.match(views, /axe-core\/axe\.min\.js/);
+  // 分数颜色走主题变量（原来写死的青色在浅绿底上只有 3.5:1）
+  const { scoreColor } = await import('../../src/lib/utils.js');
+  assert.deepEqual([95, 85, 75, 10].map(scoreColor), [
+    'var(--score-90)',
+    'var(--score-80)',
+    'var(--score-70)',
+    'var(--score-low)',
+  ]);
+});
