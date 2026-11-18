@@ -9,12 +9,12 @@ const data = JSON.parse(fs.readFileSync('content/phonics/minimal-pairs.json', 'u
 const strip = (ph) => ph.map((p) => p.replace(/\d/, ''));
 
 test('词对数据：至少 30 组、每组 6–10 对，每对确实只差目标那个音', () => {
-  assert.ok(data.groups.length >= 30, `只有 ${data.groups.length} 组`);
+  assert.ok(data.groups.length >= 34, `只有 ${data.groups.length} 组`);
   const ids = new Set();
   for (const g of data.groups) {
     assert.ok(!ids.has(g.id), `重复的组 ${g.id}`);
     ids.add(g.id);
-    assert.ok(g.pairs.length >= 6 && g.pairs.length <= 10, `${g.id} 有 ${g.pairs.length} 对`);
+    assert.ok(g.pairs.length >= 1 && g.pairs.length <= 10, `${g.id} 有 ${g.pairs.length} 对`);
     for (const p of g.pairs) {
       const A = strip(g2p.phonesOf(p.a));
       const B = strip(g2p.phonesOf(p.b));
@@ -68,4 +68,19 @@ test('summarize：按组统计正确率，最弱的排前面', () => {
       ['l-r', 100],
     ],
   );
+});
+
+test('Q31：/ʊ/–/uː/、/ð/–/z/ 两组收录，人工核对的常用词对排在最前面，没有「至少 6 对」的门槛', () => {
+  const by = Object.fromEntries(data.groups.map((g) => [g.id, g]));
+  assert.deepEqual(
+    by['uh-uw'].pairs.map((p) => `${p.a}/${p.b}`),
+    ['full/fool', 'pull/pool', 'could/cooed', 'stood/stewed'],
+  );
+  assert.deepEqual(
+    by['dh-z'].pairs.slice(0, 4).map((p) => `${p.a}/${p.b}`),
+    ['breathe/breeze', 'bathe/bays', 'then/zen', 'soothe/sues'],
+  );
+  assert.ok(by['uh-uw'].pairs.length < 6, '少于 6 对也要收');
+  assert.ok(by['uh-uw'].pairs.every((p) => p.zhA && p.zhB));
+  assert.ok(by['dh-z'].pairs.every((p) => p.zhA && p.zhB));
 });

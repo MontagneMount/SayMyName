@@ -48,6 +48,23 @@ const GROUPS = [
   ['final-z', 'Z', null, '词尾 /z/', '词尾的 /z/ 不能丢，也不要读成 /s/'],
 ];
 const PER_GROUP = 8;
+// Q31：人工核对过的常用词对，每组先放这些（不受词频和人名过滤影响），不够再用自动挑的补。没有「至少 6 对」的门槛。
+// 每项 [A 词, B 词, A 中文, B 中文]；A 词含 GROUPS 里的 A 音，B 词含 B 音，其余读音相同（词典里能查到才收）。
+const MANUAL = {
+  'uh-uw': [
+    ['full', 'fool', '满的', '傻瓜'],
+    ['pull', 'pool', '拉', '水池'],
+    ['could', 'cooed', '能够', '咕咕叫'],
+    ['stood', 'stewed', '站（过去式）', '炖的'],
+  ],
+  'dh-z': [
+    ['breathe', 'breeze', '呼吸', '微风'],
+    ['bathe', 'bays', '给…洗澡', '海湾'],
+    ['then', 'zen', '然后', '禅'],
+    ['soothe', 'sues', '安抚', '起诉（第三人称）'],
+    ['clothing', 'closing', '衣服', '关闭'],
+  ],
+};
 // 人名、缩写、生僻或不雅的词，不适合当练习词
 const SKIP = new Set(
   'luke paul ruth fred raf dan joe kate rachel jess wayne vi p be ass thy thou whiz yo gee ye nuke soot nook whoa tonne seethe wreath wrath jot gel sue poll racial bout howl sex drug shall latter thus jus jen hath geranium uranium yea sow woe devout klaus john yon writhe riff'.split(
@@ -110,6 +127,11 @@ for (const [id, A, B, title, tip] of GROUPS) {
   pairs.sort((p, q) => p.rank - q.rank);
   const used = new Set();
   const pick = [];
+  for (const [a, b, zhA, zhB] of MANUAL[id] || []) {
+    used.add(a);
+    used.add(b);
+    pick.push({ a, b, zhA, zhB });
+  }
   for (const p of pairs) {
     if (used.has(p.a) || used.has(p.b)) continue;
     used.add(p.a);
@@ -117,8 +139,8 @@ for (const [id, A, B, title, tip] of GROUPS) {
     pick.push({ a: p.a, b: p.b, zhA: p.zhA, zhB: p.zhB });
     if (pick.length >= PER_GROUP) break;
   }
-  if (pick.length < 6) {
-    console.log(`${id.padEnd(8)} 只有 ${pick.length} 对，跳过（规划要求每组 6–10 对）`);
+  if (!pick.length) {
+    console.log(`${id.padEnd(8)} 没有找到词对，跳过`);
     continue;
   }
   out.push({
