@@ -1,6 +1,6 @@
 # M-shadow Studio
 
-**V2.0.0-dev（二次开发版）· 原作者：SeanZhou2933 · 原版反馈 Mail：zxq2933@qq.com**
+**V2.0.0-alpha.2（二次开发版）· 原作者：SeanZhou2933 · 原版反馈 Mail：zxq2933@qq.com**
 
 > **分叉说明**：这是基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，MIT 许可）的二次开发版本，
 > 新名字还没定（见 `electron/brand.json` 的 TODO）。版本号从 2.0.0 起步，和上游 1.x 区分；改动记录见 [CHANGELOG.md](CHANGELOG.md)，
