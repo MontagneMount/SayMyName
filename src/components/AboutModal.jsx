@@ -32,8 +32,7 @@ export default function AboutModal({ onClose }) {
 
         <div className="about-meta">
           <div className="about-row"><span>{t('版本')}</span><b>{info ? `V${info.version}` : '…'}</b></div>
-          <div className="about-row"><span>Author</span><b>{APP_AUTHOR}</b></div>
-          <div className="about-row"><span>{t('反馈Mail')}</span><b>{APP_MAIL}</b></div>
+          <div className="about-row"><span>{t('维护者联系')}</span><b className="about-mail">{APP_MAIL}</b></div>
           {info && <div className="about-row"><span>{t('数据目录')}</span><b className="about-path">{info.dataDir}</b></div>}
         </div>
 

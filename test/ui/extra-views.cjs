@@ -76,6 +76,14 @@ function startFakeAi() {
         try {
           j = JSON.parse(body);
         } catch (_) {}
+        // 按 DeepSeek 的接口形状回复（主测服务）：要 Bearer Key，路径 /v1/chat/completions，错误体 { error: { message, type } }
+        if (req.url !== '/v1/chat/completions' || !/^Bearer sk-/.test(req.headers.authorization || '')) {
+          res.writeHead(401, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: { message: 'Authentication Fails (no such user)', type: 'authentication_error', param: null, code: 'invalid_request_error' } }));
+          return;
+        }
+        const dsHead = { id: 'fake-' + Date.now(), created: Math.floor(Date.now() / 1000), model: j.model || 'deepseek-chat', system_fingerprint: 'fp_fake' };
+        const dsUsage = { prompt_tokens: 120, completion_tokens: 80, total_tokens: 200, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 120 };
         if (!j.stream) {
           // 2.2.2 模考评分 / 2.2.3 纠错：非流式 JSON
           const sys0 = (j.messages && j.messages[0] && j.messages[0].content) || '';
@@ -89,8 +97,10 @@ function startFakeAi() {
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(
             JSON.stringify({
-              choices: [{ message: { content: JSON.stringify(content) } }],
-              usage: { prompt_tokens: 120, completion_tokens: 80 },
+              ...dsHead,
+              object: 'chat.completion',
+              choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(content) }, logprobs: null, finish_reason: 'stop' }],
+              usage: dsUsage,
             }),
           );
           return;
@@ -100,10 +110,15 @@ function startFakeAi() {
         const reply = /practise speaking/.test(sys)
           ? 'Sure! One iced latte coming up. Would you like it large or medium?'
           : EXPLAIN_MD;
+        const chunk = (choices, extra) => 'data: ' + JSON.stringify({ ...dsHead, object: 'chat.completion.chunk', choices, ...extra }) + '\n\n';
+        res.write(': keep-alive\n\n');
+        res.write(chunk([{ index: 0, delta: { role: 'assistant', content: '' }, finish_reason: null }]));
         for (const piece of reply.match(/[\s\S]{1,12}/g)) {
-          res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: piece } }] }) + '\n\n');
+          res.write(chunk([{ index: 0, delta: { content: piece }, finish_reason: null }]));
           await new Promise((r) => setTimeout(r, 15));
         }
+        res.write(chunk([{ index: 0, delta: { content: '' }, finish_reason: 'stop' }]));
+        if (j.stream_options && j.stream_options.include_usage) res.write(chunk([], { usage: dsUsage }));
         res.end('data: [DONE]\n\n');
       });
     });
@@ -510,10 +525,22 @@ module.exports = [
       '.ai-usage',
       '.ai-del',
     ],
-    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5 && (() => { const opts = [...document.querySelectorAll('.ai-models .inline select option')].map((o) => o.textContent); return ['OpenAI', 'Claude', 'Gemini', 'Grok', 'Kimi', 'DeepSeek'].every((n) => opts.some((t) => t.includes(n) && t.includes('（未验证）'))); })() && !!document.querySelector('.ai-unverified') && document.querySelector('.ai-models .setting-desc').textContent.includes('个人 API Key，调用费用由服务商向你收取')`,
+    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5 && (() => { const opts = [...document.querySelectorAll('.ai-models .inline select option')].map((o) => o.textContent); const ds = opts.find((t) => t.startsWith('DeepSeek')); return opts[0] === ds && ds.includes('（推荐 · 主测）') && !ds.includes('（未验证）') && document.querySelector('.ai-models .inline select').value === 'deepseek' && ['OpenAI', 'Claude', 'Gemini', 'Grok', 'Kimi', '通义千问', 'Ollama'].every((n) => opts.some((t) => t.includes(n) && t.includes('（未验证）'))); })() && !!document.querySelector('.ai-unverified') && document.querySelector('.ai-models .setting-desc').textContent.includes('个人 API Key，调用费用由服务商向你收取')`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
   },
   // 2.2.4 AI 讲解：接上假服务，学习页句子菜单 → AI 讲解 → 抽屉流式出内容；关掉再开一次走缓存
+  // Q1（2026-11-23）：「帮助 / 关于」显示维护者联系邮箱，不再显示原版反馈邮箱
+  {
+    name: 'about-contact',
+    go: `(async () => {
+      document.querySelector('.iconb[title="帮助 / 关于"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.about-mail'); i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.about-modal', '.about-name', '.about-mail', '.about-credits'],
+    expect: `document.querySelector('.about-mail').textContent === 'wang19903387297@gmail.com' && document.querySelector('.about-name').textContent === 'M-shadow Studio' && !document.querySelector('.about-modal').textContent.includes('zxq2933@qq.com') && document.querySelector('.about-modal').textContent.includes('维护者联系')`,
+    after: `(async () => { const b = document.querySelector('.about-modal .btn.primary'); if (b) b.click(); })()`,
+  },
   {
     name: 'ai-explain',
     go: async () => {
@@ -521,7 +548,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        const r = await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: false });
+        const r = await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: true }, 'sk-fake-deepseek');
         await window.api.llmRoutes({ explain: r.saved });
         document.querySelectorAll('.tab')[0].click();
         for (let i = 0; i < 40 && !document.querySelector('.seg-more'); i++) await new Promise((r) => setTimeout(r, 100));
@@ -564,7 +591,7 @@ module.exports = [
         const S = window.__msStore;
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: true }, 'sk-fake-deepseek');
         document.querySelector('.iconb[title="设置"]').click();
         for (let i = 0; i < 40 && !document.querySelector('.ai-usage-limit'); i++) await new Promise((r) => setTimeout(r, 100));
         ${setInput('.ai-usage-limit', "'1'")};
@@ -606,7 +633,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-correct', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-correct', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         for (let i = 0; i < 40 && !document.querySelector('.ai-tabs'); i++) await new Promise((r) => setTimeout(r, 100));
         ${clickText('.ai-tabs .mode-btn', '语法纠错')};
@@ -674,7 +701,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         const until = async (fn, ms) => { for (let t = 0; t < ms && !fn(); t += 100) await new Promise((r) => setTimeout(r, 100)); };
         // 等「未配置 AI」提示消失、角色列表出现（深色主题那轮偶尔慢一拍）
@@ -769,7 +796,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         for (let i = 0; i < 40 && !document.querySelector('.chat-role[data-role="barista"]'); i++) await new Promise((r) => setTimeout(r, 100));
         document.querySelector('.chat-role[data-role="barista"]').click();
@@ -869,7 +896,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-exam', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-exam', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         await new Promise((r) => setTimeout(r, 200));
         ${clickText('.ai-tabs .mode-btn', '雅思模考')};
@@ -1005,7 +1032,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-retell', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-retell', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', '学习跟读')};
         await new Promise((r) => setTimeout(r, 300));
         window.__origDoc = document.querySelector('.lib-item.active .lib-title')?.textContent || '';
@@ -1654,7 +1681,7 @@ module.exports = [
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        const r = await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-gen', needsKey: false });
+        const r = await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-gen', needsKey: true }, 'sk-fake-deepseek');
         await window.api.llmRoutes({ generate: r.saved });
         ${clickText('.tab', '学习跟读')};
         await sleep(300);

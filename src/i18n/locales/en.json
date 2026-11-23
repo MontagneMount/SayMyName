@@ -274,7 +274,6 @@
   "去设置": "Go to Settings",
   "参考答案 · {a}": "Sample answer · {a}",
   "双击句子里的单词直接查词；想翻译短语或长句时，用鼠标左键拖选，再单击右键即可。": "Double-click a word in a sentence to look it up; to translate a phrase or long sentence, drag-select it and right-click.",
-  "反馈Mail": "Feedback email",
   "发送": "Send",
   "发音": "Pronunciation",
   "发音标注": "Pronunciation marks",
@@ -1453,8 +1452,7 @@
   "用的是你自己的个人 API Key，调用费用由服务商向你收取；本软件不提供也不代付。不配置也能正常使用其它功能。": "You use your own personal API key, and the provider bills you for usage; this app neither supplies nor pays for it. Everything else works without configuring this.",
   "API Key 加密保存在本机（Windows 凭据保护），不会写进设置文件；换电脑后需要重新填写。": "Your API key is stored encrypted on this computer (Windows credential protection) and never written to the settings file; you will need to enter it again on a new computer.",
   "API Key 不会写进设置文件；这台电脑上系统加密不可用，所以只在本次运行期间保存在内存里，关掉程序后要重新填写。": "Your API key is never written to the settings file. System encryption is not available on this computer, so the key is kept in memory for this session only and must be entered again after you close the app.",
-  "（未验证）": " (not verified)",
-  "标「未验证」的服务按 OpenAI 兼容协议实现，还没有用真实 Key 测过；加好后可以点「测试」试一下。": "Providers marked \"not verified\" are implemented against the OpenAI-compatible protocol but have not been tested with a real key yet; after adding one, use \"Test\" to try it.",
+  "（未验证）": " (untested)",
   "要用 chat/completions 接口能调用的模型；只开放新接口的模型（部分 Codex 模型）可能不能用": "Use a model that works with the chat/completions endpoint; models offered only through newer endpoints (some Codex models) may not work",
   "走 Anthropic 的 OpenAI 兼容接口；模型名填 Anthropic 控制台里的当前模型 ID": "Uses Anthropic's OpenAI-compatible endpoint; enter a current model ID from the Anthropic console",
   "走 Google 的 OpenAI 兼容接口；模型名填 Google AI Studio 里的当前模型 ID": "Uses Google's OpenAI-compatible endpoint; enter a current model ID from Google AI Studio",
@@ -1473,5 +1471,10 @@
   "删除练习记录": "Delete practice record",
   "确定删除这条练习记录吗？删除后不能恢复（已导出的 Markdown 文件不受影响）。": "Delete this practice record? This cannot be undone (Markdown files you already exported are not affected).",
   "练习类型不对": "Unknown practice type",
-  "摘要是空的": "The summary is empty"
+  "摘要是空的": "The summary is empty",
+  "维护者联系": "Maintainer contact",
+  "（推荐 · 主测）": " (recommended · primary)",
+  "推荐用 DeepSeek：它是主用服务，自动测试都按 DeepSeek 的接口做（真实 Key 测试还没做）。其它服务按 OpenAI 兼容协议实现，可以用但不做测试（标「未验证」），加好后可以点「测试」自己试一下。": "DeepSeek is recommended: it is the primary provider and the automated tests target DeepSeek's API (a real-key test has not been run yet). Other providers use the OpenAI-compatible protocol and can be used, but they are not tested (marked \"untested\"); after adding one, use \"Test\" to try it yourself.",
+  "推荐的主用服务：自动测试按 DeepSeek 的接口做。Key 在 DeepSeek 开放平台申请，调用费用由 DeepSeek 向你收取": "Recommended primary provider: the automated tests target DeepSeek's API. Get a key from the DeepSeek open platform; DeepSeek bills you for usage",
+  "M-shadow Studio 维护者": "M-shadow Studio maintainers"
 }

@@ -13,6 +13,9 @@
 - 无障碍：axe-core 作为开发依赖加入，界面测试 axe-scan 按 WCAG 2.0 / 2.1 A + AA（含对比度）和最佳实践扫每个主界面和设置；原有自带扫描和键盘走查保留（Q89）
 - 练习记录（Q90）：复述和对话的「保存练习摘要」现在存进软件（日期、练习类型、主题、Markdown 摘要，最多 500 条）；AI 练习页新增「练习记录」，可重新打开、删除（先确认）、导出 Markdown；备份包含练习记录
 - 处理队列「暂停、取消、重启恢复」专项验收测试（Q64）：npm run test:queue，覆盖暂停让出名额、取消（排队 / 运行 / 暂停中）、退出时冻结写盘、重启后暂停的仍是暂停、恢复前不覆盖旧队列
+- 维护者联系邮箱 wang19903387297@gmail.com（Q1）：「帮助 / 关于」改为显示「维护者联系」，README、使用说明、CONTRIBUTING、新增 SECURITY.md、package.json author 同步；不再显示原版反馈邮箱，原作者仍在致谢里
+- AI 以 DeepSeek 为主用服务：添加服务默认选 DeepSeek、排第一并标「推荐 · 主测」，其它预设可用但标「未验证 / untested」；DeepSeek 流式请求带 stream_options.include_usage 拿到真实用量，402 余额不足和 { error: { message } } 错误体给出中文提示；单元测试和界面测试的假服务改按 DeepSeek 的接口形状回复（要 Bearer Key、keep-alive 注释行、reasoning_content、最后一块 usage）
+- 可选的真实 DeepSeek 接口测试：DEEPSEEK_API_KEY=sk-… npm run test:deepseek（没设 Key 时整组跳过；Key 只从环境变量读、不落盘；不在 npm test 里跑）
 
 #### 修复
 - 插件来的链接检查：连不上、解析失败时显示「链接检查未完成」并让任务失败、可在队列里重试（之前静默放行）；检查请求和 yt-dlp 下载用同一份代理设置；解析到内网地址直接拒绝（Q86）

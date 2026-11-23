@@ -79,5 +79,25 @@ test('Q61 / AI：自选服务商预设（OpenAI、Claude、Gemini、Grok、Kimi�
     assert.match(p.baseUrl, /^https:\/\//);
     assert.equal(p.needsKey, true);
   }
-  assert.equal(en['（未验证）'].trim(), '(not verified)');
+  assert.equal(en['（未验证）'].trim(), '(untested)');
+  assert.equal(en['（推荐 · 主测）'].trim(), '(recommended · primary)');
+});
+
+test('Q1：维护者联系邮箱写进 brand、package.json、README、使用说明和 SECURITY；不再显示原版反馈邮箱', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(path.dirname(require.resolve('../../package.json')));
+  const MAIL = 'wang19903387297@gmail.com';
+  const brand = require('../../electron/brand.json');
+  const pkg = require('../../package.json');
+  assert.equal(brand.mail, MAIL);
+  assert.equal(brand.name, 'M-shadow Studio');
+  assert.equal(pkg.author.email, MAIL);
+  assert.equal(pkg.build.productName, 'M-shadow Studio');
+  for (const f of ['README.md', '使用说明.txt', 'SECURITY.md', 'CONTRIBUTING.md']) {
+    const s = fs.readFileSync(path.join(root, f), 'utf8');
+    assert.ok(s.includes(MAIL), f);
+    assert.ok(!s.includes('zxq2933@qq.com'), f + ' 不该再出现原版反馈邮箱');
+  }
+  assert.equal(en['维护者联系'], 'Maintainer contact');
 });

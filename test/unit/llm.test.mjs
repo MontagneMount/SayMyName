@@ -1,4 +1,4 @@
-// LLM 接入层（规划 2.2.5）：本地起一个假的 OpenAI 兼容服务，测普通返回、SSE 流式、重试、超时、取消、JSON 模式回退、用量和迁移
+// LLM 接入层（规划 2.2.5）：本地起一个假服务（按主测服务 DeepSeek 的接口形状回复），测普通返回、SSE 流式、重试、超时、取消、JSON 模式回退、用量和迁移
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -37,16 +37,34 @@ async function fakeServer(t, handler) {
   return { base: `http://127.0.0.1:${srv.address().port}/v1`, calls };
 }
 
+/** DeepSeek 形状的非流式回复（id / object / model / finish_reason / 带缓存命中字段的 usage） */
 const reply = (res, content, usage) => {
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ choices: [{ message: { content } }], usage }));
+  res.end(
+    JSON.stringify({
+      id: 'chatcmpl-fake',
+      object: 'chat.completion',
+      created: 1763700000,
+      model: 'deepseek-chat',
+      choices: [{ index: 0, message: { role: 'assistant', content }, logprobs: null, finish_reason: 'stop' }],
+      usage: usage && {
+        ...usage,
+        total_tokens: (usage.prompt_tokens || 0) + (usage.completion_tokens || 0),
+        prompt_cache_hit_tokens: 0,
+        prompt_cache_miss_tokens: usage.prompt_tokens || 0,
+      },
+      system_fingerprint: 'fp_fake',
+    }),
+  );
 };
 
 function setup(t, base, extra = {}) {
   const dir = tmpDir(t);
   const secrets = createSecrets(path.join(dir, 'secrets.json'), { safeStorage: fakeSafe });
   let settings = {
-    llmProviders: [{ id: 'p1', preset: 'custom', name: '测试服务', baseUrl: base, model: 'm1', needsKey: true }],
+    llmProviders: [
+      { id: 'p1', preset: 'deepseek', name: '测试服务', baseUrl: base, model: 'deepseek-chat', needsKey: true },
+    ],
     llmRoutes: {},
     ...extra,
   };
@@ -90,7 +108,7 @@ test('普通调用：带 Bearer Key、记录用量', async (t) => {
   assert.equal(r.text, 'Hi there');
   assert.equal(s.calls[0].url, '/v1/chat/completions');
   assert.equal(s.calls[0].auth, 'Bearer sk-test-123');
-  assert.equal(s.calls[0].body.model, 'm1');
+  assert.equal(s.calls[0].body.model, 'deepseek-chat');
   const u = llm.usage();
   assert.deepEqual(u.today, { requests: 1, prompt: 7, completion: 2 });
   assert.ok(fs.existsSync(path.join(dir, 'llm-usage.json')));
@@ -178,7 +196,10 @@ test('路由：按用途选服务，off 表示不用；缺 Key 时 ready=false �
     llmRoutes: { chat: 'p2', generate: 'off' },
   });
   assert.equal((await ctx.llm.chat({ route: 'chat', messages: [{ role: 'user', content: 'x' }] })).text, 'qwen');
-  assert.equal((await ctx.llm.chat({ route: 'explain', messages: [{ role: 'user', content: 'x' }] })).text, 'm1');
+  assert.equal(
+    (await ctx.llm.chat({ route: 'explain', messages: [{ role: 'user', content: 'x' }] })).text,
+    'deepseek-chat',
+  );
   assert.equal(s.calls[0].auth, undefined, 'Ollama 不发 Authorization');
   assert.equal(ctx.llm.ready('generate'), false);
   ctx.secrets.remove('p1');
