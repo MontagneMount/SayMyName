@@ -228,7 +228,13 @@ export default function AiModelsCard({ notify }) {
               {presets.map((p) => (
                 <option key={p.preset} value={p.preset}>
                   {p.name}
-                  {p.primary ? tr('（推荐 · 主测）') : p.tested || p.verified ? '' : tr('（未验证）')}
+                  {p.primary
+                    ? p.verified
+                      ? tr('（推荐 · 已验证）')
+                      : tr('（推荐 · 主测）')
+                    : p.tested || p.verified
+                      ? ''
+                      : tr('（未验证）')}
                 </option>
               ))}
             </select>
@@ -238,7 +244,7 @@ export default function AiModelsCard({ notify }) {
           </div>
           <p className="setting-desc ai-unverified">
             {tr(
-              '推荐用 DeepSeek：它是主用服务，自动测试都按 DeepSeek 的接口做（真实 Key 测试还没做）。其它服务按 OpenAI 兼容协议实现，可以用但不做测试（标「未验证」），加好后可以点「测试」自己试一下。',
+              '推荐用 DeepSeek：它是主用服务，已用真实 Key 验证过（连通、流式、JSON 模式、错 Key 提示），自动测试也按 DeepSeek 的接口做。其它服务按 OpenAI 兼容协议实现，可以用但不做测试（标「未验证」），加好后可以点「测试」自己试一下。',
             )}
           </p>
         </Field>

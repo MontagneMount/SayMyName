@@ -65,14 +65,14 @@ test('Q61：AI Key 说明按真实的保存状态显示，并写明是个人 Key
   assert.ok(!/API Key 加密保存在本机'/.test(src), '加密不可用时不能再说「加密保存」');
 });
 
-test('Q61 / AI：自选服务商预设（OpenAI、Claude、Gemini、Grok、Kimi、DeepSeek）都在，且都标未验证', () => {
+test('Q61 / AI：自选服务商预设（OpenAI、Claude、Gemini、Grok、Kimi、DeepSeek）都在；除 DeepSeek（2026-11-23 真实 Key 验证）外都标未验证', () => {
   const { PRESETS } = require('../../electron/lib/llm.js');
   const ids = PRESETS.map((p) => p.preset);
   for (const id of ['openai', 'claude', 'gemini', 'grok', 'kimi', 'deepseek', 'ollama', 'custom'])
     assert.ok(ids.includes(id), id);
   assert.ok(
-    PRESETS.every((p) => p.verified === false),
-    '没有真实 Key 验证过，不能标已验证',
+    PRESETS.filter((p) => p.preset !== 'deepseek').every((p) => p.verified === false),
+    '除 DeepSeek 外都没用真实 Key 验证过，不能标已验证',
   );
   for (const id of ['claude', 'gemini', 'grok', 'openai']) {
     const p = PRESETS.find((x) => x.preset === id);
@@ -81,6 +81,7 @@ test('Q61 / AI：自选服务商预设（OpenAI、Claude、Gemini、Grok、Kimi�
   }
   assert.equal(en['（未验证）'].trim(), '(untested)');
   assert.equal(en['（推荐 · 主测）'].trim(), '(recommended · primary)');
+  assert.equal(en['（推荐 · 已验证）'].trim(), '(recommended · verified)');
 });
 
 test('Q1：维护者联系邮箱写进 brand、package.json、README、使用说明和 SECURITY；不再显示原版反馈邮箱', () => {
