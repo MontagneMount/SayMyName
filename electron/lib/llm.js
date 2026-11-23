@@ -121,6 +121,12 @@ class LlmError extends Error {
   }
 }
 
+/** 没指定用途时的默认服务（2026-11-23 用户决定 DeepSeek 主用）：第一个 DeepSeek 服务；没有 DeepSeek 就用第一个添加的 */
+function defaultProvider(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return list.find((p) => p && p.preset === PRIMARY_PRESET) || list[0];
+}
+
 function presetOf(id) {
   return PRESETS.find((p) => p.preset === id) || PRESETS[PRESETS.length - 1];
 }
@@ -248,13 +254,13 @@ function createLlm({
     return Array.isArray(list) ? list.map(normalizeProvider) : [];
   };
 
-  /** 用途 → 服务：先看 llmRoutes[route]，再看 llmRoutes.default，最后用第一个 */
+  /** 用途 → 服务：先看 llmRoutes[route]，再看 llmRoutes.default，最后用默认服务（有 DeepSeek 用 DeepSeek，否则第一个） */
   function resolve(route) {
     const list = providers();
     if (!list.length) return null;
     const routes = (getSettings() || {}).llmRoutes || {};
     const id = routes[route] || routes.default;
-    return list.find((p) => p.id === id) || (id === 'off' ? null : list[0]);
+    return list.find((p) => p.id === id) || (id === 'off' ? null : defaultProvider(list));
   }
 
   // 审查 2026-11-17：Key 和保存时的接口地址绑定，地址变了就不发旧 Key
@@ -485,6 +491,7 @@ function httpMessage(status, body) {
 module.exports = {
   PRESETS,
   PRIMARY_PRESET,
+  defaultProvider,
   ROUTES,
   LlmError,
   createLlm,
