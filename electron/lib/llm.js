@@ -95,10 +95,12 @@ const PRESETS = [
 // 真实 Key 测试等用户给 Key 后用 npm run test:deepseek 跑）。其它预设能用但不测试，界面标「未验证」。
 // verified = 用真实 Key 测通过；通过后把日期写进 VERIFIED（例如 deepseek: '2026-12-01'）
 const TESTED = { deepseek: true };
-const VERIFIED = {};
+// 2026-11-23：用用户自己的 DeepSeek Key 跑 npm run test:deepseek，4 项（连通、流式 + 用量、JSON 模式、错 Key 提示）全部通过
+const VERIFIED = { deepseek: '2026-11-23' };
 for (const p of PRESETS) {
   p.tested = !!TESTED[p.preset];
   p.verified = !!VERIFIED[p.preset];
+  if (p.verified) p.verifiedOn = VERIFIED[p.preset];
 }
 const PRIMARY_PRESET = 'deepseek';
 

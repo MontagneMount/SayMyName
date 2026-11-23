@@ -66,8 +66,10 @@ test('预设：DeepSeek 排第一、是主用（primary）且标为测试对象�
     assert.equal(!!p.primary, false, p.preset);
     assert.equal(p.tested, false, p.preset);
   }
-  // 还没用真实 Key 测过：谁都不能标 verified
-  assert.ok(PRESETS.every((p) => p.verified === false));
+  // 2026-11-23 只有 DeepSeek 用真实 Key 测过；别家都不能标 verified
+  assert.equal(PRESETS[0].verified, true);
+  assert.equal(PRESETS[0].verifiedOn, '2026-11-23');
+  assert.ok(PRESETS.slice(1).every((p) => p.verified === false));
 });
 
 test('DeepSeek 非流式：完整的 chat.completion 形状，usage 带缓存命中字段也能读', async (t) => {

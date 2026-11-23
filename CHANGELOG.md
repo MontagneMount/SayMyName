@@ -17,6 +17,7 @@
 - AI 以 DeepSeek 为主用服务：添加服务默认选 DeepSeek、排第一并标「推荐 · 主测」，其它预设可用但标「未验证 / untested」；DeepSeek 流式请求带 stream_options.include_usage 拿到真实用量，402 余额不足和 { error: { message } } 错误体给出中文提示；单元测试和界面测试的假服务改按 DeepSeek 的接口形状回复（要 Bearer Key、keep-alive 注释行、reasoning_content、最后一块 usage）
 - 可选的真实 DeepSeek 接口测试：DEEPSEEK_API_KEY=sk-… npm run test:deepseek（没设 Key 时整组跳过；Key 只从环境变量读、不落盘；不在 npm test 里跑）
 - 没单独指定用途的 AI 功能（翻译、讲解和纠错、对话陪练、生成素材）默认走 DeepSeek：配了 DeepSeek 服务就用第一个 DeepSeek，没有才用第一个添加的服务；用户自己指定的路由（含「不用」）不变，设置页「默认（…）」显示实际的默认服务
+- DeepSeek 已用真实 Key 验证（2026-11-23，npm run test:deepseek 4 项全过：连通、流式 + 用量、JSON 模式、错 Key 提示）：设置里标「推荐 · 已验证 / recommended · verified」，其它服务仍标「未验证」
 
 #### 修复
 - 插件来的链接检查：连不上、解析失败时显示「链接检查未完成」并让任务失败、可在队列里重试（之前静默放行）；检查请求和 yt-dlp 下载用同一份代理设置；解析到内网地址直接拒绝（Q86）
