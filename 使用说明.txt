@@ -1,4 +1,4 @@
-M-shadow Studio  V2.0.0-alpha.2（二次开发版，基于原版 V1.2.0）
+M-shadow Studio  V2.0.0-alpha.3（二次开发版，基于原版 V1.2.0）
 维护者联系：wang19903387297@gmail.com      原作者：SeanZhou2933
 
 【系统要求】
