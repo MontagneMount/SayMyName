@@ -104,9 +104,17 @@ app.whenReady().then(async () => {
     it.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 120, clientY: 260 }));
     for (let i = 0; i < 20 && !document.querySelector('.lib-menu'); i++) await new Promise((r) => setTimeout(r, 50));
   })()`;
-  // 先关掉新手引导（网页版也会记住，刷新后不再弹）
+  // 先关掉新手引导（网页版也会记住，刷新后不再弹）；周一 / 每月 1 号会自动弹周报 / 月报，也先关掉，免得挡住后面的确认框
   await win.webContents.executeJavaScript(
-    `(async () => { const b = document.querySelector('.tour-skip'); if (b) b.click(); await new Promise((r) => setTimeout(r, 300)); })()`,
+    `(async () => {
+      const b = document.querySelector('.tour-skip');
+      if (b) b.click();
+      await new Promise((r) => setTimeout(r, 300));
+      const rep = [...document.querySelectorAll('.modal')].find((m) => m.textContent.includes('每周一弹出上周周报'));
+      const close = rep && rep.querySelector('.btn.primary');
+      if (close) close.click();
+      await new Promise((r) => setTimeout(r, 200));
+    })()`,
   );
   await win.webContents.executeJavaScript(ctxOpen);
   info.manage = await win.webContents.executeJavaScript(`(async () => {
