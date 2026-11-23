@@ -61,3 +61,7 @@ npm run dev            # 热更新开发；或 npm start（先构建再启动）
 现有的上游代码还没有整体跑过 Prettier：全量格式化会让以后合并上游（比如 1.3.0 放出源码时）冲突变多。
 计划在合并完上游 1.3.0 之后，单独做一次 `style: 全量格式化` 提交，并把它登记到 `.git-blame-ignore-revs`。
 在那之前，`format` / `format:check` 只覆盖我们新增的文件。
+
+## 联系维护者
+
+问题反馈、建议和安全问题请发邮件到 **wang19903387297@gmail.com**（附上截图和版本号更容易定位）。安全问题见 [SECURITY.md](SECURITY.md)。

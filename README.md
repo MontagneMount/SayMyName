@@ -1,9 +1,9 @@
 # M-shadow Studio
 
-**V2.0.0-alpha.2（二次开发版）· 原作者：SeanZhou2933 · 原版反馈 Mail：zxq2933@qq.com**
+**V2.0.0-alpha.2（二次开发版）· 维护者联系：wang19903387297@gmail.com · 原作者：SeanZhou2933**
 
 > **分叉说明**：这是基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，MIT 许可）的二次开发版本，
-> 新名字还没定（见 `electron/brand.json` 的 TODO）。版本号从 2.0.0 起步，和上游 1.x 区分；改动记录见 [CHANGELOG.md](CHANGELOG.md)，
+> 产品名就叫 M-shadow Studio（Logo 和副标题仍是占位，见 `electron/brand.json` 的 TODO）。版本号从 2.0.0 起步，和上游 1.x 区分；改动记录见 [CHANGELOG.md](CHANGELOG.md)，
 > 开发约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 一款 Windows 桌面软件，把「一段英语材料」变成「可以逐句精听、跟读打分、听写拼写、导出随身听」的完整训练流程。
@@ -64,7 +64,7 @@
 
 右上角三个按钮依次是：白天/夜晚模式、设置（舵盘图标）、帮助。主题默认白天，切换后会记住。
 
-版本信息：点右上角「帮助」可以看到当前版本号（读取 `package.json`）、作者、反馈邮箱、数据目录、致谢与许可和全部快捷键。
+版本信息：点右上角「帮助」可以看到当前版本号（读取 `package.json`）、维护者联系邮箱、数据目录、致谢与许可和全部快捷键。
 
 ---
 

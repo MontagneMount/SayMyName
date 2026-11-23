@@ -16,6 +16,8 @@ const PRESETS = [
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     needsKey: true,
+    primary: true,
+    hint: '推荐的主用服务：自动测试按 DeepSeek 的接口做。Key 在 DeepSeek 开放平台申请，调用费用由 DeepSeek 向你收取',
   },
   {
     preset: 'qwen',
@@ -89,9 +91,16 @@ const PRESETS = [
   { preset: 'custom', name: '自定义（OpenAI 兼容接口）', baseUrl: '', model: '', needsKey: false },
 ];
 
-// 目前没有任何一家用真实 Key 逐家验证过（只用假服务测了协议）；验证过一家就把它的 verified 改成 true 并写上日期
+// 2026-11-23 用户决定：DeepSeek 是主用服务，也是唯一要测试的服务（自动测试按它的接口形状做；
+// 真实 Key 测试等用户给 Key 后用 npm run test:deepseek 跑）。其它预设能用但不测试，界面标「未验证」。
+// verified = 用真实 Key 测通过；通过后把日期写进 VERIFIED（例如 deepseek: '2026-12-01'）
+const TESTED = { deepseek: true };
 const VERIFIED = {};
-for (const p of PRESETS) p.verified = !!VERIFIED[p.preset];
+for (const p of PRESETS) {
+  p.tested = !!TESTED[p.preset];
+  p.verified = !!VERIFIED[p.preset];
+}
+const PRIMARY_PRESET = 'deepseek';
 
 const ROUTES = {
   translate: '翻译',
@@ -331,6 +340,8 @@ function createLlm({
         const body = { model: p.model, messages, temperature, stream: !!stream };
         if (maxTokens) body.max_tokens = maxTokens;
         if (useJson) body.response_format = { type: 'json_object' };
+        // DeepSeek 流式默认不带用量；要它在最后一个 chunk 里给 usage（别家不一定认这个参数，只对 DeepSeek 加）
+        if (stream && p.preset === 'deepseek') body.stream_options = { include_usage: true };
         const headers = { 'Content-Type': 'application/json' };
         if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
         const r = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal });
@@ -457,9 +468,14 @@ function createLlm({
 }
 
 function httpMessage(status, body) {
-  const short = String(body || '')
-    .replace(/\s+/g, ' ')
-    .slice(0, 160);
+  let msg = String(body || '');
+  try {
+    // OpenAI / DeepSeek 的错误体：{ error: { message, type } }
+    const j = JSON.parse(msg);
+    if (j && j.error && typeof j.error.message === 'string') msg = j.error.message;
+  } catch (_) {}
+  const short = msg.replace(/\s+/g, ' ').slice(0, 160);
+  if (status === 402) return `账户余额不足（HTTP 402）：到服务商控制台充值后再试${short ? '：' + short : ''}`;
   if (status === 401 || status === 403) return `API Key 无效或没有权限（HTTP ${status}）`;
   if (status === 404) return `接口地址或模型名不对（HTTP 404）${short ? '：' + short : ''}`;
   if (status === 429) return '请求太频繁或额度用完了（HTTP 429）';
@@ -468,6 +484,7 @@ function httpMessage(status, body) {
 
 module.exports = {
   PRESETS,
+  PRIMARY_PRESET,
   ROUTES,
   LlmError,
   createLlm,
