@@ -13,6 +13,6 @@ Manager: I agree that you've taken on a lot, and the feedback from those clients
 Manager: What sort of increase did you have in mind, approximately? | 经理：你心里想的是多大的涨幅？
 Priya: I've researched what people in comparable positions earn at competing companies, and I think a fifteen percent increase would be justified. | 普丽娅：我调查过竞争对手公司同类职位的收入，我觉得涨百分之十五是合理的。
 Manager: That's beyond what our budget allows at the moment, to be honest. | 经理：说实话，这超出了我们目前的预算。
-Manager: I could probably offer eight percent now, with a further review in six months once the new financial year begins. | 经理：我现在大概可以给百分之八，等新财年开始后，六个月内再评估一次。
+Manager: I could probably offer eight percent now, with a further review in six months once the new financial year begins. | 经理：我现在大概可以给百分之八，六个月后、新财年开始时再评估一次。
 Priya: I appreciate the offer. Would it be possible to put the review date in writing, along with the targets I'd need to meet? | 普丽娅：谢谢您的提议。能否把评估日期以及我需要达到的目标都以书面形式写下来？
 Manager: That seems entirely reasonable, and it protects both of us. I'll draft something and send it to you by the end of the week. | 经理：这完全合理，对我们双方也都是保障。我起草一份，本周末前发给你。

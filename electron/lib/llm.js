@@ -16,6 +16,8 @@ const PRESETS = [
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     needsKey: true,
+    primary: true,
+    hint: '推荐的主用服务：自动测试按 DeepSeek 的接口做。Key 在 DeepSeek 开放平台申请，调用费用由 DeepSeek 向你收取',
   },
   {
     preset: 'qwen',
@@ -46,7 +48,38 @@ const PRESETS = [
     model: 'glm-4-flash',
     needsKey: true,
   },
-  { preset: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', needsKey: true },
+  {
+    preset: 'openai',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    needsKey: true,
+    hint: '要用 chat/completions 接口能调用的模型；只开放新接口的模型（部分 Codex 模型）可能不能用',
+  },
+  {
+    preset: 'claude',
+    name: 'Claude（Anthropic）',
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: '',
+    needsKey: true,
+    hint: '走 Anthropic 的 OpenAI 兼容接口；模型名填 Anthropic 控制台里的当前模型 ID',
+  },
+  {
+    preset: 'gemini',
+    name: 'Gemini（Google）',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: '',
+    needsKey: true,
+    hint: '走 Google 的 OpenAI 兼容接口；模型名填 Google AI Studio 里的当前模型 ID',
+  },
+  {
+    preset: 'grok',
+    name: 'Grok（xAI）',
+    baseUrl: 'https://api.x.ai/v1',
+    model: '',
+    needsKey: true,
+    hint: '模型名填 xAI 控制台里的当前模型 ID',
+  },
   {
     preset: 'ollama',
     name: 'Ollama（本机，免费）',
@@ -57,6 +90,19 @@ const PRESETS = [
   },
   { preset: 'custom', name: '自定义（OpenAI 兼容接口）', baseUrl: '', model: '', needsKey: false },
 ];
+
+// 2026-11-23 用户决定：DeepSeek 是主用服务，也是唯一要测试的服务（自动测试按它的接口形状做；
+// 真实 Key 测试等用户给 Key 后用 npm run test:deepseek 跑）。其它预设能用但不测试，界面标「未验证」。
+// verified = 用真实 Key 测通过；通过后把日期写进 VERIFIED（例如 deepseek: '2026-12-01'）
+const TESTED = { deepseek: true };
+// 2026-11-23：用用户自己的 DeepSeek Key 跑 npm run test:deepseek，4 项（连通、流式 + 用量、JSON 模式、错 Key 提示）全部通过
+const VERIFIED = { deepseek: '2026-11-23' };
+for (const p of PRESETS) {
+  p.tested = !!TESTED[p.preset];
+  p.verified = !!VERIFIED[p.preset];
+  if (p.verified) p.verifiedOn = VERIFIED[p.preset];
+}
+const PRIMARY_PRESET = 'deepseek';
 
 const ROUTES = {
   translate: '翻译',
@@ -75,6 +121,12 @@ class LlmError extends Error {
     this.code = code;
     this.body = body;
   }
+}
+
+/** 没指定用途时的默认服务（2026-11-23 用户决定 DeepSeek 主用）：第一个 DeepSeek 服务；没有 DeepSeek 就用第一个添加的 */
+function defaultProvider(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return list.find((p) => p && p.preset === PRIMARY_PRESET) || list[0];
 }
 
 function presetOf(id) {
@@ -204,13 +256,13 @@ function createLlm({
     return Array.isArray(list) ? list.map(normalizeProvider) : [];
   };
 
-  /** 用途 → 服务：先看 llmRoutes[route]，再看 llmRoutes.default，最后用第一个 */
+  /** 用途 → 服务：先看 llmRoutes[route]，再看 llmRoutes.default，最后用默认服务（有 DeepSeek 用 DeepSeek，否则第一个） */
   function resolve(route) {
     const list = providers();
     if (!list.length) return null;
     const routes = (getSettings() || {}).llmRoutes || {};
     const id = routes[route] || routes.default;
-    return list.find((p) => p.id === id) || (id === 'off' ? null : list[0]);
+    return list.find((p) => p.id === id) || (id === 'off' ? null : defaultProvider(list));
   }
 
   // 审查 2026-11-17：Key 和保存时的接口地址绑定，地址变了就不发旧 Key
@@ -296,6 +348,8 @@ function createLlm({
         const body = { model: p.model, messages, temperature, stream: !!stream };
         if (maxTokens) body.max_tokens = maxTokens;
         if (useJson) body.response_format = { type: 'json_object' };
+        // DeepSeek 流式默认不带用量；要它在最后一个 chunk 里给 usage（别家不一定认这个参数，只对 DeepSeek 加）
+        if (stream && p.preset === 'deepseek') body.stream_options = { include_usage: true };
         const headers = { 'Content-Type': 'application/json' };
         if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
         const r = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal });
@@ -422,9 +476,14 @@ function createLlm({
 }
 
 function httpMessage(status, body) {
-  const short = String(body || '')
-    .replace(/\s+/g, ' ')
-    .slice(0, 160);
+  let msg = String(body || '');
+  try {
+    // OpenAI / DeepSeek 的错误体：{ error: { message, type } }
+    const j = JSON.parse(msg);
+    if (j && j.error && typeof j.error.message === 'string') msg = j.error.message;
+  } catch (_) {}
+  const short = msg.replace(/\s+/g, ' ').slice(0, 160);
+  if (status === 402) return `账户余额不足（HTTP 402）：到服务商控制台充值后再试${short ? '：' + short : ''}`;
   if (status === 401 || status === 403) return `API Key 无效或没有权限（HTTP ${status}）`;
   if (status === 404) return `接口地址或模型名不对（HTTP 404）${short ? '：' + short : ''}`;
   if (status === 429) return '请求太频繁或额度用完了（HTTP 429）';
@@ -433,6 +492,8 @@ function httpMessage(status, body) {
 
 module.exports = {
   PRESETS,
+  PRIMARY_PRESET,
+  defaultProvider,
   ROUTES,
   LlmError,
   createLlm,

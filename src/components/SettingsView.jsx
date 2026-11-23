@@ -55,6 +55,7 @@ export default function SettingsView() {
   const wrapRef = useRef(null);
 
   const [testResult, setTestResult] = useState('');
+  const [publicAsk, setPublicAsk] = useState(false); // Q87：首次开启公共翻译备用服务前的说明
   const [diag, setDiag] = useState(null);
   const [diagRunning, setDiagRunning] = useState(false);
 
@@ -556,6 +557,49 @@ export default function SettingsView() {
             <p className="setting-desc">{tr('大模型翻译使用下面「AI 模型」里为「翻译」指定的服务；还没配置时自动用免费通道。')}</p>
           ) : null}
 
+          <Field
+            label={tr('允许使用公共翻译备用服务')}
+            help={tr('关闭时，大模型翻译失败就停下并提示，不会把文字发到别处。开启后，失败的句子会依次交给 MyMemory、Google 再试。')}
+          >
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                className="public-tr-toggle"
+                checked={!!settings.allowPublicTranslateFallback}
+                onChange={(e) => {
+                  if (!e.target.checked) save({ allowPublicTranslateFallback: false });
+                  else if (settings.publicTranslateAck) save({ allowPublicTranslateFallback: true });
+                  else setPublicAsk(true);
+                }}
+              />
+              {tr('大模型失败时用 MyMemory / Google 备用')}
+            </label>
+          </Field>
+          {publicAsk ? (
+            <div className="public-tr-ack" role="alertdialog" aria-label={tr('公共翻译备用服务说明')}>
+              <p>{tr('开启后，大模型翻译失败的句子原文会发送到：')}</p>
+              <ul>
+                <li>{tr('MyMemory（mymemory.translated.net，免费公共服务）')}</li>
+                <li>{tr('Google 翻译免费端点（translate.googleapis.com）')}</li>
+              </ul>
+              <p>{tr('这些是第三方公共服务，不是你自己的 AI 服务商，也不是本机。用本地 Ollama 是为了文字不出本机的话，建议保持关闭。')}</p>
+              <div className="inline">
+                <button
+                  className="btn sm primary public-tr-ok"
+                  onClick={() => {
+                    setPublicAsk(false);
+                    save({ allowPublicTranslateFallback: true, publicTranslateAck: true });
+                  }}
+                >
+                  {tr('我了解，开启')}
+                </button>
+                <button className="btn sm public-tr-cancel" onClick={() => setPublicAsk(false)}>
+                  {tr('取消')}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <Field label={tr('连通性测试')}>
             <div className="inline">
               <button className="btn sm" onClick={testTranslate}>{tr('测试翻译')}</button>
@@ -569,7 +613,7 @@ export default function SettingsView() {
 
         <div className="setting-card">
           <h3>{tr('学习语言')}</h3>
-          <p className="setting-desc">{tr('新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验，界面和讲解仍是中文。')}</p>
+          <p className="setting-desc">{tr('新导入的素材按这种语言断句、识别、评分和配音；已经导入的素材不受影响。日语还在试验。这里只管素材本身的语言；软件界面语言在「界面语言」里选，AI 讲解和翻译目前一律用简体中文解释。')}</p>
           <Field label={tr('默认学习语言')} help={tr('粘贴文字时也可以单独选')}>
             <select className="learn-lang" value={settings.learnLang || 'en'} onChange={(e) => save({ learnLang: e.target.value })}>
               {LEARN_LANGS.map((l) => (

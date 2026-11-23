@@ -76,6 +76,14 @@ function startFakeAi() {
         try {
           j = JSON.parse(body);
         } catch (_) {}
+        // 按 DeepSeek 的接口形状回复（主测服务）：要 Bearer Key，路径 /v1/chat/completions，错误体 { error: { message, type } }
+        if (req.url !== '/v1/chat/completions' || !/^Bearer sk-/.test(req.headers.authorization || '')) {
+          res.writeHead(401, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: { message: 'Authentication Fails (no such user)', type: 'authentication_error', param: null, code: 'invalid_request_error' } }));
+          return;
+        }
+        const dsHead = { id: 'fake-' + Date.now(), created: Math.floor(Date.now() / 1000), model: j.model || 'deepseek-chat', system_fingerprint: 'fp_fake' };
+        const dsUsage = { prompt_tokens: 120, completion_tokens: 80, total_tokens: 200, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 120 };
         if (!j.stream) {
           // 2.2.2 模考评分 / 2.2.3 纠错：非流式 JSON
           const sys0 = (j.messages && j.messages[0] && j.messages[0].content) || '';
@@ -89,8 +97,10 @@ function startFakeAi() {
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(
             JSON.stringify({
-              choices: [{ message: { content: JSON.stringify(content) } }],
-              usage: { prompt_tokens: 120, completion_tokens: 80 },
+              ...dsHead,
+              object: 'chat.completion',
+              choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(content) }, logprobs: null, finish_reason: 'stop' }],
+              usage: dsUsage,
             }),
           );
           return;
@@ -100,10 +110,15 @@ function startFakeAi() {
         const reply = /practise speaking/.test(sys)
           ? 'Sure! One iced latte coming up. Would you like it large or medium?'
           : EXPLAIN_MD;
+        const chunk = (choices, extra) => 'data: ' + JSON.stringify({ ...dsHead, object: 'chat.completion.chunk', choices, ...extra }) + '\n\n';
+        res.write(': keep-alive\n\n');
+        res.write(chunk([{ index: 0, delta: { role: 'assistant', content: '' }, finish_reason: null }]));
         for (const piece of reply.match(/[\s\S]{1,12}/g)) {
-          res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: piece } }] }) + '\n\n');
+          res.write(chunk([{ index: 0, delta: { content: piece }, finish_reason: null }]));
           await new Promise((r) => setTimeout(r, 15));
         }
+        res.write(chunk([{ index: 0, delta: { content: '' }, finish_reason: 'stop' }]));
+        if (j.stream_options && j.stream_options.include_usage) res.write(chunk([], { usage: dsUsage }));
         res.end('data: [DONE]\n\n');
       });
     });
@@ -178,6 +193,44 @@ module.exports = [
     wait: 300,
     check: ['.tab'],
     expect: `window.__a11yIssues.length === 0`,
+  },
+  // Q89：axe-core（开发依赖，不进安装包）按 WCAG 2.0 / 2.1 A + AA（含对比度）和最佳实践扫每个主界面和设置；
+  // axe 的源码在主进程里读出来注入页面；WCAG 违规和严重 / 关键级别的问题必须为 0，其余最佳实践问题只记在诊断里
+  {
+    name: 'axe-scan',
+    go: async () => {
+      const fs = require('fs');
+      const { webContents } = require('electron');
+      const src = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+      await webContents.getAllWebContents()[0].executeJavaScript(`(window.axe || (0, eval)(${JSON.stringify(src)}), 0)`);
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const found = [];
+        const run = async (where) => {
+          const r = await window.axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+            // 单页应用：没有 h1、提示条不在 landmark 里不算问题，其余最佳实践照查
+            rules: { 'page-has-heading-one': { enabled: false }, region: { enabled: false } },
+          });
+          for (const v of r.violations) found.push({ where, id: v.id, impact: v.impact, wcag: v.tags.some((t) => /^wcag/.test(t)), n: v.nodes.length, sel: v.nodes.slice(0, 2).map((x) => x.target.join(' ')).join(' | ') });
+        };
+        const tabs = [...document.querySelectorAll('.tab')];
+        for (let i = 0; i < tabs.length; i++) {
+          document.querySelectorAll('.tab')[i].click();
+          await sleep(800);
+          await run('tab' + i);
+        }
+        document.querySelector('.top-right .iconb[title="设置"]').click();
+        await sleep(700);
+        await run('settings');
+        ${clickText('.tab', '学习跟读')};
+        window.__axe = found;
+        window.__diag = 'axe ' + window.axe.version + ' tabs=' + tabs.length + ' viol=' + found.length + ' ; ' + found.map((f) => f.where + ' ' + f.id + '(' + f.impact + ') x' + f.n + ' ' + f.sel).join(' ; ');
+      })()`;
+    },
+    wait: 300,
+    check: ['.tab'],
+    expect: `window.__axe.length >= 0 && window.__axe.filter((f) => f.wcag || f.impact === 'critical' || f.impact === 'serious').length === 0`,
   },
   // Q59：键盘走通主要流程：真的按 Tab（sendInputEvent），顶栏所有标签都能依次聚焦、每个聚焦的元素都有可见焦点环；
   // 再 Tab 到学习页的某一句、按 Enter 选中它（不用鼠标）
@@ -472,10 +525,22 @@ module.exports = [
       '.ai-usage',
       '.ai-del',
     ],
-    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5`,
+    expect: `document.querySelectorAll('.ai-row').length === 2 && !window.__ai.leaked && !!document.querySelector('.ai-key.missing') && document.querySelectorAll('.ai-models select').length >= 5 && (() => { const opts = [...document.querySelectorAll('.ai-models .inline select option')].map((o) => o.textContent); const ds = opts.find((t) => t.startsWith('DeepSeek')); return opts[0] === ds && ds.includes('（推荐 · 已验证）') && !ds.includes('（未验证）') && document.querySelector('.ai-models .inline select').value === 'deepseek' && ['OpenAI', 'Claude', 'Gemini', 'Grok', 'Kimi', '通义千问', 'Ollama'].every((n) => opts.some((t) => t.includes(n) && t.includes('（未验证）'))); })() && !!document.querySelector('.ai-unverified') && [...document.querySelectorAll('.ai-models select')].slice(1).every((sel) => sel.options[0].textContent.includes('默认（DeepSeek）')) && document.querySelector('.ai-models .setting-desc').textContent.includes('个人 API Key，调用费用由服务商向你收取')`,
     after: `(async () => { const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); })()`,
   },
   // 2.2.4 AI 讲解：接上假服务，学习页句子菜单 → AI 讲解 → 抽屉流式出内容；关掉再开一次走缓存
+  // Q1（2026-11-23）：「帮助 / 关于」显示维护者联系邮箱，不再显示原版反馈邮箱
+  {
+    name: 'about-contact',
+    go: `(async () => {
+      document.querySelector('.iconb[title="帮助 / 关于"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.about-mail'); i++) await new Promise((r) => setTimeout(r, 100));
+    })()`,
+    wait: 300,
+    check: ['.about-modal', '.about-name', '.about-mail', '.about-credits'],
+    expect: `document.querySelector('.about-mail').textContent === 'wang19903387297@gmail.com' && document.querySelector('.about-name').textContent === 'M-shadow Studio' && !document.querySelector('.about-modal').textContent.includes('zxq2933@qq.com') && document.querySelector('.about-modal').textContent.includes('维护者联系')`,
+    after: `(async () => { const b = document.querySelector('.about-modal .btn.primary'); if (b) b.click(); })()`,
+  },
   {
     name: 'ai-explain',
     go: async () => {
@@ -483,7 +548,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        const r = await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: false });
+        const r = await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: true }, 'sk-fake-deepseek');
         await window.api.llmRoutes({ explain: r.saved });
         document.querySelectorAll('.tab')[0].click();
         for (let i = 0; i < 40 && !document.querySelector('.seg-more'); i++) await new Promise((r) => setTimeout(r, 100));
@@ -526,7 +591,7 @@ module.exports = [
         const S = window.__msStore;
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-explain', needsKey: true }, 'sk-fake-deepseek');
         document.querySelector('.iconb[title="设置"]').click();
         for (let i = 0; i < 40 && !document.querySelector('.ai-usage-limit'); i++) await new Promise((r) => setTimeout(r, 100));
         ${setInput('.ai-usage-limit', "'1'")};
@@ -568,7 +633,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-correct', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-correct', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         for (let i = 0; i < 40 && !document.querySelector('.ai-tabs'); i++) await new Promise((r) => setTimeout(r, 100));
         ${clickText('.ai-tabs .mode-btn', '语法纠错')};
@@ -636,7 +701,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         const until = async (fn, ms) => { for (let t = 0; t < ms && !fn(); t += 100) await new Promise((r) => setTimeout(r, 100)); };
         // 等「未配置 AI」提示消失、角色列表出现（深色主题那轮偶尔慢一拍）
@@ -656,8 +721,8 @@ module.exports = [
         await until(() => document.querySelector('.chat-report .corr-diff'), 10000);
         // Q17：对话默认不自动保存，手动保存练习摘要
         document.querySelector('.chat-save-summary').click();
-        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要')), 4000);
-        window.__chatSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要'));
+        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录')), 4000);
+        window.__chatSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录'));
       })()`;
     },
     wait: 400,
@@ -675,6 +740,54 @@ module.exports = [
     expect: `window.__chatSaved && !document.querySelector('.ai-banner') && document.querySelectorAll('.chat-msg.ai').length === 2 && document.querySelectorAll('.chat-msg.me').length === 1 && /large or medium/.test(document.querySelectorAll('.chat-msg.ai')[1].textContent) && !!document.querySelector('.chat-report .corr-diff')`,
     after: `(async () => { ${clickText('.chat-head-actions .btn', '换个角色')}; const list = await window.api.llmList(); for (const p of list.providers) await window.api.llmRemove(p.id); ${clickText('.tab', '学习跟读')}; })()`,
   },
+  // Q90 练习记录：AI 练习页「练习记录」→ 列表（新的在前）→ 点一条看摘要 → 导出 Markdown → 删除（先确认）
+  {
+    name: 'practice-records',
+    go: async () => {
+      global.__smokeSaveTo = require('path').join(require('os').tmpdir(), 'ms-pr-export-' + Date.now() + '.md');
+      return `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const until = async (fn, ms) => { for (let t = 0; t < ms && !fn(); t += 100) await sleep(100); };
+        for (const r of await window.api.practiceList()) await window.api.practiceRemove(r.id);
+        await window.api.practiceAdd({ type: 'retell', topic: 'My Morning', summary: '# 复述练习 · My Morning\\n\\n- 时间：2026-11-18 09:00\\n- 关键词覆盖（本地计算）：60%\\n\\n## 原文\\nI wake up at seven.' });
+        await window.api.practiceAdd({ type: 'chat', topic: '咖啡店店员', summary: '# 对话练习 · 咖啡店店员\\n\\n- 难度：A2 · 我说了 3 轮' });
+        ${clickText('.tab', 'AI 练习')};
+        await until(() => document.querySelector('.pr-open'), 4000);
+        document.querySelector('.pr-open').click();
+        await until(() => document.querySelectorAll('.pr-item').length === 2, 4000);
+        const r = { n: document.querySelectorAll('.pr-item').length, first: document.querySelector('.pr-item .pr-topic').textContent, types: [...document.querySelectorAll('.pr-type')].map((x) => x.textContent).join('|') };
+        document.querySelectorAll('.pr-item')[1].click();
+        await until(() => document.querySelector('.pr-body'), 3000);
+        r.body = document.querySelector('.pr-body').textContent;
+        document.querySelector('.pr-export').click();
+        await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已导出')), 4000);
+        r.exported = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已导出'));
+        window.__pr = r;
+      })()`;
+    },
+    wait: 400,
+    check: ['.pr-modal .modal-title', '.pr-item .pr-type', '.pr-item .pr-date', '.pr-topic', '.pr-detail-title', '.pr-body', '.pr-export', '.pr-del', '.pr-close'],
+    expect: `window.__pr.n === 2 && window.__pr.first === '咖啡店店员' && window.__pr.types === '对话练习|复述练习' && /My Morning/.test(window.__pr.body) && /I wake up at seven/.test(window.__pr.body) && window.__pr.exported`,
+    after: `document.querySelector('.pr-del').click()`,
+  },
+  {
+    name: 'practice-records-del',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(300);
+      const r = { dialog: !!document.querySelector('.confirm-modal'), still: (await window.api.practiceList()).length };
+      document.querySelector('.confirm-modal .btn.primary').click();
+      await sleep(600);
+      r.left = (await window.api.practiceList()).length;
+      r.rows = document.querySelectorAll('.pr-item').length;
+      r.detailGone = !document.querySelector('.pr-body');
+      window.__prDel = r;
+    })()`,
+    wait: 300,
+    check: ['.pr-modal .modal-title', '.pr-item .pr-topic', '.pr-empty'],
+    expect: `window.__prDel.dialog && window.__prDel.still === 2 && window.__prDel.left === 1 && window.__prDel.rows === 1 && window.__prDel.detailGone`,
+    after: `(async () => { for (const r of await window.api.practiceList()) await window.api.practiceRemove(r.id); document.querySelector('.pr-close') && document.querySelector('.pr-close').click(); ${clickText('.tab', '学习跟读')}; })()`,
+  },
   // 2.2.1 语音模式：打开语音模式 → 按住麦克风 1 秒（假麦克风）→ 识别（自检用预设文字）→ AI 流式回复并分句配音播放
   {
     name: 'ai-chat-voice',
@@ -683,7 +796,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-chat', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         for (let i = 0; i < 40 && !document.querySelector('.chat-role[data-role="barista"]'); i++) await new Promise((r) => setTimeout(r, 100));
         document.querySelector('.chat-role[data-role="barista"]').click();
@@ -783,7 +896,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-exam', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-exam', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', 'AI 练习')};
         await new Promise((r) => setTimeout(r, 200));
         ${clickText('.ai-tabs .mode-btn', '雅思模考')};
@@ -880,7 +993,7 @@ module.exports = [
     })()`,
     wait: 400,
     check: ['.mp-title .accent-demo', '.mp-group.on .mp-group-ipa', '.mp-group:not(.on) .mp-group-title', '.mp-title', '.mp-tip', '.mp-word', '.mp-zh', '.mp-result', '.mp-stats'],
-    expect: `document.querySelectorAll('.mp-group').length >= 30 && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent) && document.querySelector('.mp-title .accent-demo').title.includes('Jenny')`,
+    expect: `document.querySelectorAll('.mp-group').length >= 34 && !!document.querySelector('.mp-group[data-id="uh-uw"]') && !!document.querySelector('.mp-group[data-id="dh-z"]') && document.querySelector('.mp-group.on').dataset.id === 'th-s' && !!document.querySelector('.mp-choice.right') && !!document.querySelector('.mp-result') && /本组 [01]\\/1/.test(document.querySelector('.mp-stats').textContent) && document.querySelector('.mp-title .accent-demo').title.includes('Jenny')`,
   },
   {
     // 1.3.2：发音题（假麦克风 + 预设识别结果，识别不出目标词时提示再读）
@@ -919,7 +1032,7 @@ module.exports = [
       return `(async () => {
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-retell', needsKey: false });
+        await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-retell', needsKey: true }, 'sk-fake-deepseek');
         ${clickText('.tab', '学习跟读')};
         await new Promise((r) => setTimeout(r, 300));
         window.__origDoc = document.querySelector('.lib-item.active .lib-title')?.textContent || '';
@@ -933,8 +1046,8 @@ module.exports = [
         for (let i = 0; i < 100 && !document.querySelector('.retell-result'); i++) await new Promise((r) => setTimeout(r, 100));
         // Q17 / Q35：手动保存练习摘要（测试里保存位置已预设）；AI 评价和关键词覆盖率分开显示
         document.querySelector('.retell-save').click();
-        for (let i = 0; i < 40 && ![...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要')); i++) await new Promise((r) => setTimeout(r, 100));
-        window.__retellSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存练习摘要'));
+        for (let i = 0; i < 40 && ![...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录')); i++) await new Promise((r) => setTimeout(r, 100));
+        window.__retellSaved = [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('已保存到练习记录'));
         window.__retellScores = [...document.querySelectorAll('.retell-score')].map((x) => x.textContent).join('|');
       })()`;
     },
@@ -1433,6 +1546,63 @@ module.exports = [
     expect: `document.querySelector('.learn-lang').value === 'en' && document.querySelectorAll('.learn-lang option').length === 2 && !document.querySelector('.learn-lang-asr') && window.__llJa === true`,
     after: `${clickText('.tab', '学习跟读')}`,
   },
+  // Q87：公共翻译备用服务开关——第一次开启前先说明文字会发到哪些服务，取消不开启，确认后才开启；关闭不再追问
+  {
+    name: 'public-translate',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      // 明暗两轮各跑一遍，先回到「从没开过」的状态
+      await window.__msStore.getState().patchSettings({ allowPublicTranslateFallback: false, publicTranslateAck: false });
+      document.querySelector('.top-right .iconb[title="设置"]').click();
+      for (let i = 0; i < 30 && !document.querySelector('.public-tr-toggle'); i++) await sleep(100);
+      const tg = () => document.querySelector('.public-tr-toggle');
+      const st = async () => (await window.api.getSettings()).allowPublicTranslateFallback === true;
+      const r = { start: await st() };
+      tg().click();
+      await sleep(300);
+      r.ack = !!document.querySelector('.public-tr-ack');
+      r.ackText = document.querySelector('.public-tr-ack') ? document.querySelector('.public-tr-ack').textContent : '';
+      r.afterAsk = await st();
+      document.querySelector('.public-tr-cancel').click();
+      await sleep(300);
+      r.cancelled = !document.querySelector('.public-tr-ack') && !(await st()) && !tg().checked;
+      tg().click();
+      await sleep(300);
+      document.querySelector('.public-tr-ack').scrollIntoView({ block: 'center' });
+      window.__pt = r;
+    })()`,
+    wait: 300,
+    check: ['.public-tr-ack'],
+    expect: `window.__pt.start === false && window.__pt.ack && window.__pt.afterAsk === false && window.__pt.cancelled && /MyMemory/.test(window.__pt.ackText) && /Google/.test(window.__pt.ackText) && /Ollama/.test(window.__pt.ackText)`,
+    after: `document.querySelector('.public-tr-ok').click()`,
+  },
+  {
+    name: 'public-translate-on',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(400);
+      const s = await window.api.getSettings();
+      window.__pt2 = { on: s.allowPublicTranslateFallback === true, ack: s.publicTranslateAck === true, checked: document.querySelector('.public-tr-toggle').checked, panel: !!document.querySelector('.public-tr-ack') };
+      document.querySelector('.public-tr-toggle').scrollIntoView({ block: 'center' });
+    })()`,
+    wait: 300,
+    check: ['.public-tr-toggle'],
+    expect: `window.__pt2.on && window.__pt2.ack && window.__pt2.checked && !window.__pt2.panel`,
+    after: `document.querySelector('.public-tr-toggle').click()`,
+  },
+  {
+    name: 'public-translate-off',
+    go: `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(400);
+      const s = await window.api.getSettings();
+      window.__pt3 = { off: s.allowPublicTranslateFallback === false, ack: s.publicTranslateAck === true, checked: document.querySelector('.public-tr-toggle').checked, panel: !!document.querySelector('.public-tr-ack') };
+    })()`,
+    wait: 200,
+    check: ['.public-tr-toggle'],
+    expect: `window.__pt3.off && window.__pt3.ack && !window.__pt3.checked && !window.__pt3.panel`,
+    after: `${clickText('.tab', '学习跟读')}`,
+  },
   // 设置页排版：全局快捷键的「开启」勾选框和自己的标题在同一项、顶端对齐（之前上下居中，看起来像属于「外观」）
   {
     name: 'settings-ghk-layout',
@@ -1511,7 +1681,7 @@ module.exports = [
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const list = await window.api.llmList();
         for (const p of list.providers) await window.api.llmRemove(p.id);
-        const r = await window.api.llmSave({ preset: 'ollama', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-gen', needsKey: false });
+        const r = await window.api.llmSave({ preset: 'deepseek', name: '测试服务', baseUrl: 'http://127.0.0.1:${port}/v1', model: 'fake-gen', needsKey: true }, 'sk-fake-deepseek');
         await window.api.llmRoutes({ generate: r.saved });
         ${clickText('.tab', '学习跟读')};
         await sleep(300);

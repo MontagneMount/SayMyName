@@ -12,7 +12,7 @@ The moon does not make its own light. | 月亮自己不发光。
 We can see it because the sun shines on it. | 我们能看见它，是因为太阳照在它上面。
 Every night, the moon looks a little different. | 每天晚上，月亮看起来都有一点不同。
 Sometimes it is round and bright, and sometimes we can see only a thin line. | 有时它又圆又亮，有时我们只能看到细细的一弯。
-There is no air or water on the moon, so nothing can live there. | 月球上没有空气和水，所以什么都无法在那里生存。
+There is some ice on the Moon, but there is no air we can breathe. | 月球上有一些冰，但没有我们能呼吸的空气。
 In 1969, two people walked on the moon for the first time. | 1969 年，人类第一次在月球上行走。
 Their footprints are still there today, because there is no wind. | 他们的脚印今天还在，因为那里没有风。
 Maybe one day you can visit the moon too! | 也许有一天你也能去月球！

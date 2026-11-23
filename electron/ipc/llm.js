@@ -9,7 +9,7 @@
  * llm:usage   ()                         → 今日 / 近 30 天请求数和 token 用量
  * 明文 Key 只进不出：渲染进程永远拿不到已保存的 Key。
  */
-const { PRESETS, ROUTES, normalizeProvider } = require('../lib/llm');
+const { PRESETS, ROUTES, normalizeProvider, defaultProvider } = require('../lib/llm');
 
 function register(ipcMain, ctx) {
   const llm = () => ctx.getLlm();
@@ -25,6 +25,7 @@ function register(ipcMain, ctx) {
         keyStale: secrets().stale(p.id, { bind: p.baseUrl }),
       })),
       routes: { ...(settings().llmRoutes || {}) },
+      defaultId: (defaultProvider(listOf()) || {}).id || null,
       routeNames: ROUTES,
       secrets: secrets().status(),
     };

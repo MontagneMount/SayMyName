@@ -6,7 +6,7 @@ genre: daily
 license: CC0-1.0
 source: original
 ---
-After I left school, I decided to take a year off before starting university. | 高中毕业后，我决定在上大学前休息一年。
+After I left school, I decided to take a year off before starting university. | 离开学校后，我决定在上大学前休息一年。
 My parents were worried that I would waste the time and never want to study again. | 我父母担心我会浪费这段时间，再也不想读书了。
 For the first six months, I worked in a supermarket and saved as much money as I could. | 前六个月，我在超市打工，尽可能多地攒钱。
 The job was boring, but it taught me how hard people have to work to earn a living. | 工作很无聊，但它让我明白人们要多努力才能谋生。

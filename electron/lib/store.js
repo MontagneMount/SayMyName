@@ -30,6 +30,8 @@ const DEFAULT_SETTINGS = {
   autoTts: true,
   ytdlpPath: '',
   proxy: '',
+  allowPublicTranslateFallback: false, // Q87：大模型翻译失败时，是否允许把文字发给 MyMemory / Google 当备用
+  publicTranslateAck: false, // Q87：已经看过「文字会发到哪些服务」的说明
   shadowPlayMode: 'tts',      // tts | original
   displayMode: 'both',        // both | en | zh | blur
   preListen: true,            // 跟读前先播一遍（可选）

@@ -1,9 +1,33 @@
 # 更新日志
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
-本分叉从 2.0.0 起步；第 0 节（项目基础建设）全部完成后发 `2.0.0-alpha.1`，第二阶段的 AI 功能、发音训练、素材库扩充等发 `2.0.0-alpha.2`，第一阶段完成后发 `2.0.0`。
+本分叉从 2.0.0 起步；第 0 节（项目基础建设）全部完成后发 `2.0.0-alpha.1`，第二阶段的 AI 功能、发音训练、素材库扩充等发 `2.0.0-alpha.2`，第二阶段后续（抽查修订、DeepSeek 主用、维护者联系等）发 `2.0.0-alpha.3`，第一阶段完成后发 `2.0.0`。
 
 ## [Unreleased]
+
+## [2.0.0-alpha.3] - 2026-11-23
+
+### 第二阶段后续（2026-11-18 起）
+#### 新增
+- 翻译设置新增「允许使用公共翻译备用服务」开关（默认关）：关闭时大模型翻译失败就停下并提示，不会把文字发到公共服务；第一次开启前说明文字会发送到 MyMemory 和 Google。备用链补全为 大模型 → MyMemory → Google（之前只试到 MyMemory 就结束）（Q87）
+- AI 服务商预设新增 Claude（Anthropic）、Gemini（Google）、Grok（xAI），所有预设标「未验证」（没有真实 Key 测过）；AI 模型卡片写明是个人 API Key、费用由服务商向你收取，Key 的保存说明按真实状态显示（系统加密不可用时不再写「加密保存」）
+- 最小对立词对补上 /ʊ/–/uː/（full–fool、pull–pool 等）和 /ð/–/z/（breathe–breeze、bathe–bays 等）两组，每组先放人工核对的常用词对；取消「至少凑够 6 对才收录」的门槛，共 34 组（Q31）
+- 无障碍：axe-core 作为开发依赖加入，界面测试 axe-scan 按 WCAG 2.0 / 2.1 A + AA（含对比度）和最佳实践扫每个主界面和设置；原有自带扫描和键盘走查保留（Q89）
+- 练习记录（Q90）：复述和对话的「保存练习摘要」现在存进软件（日期、练习类型、主题、Markdown 摘要，最多 500 条）；AI 练习页新增「练习记录」，可重新打开、删除（先确认）、导出 Markdown；备份包含练习记录
+- 处理队列「暂停、取消、重启恢复」专项验收测试（Q64）：npm run test:queue，覆盖暂停让出名额、取消（排队 / 运行 / 暂停中）、退出时冻结写盘、重启后暂停的仍是暂停、恢复前不覆盖旧队列
+- 维护者联系邮箱 wang19903387297@gmail.com（Q1）：「帮助 / 关于」改为显示「维护者联系」，README、使用说明、CONTRIBUTING、新增 SECURITY.md、package.json author 同步；不再显示原版反馈邮箱，原作者仍在致谢里
+- AI 以 DeepSeek 为主用服务：添加服务默认选 DeepSeek、排第一并标「推荐 · 主测」，其它预设可用但标「未验证 / untested」；DeepSeek 流式请求带 stream_options.include_usage 拿到真实用量，402 余额不足和 { error: { message } } 错误体给出中文提示；单元测试和界面测试的假服务改按 DeepSeek 的接口形状回复（要 Bearer Key、keep-alive 注释行、reasoning_content、最后一块 usage）
+- 可选的真实 DeepSeek 接口测试：DEEPSEEK_API_KEY=sk-… npm run test:deepseek（没设 Key 时整组跳过；Key 只从环境变量读、不落盘；不在 npm test 里跑）
+- 没单独指定用途的 AI 功能（翻译、讲解和纠错、对话陪练、生成素材）默认走 DeepSeek：配了 DeepSeek 服务就用第一个 DeepSeek，没有才用第一个添加的服务；用户自己指定的路由（含「不用」）不变，设置页「默认（…）」显示实际的默认服务
+- DeepSeek 已用真实 Key 验证（2026-11-23，npm run test:deepseek 4 项全过：连通、流式 + 用量、JSON 模式、错 Key 提示）：设置里标「推荐 · 已验证 / recommended · verified」，其它服务仍标「未验证」
+
+#### 修复
+- 插件来的链接检查：连不上、解析失败时显示「链接检查未完成」并让任务失败、可在队列里重试（之前静默放行）；检查请求和 yt-dlp 下载用同一份代理设置；解析到内网地址直接拒绝（Q86）
+- 英文界面用词统一：生词本 / 生词库 → My Vocabulary，错题本 → Mistake Review，自由复述 → Retelling；听写提示改为 Import a text or recording to start dictation practice.；词源 → 词表来源（Word list）、生成素材的「主题」→「话题」（Topic）、失爆统一为 Unreleased stop、新手引导写「准确度、流利度、音量」、雅思「Average of {n} assessed criteria」、难词听写「in priority order」、英文界面拼写统一用美式；日语设置说明区分素材语言和界面 / 讲解语言（Q61 抽查）
+- 素材文本更正：月球的水（改为几乎没有空气、没有能喝的水）、谈薪水的复评时间译文、「定做」夹克、leave school 的译法（离开学校）、早餐「something quick」的译法、四天工作周里无依据的「大多数研究者认为」改为较弱说法；重打内置素材包（审查文章抽查 A01–A08）
+- 跟读分数的颜色改用主题变量（axe 扫出原来的青色在浅绿底上对比度只有 3.5:1，现在明暗主题都达标）
+- 按审查文档逐条复核 A01–A08：月球一句改为「有一些冰、没有可呼吸的空气」，谈薪水「六个月后、新财年开始时再评估一次」，定做夹克「请人定做」，学徒「离开学校，开始当学徒」，「听老人解释他的各项决定」，「我一直想在开会前赶完紧急工作」，早餐「顺路买点方便吃的早餐」；《Giving Feedback to a Colleague》顺带把 run over 换成 overrun，保持自动定级 B2；英文界面 Analysing 统一为 Analyzing（E09）
+- 网页版自检：周一 / 每月 1 号自动弹出的周报 / 月报会挡住删除确认框，测试开头先关掉（只改测试）
 
 ## [2.0.0-alpha.2] - 2026-11-18
 

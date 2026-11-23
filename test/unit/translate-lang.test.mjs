@@ -63,3 +63,58 @@ test('审查：大模型提示词按语言写', async () => {
   await llmBatch(['Hi'], async (m) => ((sys = m[0].content), '{"translations":["嗨"]}'));
   assert.match(sys, /每一行英文/);
 });
+
+// Q87：大模型 → MyMemory → Google 的备用链，公共备用服务要用户开关
+const llmFail = {
+  ready: () => true,
+  chat: async () => {
+    throw new Error('模型挂了');
+  },
+};
+
+test('Q87：大模型失败、没开「公共翻译备用服务」→ 不请求任何公共服务，并标记 fallbackOff', async (t) => {
+  const f = stubFetch(() => ok([[['不应该被调用']]]));
+  t.after(f.restore);
+  const r = await translateTexts(['The cat is sleeping (test 87a).'], { translateProvider: 'llm' }, { llm: llmFail });
+  assert.equal(f.calls.length, 0);
+  assert.equal(r.texts[0], null);
+  assert.equal(r.failed, 1);
+  assert.equal(r.fallbackOff, true);
+  assert.match(r.error, /模型挂了/);
+});
+
+test('Q87：开了备用：大模型 → MyMemory → Google，两步都试到', async (t) => {
+  const f = stubFetch((url) => (url.includes('mymemory') ? bad(503) : ok([[['猫在睡觉（测试87b）']]])));
+  t.after(f.restore);
+  const r = await translateTexts(
+    ['The cat is sleeping (test 87b).'],
+    { translateProvider: 'llm', allowPublicTranslateFallback: true },
+    { llm: llmFail },
+  );
+  assert.equal(r.texts[0], '猫在睡觉（测试87b）');
+  assert.equal(r.provider, 'google');
+  assert.equal(r.fallbackOff, undefined);
+  const order = f.calls.map((u) => (u.includes('mymemory') ? 'mymemory' : 'google'));
+  assert.deepEqual(order, ['mymemory', 'google']);
+});
+
+test('Q87：备用链只试没译成的句子；MyMemory 能译就不再请求 Google', async (t) => {
+  const f = stubFetch(() => ok({ responseData: { translatedText: '备用翻译（测试87c）' } }));
+  t.after(f.restore);
+  const r = await translateTexts(
+    ['Fallback line (test 87c).'],
+    { translateProvider: 'auto', allowPublicTranslateFallback: true },
+    { llm: llmFail },
+  );
+  assert.equal(r.texts[0], '备用翻译（测试87c）');
+  assert.equal(r.provider, 'mymemory');
+  assert.equal(f.calls.length, 1);
+});
+
+test('Q87：fallbackChain 规则', async () => {
+  const { fallbackChain } = require('../../electron/lib/translate.js');
+  assert.deepEqual(fallbackChain('llm', {}), []);
+  assert.deepEqual(fallbackChain('llm', { allowPublicTranslateFallback: true }), ['mymemory', 'google']);
+  assert.deepEqual(fallbackChain('mymemory', {}), ['google']);
+  assert.deepEqual(fallbackChain('google', {}), ['mymemory']);
+});
