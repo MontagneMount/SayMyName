@@ -182,3 +182,89 @@ test('JSON 模式：DeepSeek 支持 response_format json_object，请求里带�
   assert.equal(r.text, '{"a":1}');
   assert.deepEqual(s.calls[0].body.response_format, { type: 'json_object' });
 });
+
+test('默认路由：配了 DeepSeek 时没指定的用途走 DeepSeek；没有 DeepSeek 用第一个添加的；用户指定的路由和 off 不被覆盖', async (t) => {
+  const s = await fakeDeepSeek(t, (req, body, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        choices: [{ index: 0, message: { role: 'assistant', content: body.model }, finish_reason: 'stop' }],
+      }),
+    );
+  });
+  const dir = tmpDir(t);
+  const secrets = createSecrets(path.join(dir, 'secrets.json'), { safeStorage: fakeSafe });
+  for (const id of ['kimi1', 'ds1', 'ds2']) secrets.set(id, 'sk-' + id);
+  const kimi = { id: 'kimi1', preset: 'kimi', name: 'Kimi', baseUrl: s.base, model: 'moonshot', needsKey: true };
+  const ds1 = {
+    id: 'ds1',
+    preset: 'deepseek',
+    name: 'DeepSeek',
+    baseUrl: s.base,
+    model: 'deepseek-chat',
+    needsKey: true,
+  };
+  const ds2 = {
+    id: 'ds2',
+    preset: 'deepseek',
+    name: 'DeepSeek 2',
+    baseUrl: s.base,
+    model: 'deepseek-reasoner',
+    needsKey: true,
+  };
+  const olla = { id: 'o1', preset: 'ollama', name: 'Ollama', baseUrl: s.base, model: 'qwen', needsKey: false };
+  let settings = { llmProviders: [kimi, olla], llmRoutes: {} };
+  const make = () =>
+    llmLib.createLlm({
+      getSettings: () => settings,
+      secrets,
+      usageFile: path.join(dir, 'u.json'),
+      sleep: () => Promise.resolve(),
+    });
+  const ask = (route) =>
+    make()
+      .chat({ route, messages: [{ role: 'user', content: 'x' }] })
+      .then((r) => r.text);
+
+  // 没有 DeepSeek：用第一个添加的
+  assert.equal(await ask('explain'), 'moonshot');
+  // 后加的 DeepSeek 也成为默认（第一个 DeepSeek）
+  settings = { llmProviders: [kimi, olla, ds1, ds2], llmRoutes: {} };
+  for (const r of ['translate', 'explain', 'chat', 'generate']) assert.equal(await ask(r), 'deepseek-chat', r);
+  assert.equal(llmLib.defaultProvider(settings.llmProviders).id, 'ds1');
+  // 用户明确指定的不覆盖：chat → Ollama、generate 关掉、default → Kimi 时没指定的用途走 Kimi
+  settings = { llmProviders: [kimi, olla, ds1], llmRoutes: { chat: 'o1', generate: 'off' } };
+  assert.equal(await ask('chat'), 'qwen');
+  assert.equal(make().ready('generate'), false);
+  assert.equal(await ask('explain'), 'deepseek-chat');
+  settings = { llmProviders: [kimi, olla, ds1], llmRoutes: { default: 'kimi1' } };
+  assert.equal(await ask('explain'), 'moonshot');
+  // 指向已删除服务的路由退回默认（DeepSeek）
+  settings = { llmProviders: [kimi, ds1], llmRoutes: { translate: 'gone' } };
+  assert.equal(await ask('translate'), 'deepseek-chat');
+  assert.equal(llmLib.defaultProvider([]), null);
+});
+
+test('IPC llm:list 带上 defaultId（设置页「默认（…）」显示 DeepSeek）', async (t) => {
+  const llmIpc = require('../../electron/ipc/llm.js');
+  const dir = tmpDir(t);
+  const secrets = createSecrets(path.join(dir, 'secrets.json'), { safeStorage: fakeSafe });
+  let settings = { llmProviders: [], llmRoutes: {} };
+  const h = {};
+  llmIpc.register(
+    { handle: (n, fn) => (h[n] = fn) },
+    {
+      getSettings: () => settings,
+      setSettings: (p) => (settings = { ...settings, ...p }),
+      getSecrets: () => secrets,
+      getLlm: () => llmLib.createLlm({ getSettings: () => settings, secrets }),
+    },
+  );
+  assert.equal((await h['llm:list']({})).defaultId, null);
+  const k = await h['llm:save']({}, { provider: { preset: 'kimi', name: 'Kimi', model: 'moonshot-v1-8k' } });
+  assert.equal(k.defaultId, k.providers[0].id, '只有 Kimi 时默认是它');
+  const r = await h['llm:save']({}, { provider: { preset: 'deepseek', name: 'DeepSeek', model: 'deepseek-chat' } });
+  const ds = r.providers.find((p) => p.preset === 'deepseek');
+  assert.equal(r.defaultId, ds.id, '加了 DeepSeek 后默认变成 DeepSeek');
+  assert.deepEqual(r.routes, {}, '不替用户写路由');
+});
