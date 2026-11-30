@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+### 发布与网页版上线（2026-11-30）
+#### 新增
+- GitHub Actions 工作流 .github/workflows/pages.yml：main 有新提交时构建网页版（npm run build:web）并部署到 GitHub Pages；README 加上 v2.0.0-alpha.3 发布页和在线网页版链接
+
 ### 许可证版权行（2026-11-30）
 #### 修复
 - LICENSE 在保留上游「Copyright (c) 2026 01revolution」的前提下，加上本分叉的版权行「Copyright (c) 2026 Xilun Wang (MontagneMount)」；README 的分叉说明同步

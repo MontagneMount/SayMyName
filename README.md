@@ -2,7 +2,7 @@
 
 **把一段英语材料变成逐句精听、影子跟读打分、听写拼写、背单词的完整训练流程的 Windows 桌面软件。**
 
-V2.0.0-alpha.3（二次开发版）· 基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（MIT）· 维护者联系：wang19903387297@gmail.com
+V2.0.0-alpha.3（二次开发版）· [下载安装包](https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3) · [在线试用网页版](https://montagnemount.github.io/SayMyName/) · 基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（MIT）· 维护者联系：wang19903387297@gmail.com
 
 | 跟读评分（深色） | 最小对立词对（浅色） |
 | --- | --- |
@@ -33,7 +33,7 @@ V2.0.0-alpha.3（二次开发版）· 基于 [01revolution/M-shadow_studio](http
 - **练习记录**：保存练习摘要（日期、类型、主题、摘要），可重新打开、删除、导出 Markdown。
 - **内置素材**：A2–B2 分级短文和场景对话（原创，CC0），可导入 / 导出 `.mspack` 素材包。
 - **日语（试验）**：日语素材断句、假名注音、识别和评分。
-- **网页版预览**：同一套界面的纯静态网页版（`npm run build:web`），素材和录音只存在浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。
+- **网页版预览**：同一套界面的纯静态网页版（`npm run build:web`，在线试用：<https://montagnemount.github.io/SayMyName/>），素材和录音只存在浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。
 - 学习统计、周报 / 月报、打卡目标、徽章、迷你窗、全局快捷键、明暗 / 护眼主题、英文界面、无障碍（键盘操作、阅读障碍友好字体选项）。
 
 ## 技术栈
@@ -47,7 +47,7 @@ V2.0.0-alpha.3（二次开发版）· 基于 [01revolution/M-shadow_studio](http
 
 每个功能或修复一个分支，合并前在一台真实的 Windows 电脑上跑完整门禁，全部通过才推送：
 
-- **单元测试**：417 条（`node --test`，含假 AI 服务按 DeepSeek 接口形状回复的协议测试、队列暂停 / 取消 / 重启恢复验收）
+- **单元测试**：421 条（`node --test`，含假 AI 服务按 DeepSeek 接口形状回复的协议测试、队列暂停 / 取消 / 重启恢复验收）
 - **界面测试**：86 个界面状态 × 明暗两套主题 = 172 张截图，逐张检查元素存在、预期状态和文字对比度
 - **无障碍**：axe-core（WCAG A / AA，含对比度）扫描 + 键盘操作走查
 - **代码规范**：ESLint 0 警告、Prettier 格式检查
@@ -55,7 +55,7 @@ V2.0.0-alpha.3（二次开发版）· 基于 [01revolution/M-shadow_studio](http
 
 ## 下载安装
 
-到 [Releases](https://github.com/MontagneMount/SayMyName/releases) 下载 **v2.0.0-alpha.3** 的 `M-shadow Studio Setup 2.0.0-alpha.3.exe`（Windows 10 / 11 x64）。
+到 [Releases · v2.0.0-alpha.3](https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3) 下载 的 `M-shadow Studio Setup 2.0.0-alpha.3.exe`（Windows 10 / 11 x64）。
 
 > ⚠️ 安装包**没有代码签名**，Windows SmartScreen 可能提示「Windows 已保护你的电脑」：点「更多信息 → 仍要运行」。介意的话可以按下面的步骤从源码自己打包。
 > 这是 alpha 版本，功能还在打磨；数据都存在本机（安装目录旁或用户数据目录），卸载前可以先在设置里备份。
@@ -94,7 +94,7 @@ npm run dist:win        # 打 Windows 安装包，产物在 release/
 - Local speech recognition with Whisper (transformers.js / ONNX Runtime); Edge neural voices for TTS; no API key needed for the core workflow.
 - Optional AI features with **your own API key** (you pay the provider). **DeepSeek is the primary provider and was verified with a real key** on 2026-11-23; other OpenAI-compatible providers can be used but are marked untested. Keys are stored encrypted, never in the settings file or backups.
 - Practice records, Japanese (experimental), a static web preview, English UI, light / dark themes.
-- Quality gate before every push, run on a real Windows machine: 417 unit tests, 172 light / dark UI screenshots with contrast checks, axe-core accessibility scan, ESLint (0 warnings) and Prettier.
-- Download: [Releases](https://github.com/MontagneMount/SayMyName/releases) (v2.0.0-alpha.3, Windows x64). The installer is **not code-signed**, so SmartScreen may warn; choose "More info → Run anyway", or build from source with `npm install && npm run prepare:bin && npm run dist:win`.
+- Quality gate before every push, run on a real Windows machine: 421 unit tests, 172 light / dark UI screenshots with contrast checks, axe-core accessibility scan, ESLint (0 warnings) and Prettier.
+- Download: [v2.0.0-alpha.3 release](https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3) (Windows x64). Try the web preview in the browser: <https://montagnemount.github.io/SayMyName/>. The installer is **not code-signed**, so SmartScreen may warn; choose "More info → Run anyway", or build from source with `npm install && npm run prepare:bin && npm run dist:win`.
 - Fork of [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio) (V1.2.0, MIT License, Copyright (c) 2026 01revolution); the original LICENSE and upstream copyright notice are kept, with a second line for this fork (Copyright (c) 2026 Xilun Wang (MontagneMount)), still MIT. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - Maintainer contact: **wang19903387297@gmail.com** (security issues: see [SECURITY.md](SECURITY.md)).
