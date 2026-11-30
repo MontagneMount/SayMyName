@@ -44,3 +44,14 @@ test('安装包带许可文件：LICENSE、THIRD_PARTY_NOTICES、ffmpeg GPL 许�
     /Copyright \(c\) 2026 01revolution\nCopyright \(c\) 2026 Xilun Wang \(MontagneMount\)\n/,
   );
 });
+
+test('README 链到 v2.0.0-alpha.3 发布页和 GitHub Pages 网页版；Pages 工作流构建 dist-web', () => {
+  const md = read('README.md');
+  assert.ok(md.includes('https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3'));
+  assert.ok(md.includes('https://montagnemount.github.io/SayMyName/'));
+  const wf = read('.github/workflows/pages.yml');
+  assert.match(wf, /branches: \[main\]/);
+  assert.match(wf, /npm run build:web/);
+  assert.match(wf, /path: dist-web/);
+  assert.match(wf, /actions\/deploy-pages@v4/);
+});
