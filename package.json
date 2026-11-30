@@ -1,6 +1,6 @@
 {
   "name": "m-shadow-studio",
-  "version": "2.0.0-alpha.3",
+  "version": "2.0.0-alpha.4",
   "private": true,
   "description": "M-shadow Studio - 英语听说训练桌面软件（导入/智能断句/翻译/配音/跟读评分/听写拼写/导出）",
   "author": {
@@ -161,6 +161,7 @@
       "signAndEditExecutable": false
     },
     "nsis": {
+      "artifactName": "M-shadow-Studio-Setup-${version}.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,

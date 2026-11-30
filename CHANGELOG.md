@@ -1,9 +1,17 @@
 # 更新日志
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
-本分叉从 2.0.0 起步；第 0 节（项目基础建设）全部完成后发 `2.0.0-alpha.1`，第二阶段的 AI 功能、发音训练、素材库扩充等发 `2.0.0-alpha.2`，第二阶段后续（抽查修订、DeepSeek 主用、维护者联系等）发 `2.0.0-alpha.3`，第一阶段完成后发 `2.0.0`。
+本分叉从 2.0.0 起步；第 0 节（项目基础建设）全部完成后发 `2.0.0-alpha.1`，第二阶段的 AI 功能、发音训练、素材库扩充等发 `2.0.0-alpha.2`，第二阶段后续（抽查修订、DeepSeek 主用、维护者联系等）发 `2.0.0-alpha.3`，作品集整理和开源示范配音发 `2.0.0-alpha.4`，第一阶段完成后发 `2.0.0`。
 
 ## [Unreleased]
+
+## [2.0.0-alpha.4] - 2026-11-30
+
+替换 alpha.3 的安装包：示范配音改为可再分发的开源 Piper 配音（CC0），安装包带上 LICENSE / THIRD_PARTY_NOTICES / ffmpeg 许可，仓库首页改为作品集式 README，网页版上线 GitHub Pages。DeepSeek 主用（默认服务商、真实 Key 验证、402 余额提示）在 alpha.3 已经包含，本版没有改动。
+
+### 发布（2026-11-30）
+#### 修复
+- 版本号 2.0.0-alpha.4；安装包文件名改为 M-shadow-Studio-Setup-<版本号>.exe（不带空格，和 GitHub 发布页上的文件名一致，之前空格会被 GitHub 换成点），README 同步
 
 ### 发布与网页版上线（2026-11-30）
 #### 新增
