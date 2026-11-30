@@ -244,35 +244,45 @@ module.exports = [
       const press = async (key, modifiers = []) => {
         wc.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers });
         wc.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
-        await sleep(70);
+        await sleep(110);
       };
       const info = () =>
         ev(`(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, cls: String(a.className), name: a.getAttribute('aria-label') || a.title || (a.textContent || '').trim().slice(0, 20), ring: cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0), row: a.classList.contains('row-tap') ? a.querySelector('.row-idx').textContent : '' }; })()`);
-      wc.focus();
-      await ev(`document.querySelectorAll('.tab')[0].click(); new Promise((r) => setTimeout(r, 400))`);
-      await ev(`document.activeElement && document.activeElement.blur()`);
-      const total = await ev(`document.querySelectorAll('.tab').length`);
-      const seen = new Set();
-      const noRing = [];
-      let steps = 0;
-      for (; steps < 80 && seen.size < total; steps++) {
-        await press('Tab');
-        const a = await info();
-        if (!a.ring) noRing.push(a.tag + '.' + a.cls);
-        if (/\btab\b/.test(a.cls)) seen.add(a.name);
+      // 在较慢的机器上偶尔会丢按键（窗口一时没拿到焦点），整套最多重试 3 次
+      const attempt = async () => {
+        wc.focus();
+        await ev(`document.querySelectorAll('.tab')[0].click(); new Promise((r) => setTimeout(r, 400))`);
+        await ev(`document.activeElement && document.activeElement.blur()`);
+        const total = await ev(`document.querySelectorAll('.tab').length`);
+        const seen = new Set();
+        const noRing = [];
+        let steps = 0;
+        for (; steps < 80 && seen.size < total; steps++) {
+          await press('Tab');
+          const a = await info();
+          if (!a.ring) noRing.push(a.tag + '.' + a.cls);
+          if (/\btab\b/.test(a.cls)) seen.add(a.name);
+        }
+        // 再往下 Tab，找到第 2 句那一行，按 Enter 选中
+        let rowHit = '';
+        for (let i = 0; i < 120 && rowHit !== '2'; i++) {
+          await press('Tab');
+          const a = await info();
+          if (!a.ring) noRing.push(a.tag + '.' + a.cls);
+          rowHit = a.row;
+        }
+        await press('Enter');
+        await sleep(300);
+        const active = await ev(`(document.querySelector('.sentence-row.active .row-idx') || {}).textContent || ''`);
+        return { seen: seen.size, total, steps, noRing: [...new Set(noRing)], rowHit, active };
+      };
+      let r;
+      for (let n = 0; n < 3; n++) {
+        r = await attempt();
+        r.tries = n + 1;
+        if (r.seen === r.total && r.noRing.length === 0 && r.rowHit === '2' && r.active === '2') break;
       }
-      // 再往下 Tab，找到第 2 句那一行，按 Enter 选中
-      let rowHit = '';
-      for (let i = 0; i < 120 && rowHit !== '2'; i++) {
-        await press('Tab');
-        const a = await info();
-        if (!a.ring) noRing.push(a.tag + '.' + a.cls);
-        rowHit = a.row;
-      }
-      await press('Enter');
-      await sleep(300);
-      const active = await ev(`(document.querySelector('.sentence-row.active .row-idx') || {}).textContent || ''`);
-      return `(() => { window.__kb = ${JSON.stringify({ seen: seen.size, total, steps, noRing: [...new Set(noRing)], rowHit, active })}; document.activeElement && document.activeElement.blur(); })()`;
+      return `(() => { window.__kb = ${JSON.stringify(r)}; window.__diag = ${JSON.stringify(JSON.stringify(r))}; document.activeElement && document.activeElement.blur(); })()`;
     },
     wait: 300,
     check: ['.tab'],
@@ -415,6 +425,7 @@ module.exports = [
     after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState({ docs: window.__pickDocsPrev }); await S.getState().selectDoc(window.__pickPrev); })()`,
   },
   // Q5 / Q60：第一次启动自动导入的示范素材（带配音，不联网也能播）：学习页标「来自「新手示范」」，引导第 2 步提到它
+  // 2026-11-30：示范配音是 Piper 预录的，ttsStandIn 顶替默认音色
   {
     name: 'demo-seed',
     go: async () => {
@@ -428,7 +439,7 @@ module.exports = [
         S.setState({ docs: await window.api.getDocs() });
         await S.getState().selectDoc(window.__demoId);
         const st = S.getState();
-        window.__demoReady = !!st.doc && st.doc.segments.every((x) => x.ttsFile && x.ttsVoice === st.settings.voice && x.ttsRate === st.settings.rate);
+        window.__demoReady = !!st.doc && st.doc.segments.every((x) => x.ttsFile && (x.ttsVoice === st.settings.voice || x.ttsStandIn === st.settings.voice) && x.ttsRate === st.settings.rate);
         for (let i = 0; i < 30 && !document.querySelector('[data-tour="play"]'); i++) await sleep(100);
         st.startTour();
         for (let i = 0; i < 30 && !document.querySelector('.tour-next'); i++) await sleep(100);

@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+### 发布与网页版上线（2026-11-30）
+#### 新增
+- GitHub Actions 工作流 .github/workflows/pages.yml：main 有新提交时构建网页版（npm run build:web）并部署到 GitHub Pages；README 加上 v2.0.0-alpha.3 发布页和在线网页版链接
+
+### 许可证版权行（2026-11-30）
+#### 修复
+- LICENSE 在保留上游「Copyright (c) 2026 01revolution」的前提下，加上本分叉的版权行「Copyright (c) 2026 Xilun Wang (MontagneMount)」；README 的分叉说明同步
+
+### 开源示范配音（2026-11-30）
+#### 修复
+- 新手示范素材的 6 段配音改用开源 Piper TTS 音色 en_US-ljspeech-high（训练数据 LJ Speech，公有领域）在本地合成，可以随安装包再分发；之前的 Edge 神经音色音频不能确定可再分发。素材包署名和 THIRD_PARTY_NOTICES.md 注明了音色与来源，包体 124 KB → 113 KB
+- 预录配音用新字段 ttsStandIn 顶替默认音色：用默认音色时直接播（不联网也能播），换了音色照常重新合成；重新合成后去掉这个标记
+
+### 作品集整理（2026-11-30）
+#### 新增
+- 仓库首页 README 重写为项目介绍（截图、功能、技术栈、质量流程、下载与未签名提示、从源码构建、分叉说明、English），原 README 正文挪到 docs/使用指南.md；截图放在 docs/screenshots/（7 张，明暗主题，来自界面测试）
+
+#### 修复
+- 安装包补上许可文件：resources\LICENSE.txt（MIT，保留上游版权声明）、THIRD_PARTY_NOTICES.md、bin\ffmpeg.LICENSE.txt（GPL-3.0）；第三方声明更新为当前的内置素材、msedge-tts（Edge 神经音色，demo 音频不属于 CC0）、kuromoji、字体和依赖许可
+- Windows 打包时 ffmpeg 许可文件名是 ffmpeg.exe.LICENSE，之前没被复制进安装包，现在两种文件名都会复制到 bin\ffmpeg.LICENSE.txt
+- 界面测试 a11y-keyboard 在较慢的机器上偶尔丢按键而失败：每次按键后多等一会儿，整套最多重试 3 次；界面截图测试用 CDP 模拟页面一直有焦点，别的窗口在前台时 :focus 样式和键盘操作也能正常测（只改测试）
+
 ## [2.0.0-alpha.3] - 2026-11-23
 
 ### 第二阶段后续（2026-11-18 起）

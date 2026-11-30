@@ -1292,6 +1292,7 @@ function registerIpc() {
         seg.ttsDuration = r.duration;
         seg.ttsVoice = s.voice;
         seg.ttsRate = s.rate;
+        delete seg.ttsStandIn; // 预录配音被新合成的替换了
       } catch (err) {
         seg.ttsError = err.message;
       }
@@ -1517,7 +1518,7 @@ function registerIpc() {
         for (const seg of missing) {
           const r = await tts.ensure(seg.text, { voice: s.voice, rate: s.rate, pitch: s.pitch, volume: s.volume }, dirs.tts);
           seg.ttsKey = r.key; seg.ttsFile = r.file; seg.ttsDuration = r.duration;
-          seg.ttsVoice = s.voice; seg.ttsRate = s.rate;
+          seg.ttsVoice = s.voice; seg.ttsRate = s.rate; delete seg.ttsStandIn;
         }
         store.updateDoc(docId, { segments: doc.segments });
       }

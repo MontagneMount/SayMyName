@@ -1,211 +1,100 @@
 # M-shadow Studio
 
-**V2.0.0-alpha.3（二次开发版）· 维护者联系：wang19903387297@gmail.com · 原作者：SeanZhou2933**
+**把一段英语材料变成逐句精听、影子跟读打分、听写拼写、背单词的完整训练流程的 Windows 桌面软件。**
 
-> **分叉说明**：这是基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，MIT 许可）的二次开发版本，
-> 产品名就叫 M-shadow Studio（Logo 和副标题仍是占位，见 `electron/brand.json` 的 TODO）。版本号从 2.0.0 起步，和上游 1.x 区分；改动记录见 [CHANGELOG.md](CHANGELOG.md)，
-> 开发约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+V2.0.0-alpha.3（二次开发版）· [下载安装包](https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3) · [在线试用网页版](https://montagnemount.github.io/SayMyName/) · 基于 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（MIT）· 维护者联系：wang19903387297@gmail.com
 
-一款 Windows 桌面软件，把「一段英语材料」变成「可以逐句精听、跟读打分、听写拼写、导出随身听」的完整训练流程。
-
-全程免费方案：语音合成用微软 Edge 的神经网络音色（无需 API Key），语音识别在本地跑 Whisper（无需联网、无需 Python），翻译默认走免费通道。
-
----
-
-## 零、快速开始（Windows 用户看这里）
-
-**推荐：用绿色版，零依赖。** 解压 `M-shadow Studio-<版本号>-win.zip`，双击里面的
-`M-shadow Studio.exe` 直接启动——不需要 Node.js，不需要跑任何脚本，不需要命令行。
-建议右键 → 发送到 → 桌面快捷方式。
-
-**给开发者：从源码运行。**
-
-```
-双击 1-安装依赖.bat      ← 首次运行，约 3-5 分钟（需要先装 Node.js 20+）
-双击 2-启动程序.bat      ← 每次使用
-双击 3-打包exe.bat      ← 生成安装包，产物在 release 目录
-```
-
-手动命令：`npm install` → `npm run prepare:bin`（下载 ffmpeg / yt-dlp 到 `resources/bin`）→ `npm start` → `npm run dist:win`（或 `npm run pack:dir` 只出免安装目录）。
-
-> 「点 1-安装依赖.bat 没反应」怎么办：
-> 现在这个脚本会把 npm 的实时日志直接刷在窗口里（同时写入 `install.log`），所以一打开就该有字滚动。
-> 如果窗口一闪就没了，说明这台电脑没装 Node.js，脚本会停下来提示你——遇到这种情况，直接用绿色版就行，
-> 绿色版不需要 Node.js，双击 `M-shadow Studio.exe` 即可。
-
----
-
-## 一、功能对照
-
-| 你的需求 | 实现情况 |
+| 跟读评分（深色） | 最小对立词对（浅色） |
 | --- | --- |
-| 导入 txt / pdf / word | ✅ 支持 .txt / .md / .pdf / .docx；另有「粘贴文本」按钮，不存文件直接把文章贴进来也能建素材 |
-| 导入 mp3 | ✅ 支持 mp3 / wav / m4a / aac / flac，自动转 16k 音频并识别成带时间轴的句子 |
-| 导入 mp4 | ✅ 支持 mp4 / mov / mkv / webm，自动分离音轨再识别 |
-| 接入视频网站分享链接 | ✅ 走 yt-dlp，支持 B 站/YouTube 等；若站点自带英文字幕会优先用字幕的时间轴，没有字幕则自动语音识别 |
-| AI 智能切句 | ✅ 规则引擎断句：保护 Mr. / U.S. / 小数等缩写，合并碎句，超长句按逗号/连词二次切分；有真实音频时用 ASR 时间戳对齐 |
-| 逐句翻译 | ✅ 免费通道 MyMemory（国内可直连）/ Google 免费端点 / 任意 OpenAI 兼容大模型（豆包、DeepSeek 等） |
-| 生成清晰地道语音、声源可选 | ✅ Edge 神经音色 21 款：英式 5 款 + 爱尔兰 2 款排在最前（Sonia / Libby / Maisie / Ryan / Thomas / Emily / Connor），另有美音、澳音、加音、新西兰、印度、南非；**音色选择放在跟读面板里，随时换** |
-| 每句单独朗读 | ✅ 不必找按钮：直接点中间任意一句的文字就播那一句；点句尾麦克风图标立刻跟读该句 |
-| 影子跟读 | ✅ 一个主按钮，用开关决定「先听后读」还是「直接朗读」；同步跟读已移除 |
-| 跟读评分 + 建议 | ✅ 准确度 / 流利度 / 音量三维打分，词级高亮漏读、读偏、多读，给出中文改进建议；每个词下面显示音标，读偏的词指出哪个音读错（如 /θ/ 读成了 /s/）并给中文发音提示；识别模型已内置，评分不联网；出错时面板内直接显示原因并可重试 |
-| 导出生成的 mp3 | ✅ 整篇配音合成为 MP3：自动削掉每句自带的首尾静音，句间停顿按标点长短自适应（逗号短停、句号换气），听感接近连贯讲话 |
-| 导出影子跟读的 MP3 | ✅ 每句的录音都会保存，可导出合集 |
-| 背生词 | ✅ 独立功能页（和跟读、听写并列）：生词卡片背单词，含中文释义、联想记忆（词缀拆解）、单词派生、导入原文与例句；可导出 CSV / TXT（单词 + 中文意思） |
-| 拼写功能 | ✅ 扇贝式背单词：单词听写 / 整句听写，按雅思高频词（雅思词汇真经/四级词汇/雅思核心词伙口径）排序，也可把跟读发音不准的词并入；支持顺序 / 随机出题；拼错或看过中文、提示的词自动进生词库，至少隔 3 个词后再次出现；释义取自在线词典 |
-| AI 学习功能（第二阶段，可选） | ✅ 「设置 → AI 模型」接入 DeepSeek / 通义 / 豆包 / Kimi / 智谱 / OpenAI / 本机 Ollama（免费）或任意 OpenAI 兼容接口，API Key 用系统加密保存；学习页句子菜单「AI 讲解」；「AI 练习」页：对话陪练（6 个角色 + 自定义场景，可打字也可按住空格说话、AI 分句语音回复）、语法与表达纠错、雅思口语模考（三部分计时、AI 评分报告，仅供练习参考；目前是占位题库）。不配模型时其余功能照常使用 |
-| 常驻语音识别 | ✅ Whisper 模型常驻后台只加载一次，空闲 10 分钟自动释放内存；跟读评分和对话识别每句约 4 秒（base.en，5 秒录音，Core Ultra 5 125H 实测） |
+| ![逐句跟读：准确度 / 流利度 / 音量评分、读错的词、语速停顿和音高对比](docs/screenshots/study-score-dark.png) | ![发音练习：最小对立词对，听辨 think / sink](docs/screenshots/minimal-pairs-light.png) |
+| **AI 对话陪练与纠错（深色）** | **自带 Key 的 AI 服务（浅色）** |
+| ![AI 对话陪练：咖啡店场景，逐句纠错和更地道的说法](docs/screenshots/ai-chat-correct-dark.png) | ![设置 → AI 模型：DeepSeek 标「推荐 · 已验证」，其它服务标「未验证」](docs/screenshots/ai-models-deepseek-light.png) |
+| **练习记录（浅色）** | **日语素材与假名注音（深色）** |
+| ![练习记录：日期、类型、主题和摘要，可重新打开、删除、导出 Markdown](docs/screenshots/practice-records-light.png) | ![日语素材：断句、假名注音和跟读](docs/screenshots/japanese-furigana-dark.png) |
 
-额外附赠：SRT / LRC 字幕导出、句子四种显示模式（中英 / 英文 / 中文 / 模糊）。
+<details>
+<summary>网页版预览（浅色）</summary>
 
-快捷键：跟读页 空格 播放当前句、↑↓ 切换句子；听写页与背生词页一致，默认 **1 重听 / 0 中文 / 2 提示 / ArrowRight 下一个**（Enter 也可检查或跳到下一题），这四个键在「设置 → 听写快捷键」里可以自己改。
+![网页版：素材和设置只存在浏览器里，新手引导第 1 步](docs/screenshots/web-version-light.png)
 
-语速全应用统一为 5 档：**0.5× / 0.75× / 1.0× / 1.25× / 1.5×**（跟读、听写、导出都用同一套档位）。
+</details>
 
-右上角三个按钮依次是：白天/夜晚模式、设置（舵盘图标）、帮助。主题默认白天，切换后会记住。
+> 截图来自自动化界面测试（测试数据，例如「E2E delete test」是测试用素材名），每次提交前在明暗两套主题下重新生成。
 
-版本信息：点右上角「帮助」可以看到当前版本号（读取 `package.json`）、维护者联系邮箱、数据目录、致谢与许可和全部快捷键。
+## 主要功能
 
----
+- **导入几乎任何英语材料**：txt / md / pdf / docx、粘贴文本、mp3 / wav / m4a 等音频、mp4 / mkv 等视频、字幕文件、B 站 / YouTube 链接（yt-dlp）、网页文章和播客；自动断句、逐句翻译、配音。
+- **本地语音识别**：Whisper（transformers.js + ONNX Runtime）在本机子进程里跑，不需要 Python、不上传录音；模型第一次使用时下载。
+- **Edge 神经音色配音**：通过 Edge 的在线朗读服务生成英式、美式、澳式等音色，无需 API Key；可导出 MP3 / SRT / LRC。
+- **影子跟读与评分**：每句录音后给出准确度、流利度、音量三项分，标出读错 / 漏读的词，显示语速、停顿（估算）和音高曲线对比；可选的音素级评分（实验）。
+- **发音训练**：34 组最小对立词对（含 /ʊ/–/uː/、/ð/–/z/，人工核对的常用词对排前面）、连读弱读失爆等标注、美式音标。
+- **听写拼写和背单词**：听写、错题复习（Mistake Review）、我的难词、生词本（My Vocabulary，FSRS 间隔重复、多种题型、Anki 导出）。
+- **AI 功能（自带 API Key）**：讲解、纠错、对话陪练、雅思口语模考、复述评价、生成原创素材、大模型翻译。用你自己的 Key，费用由服务商向你收取；**DeepSeek 是主用服务，已用真实 Key 验证**（2026-11-23：连通、流式、JSON 模式、错 Key 提示），OpenAI / Claude / Gemini / Grok / Kimi / 通义千问 / 本机 Ollama 等也能用，但标「未验证」。API Key 用系统加密保存，不写进设置文件，也不进备份。
+- **练习记录**：保存练习摘要（日期、类型、主题、摘要），可重新打开、删除、导出 Markdown。
+- **内置素材**：A2–B2 分级短文和场景对话（原创，CC0），可导入 / 导出 `.mspack` 素材包。
+- **日语（试验）**：日语素材断句、假名注音、识别和评分。
+- **网页版预览**：同一套界面的纯静态网页版（`npm run build:web`，在线试用：<https://montagnemount.github.io/SayMyName/>），素材和录音只存在浏览器里；导入音视频、配音、识别和 AI 功能请用桌面版。
+- 学习统计、周报 / 月报、打卡目标、徽章、迷你窗、全局快捷键、明暗 / 护眼主题、英文界面、无障碍（键盘操作、阅读障碍友好字体选项）。
 
-## 二、快速开始（Windows）
+## 技术栈
 
-### 从源码运行需要先装好的东西
+- **桌面端**：Electron 33、React 18、Vite 6、Zustand
+- **语音**：transformers.js（Whisper ONNX，本地识别）、msedge-tts（Edge 神经音色）、ffmpeg、yt-dlp
+- **语言数据**：CMUdict（音标、最小对立词对）、ECDICT（英汉词典和考试词表）、kuromoji（日语分词注音）
+- **其它**：ts-fsrs（间隔重复）、fflate（素材包）、mammoth / pdf-parse（文档导入）；AI 一律走 OpenAI 兼容的 `/chat/completions`（流式 SSE 自己解析，不引入 SDK）
 
-1. **Node.js 20 或更高**：<https://nodejs.org/zh-cn/download>（装 LTS 版即可）
-2. 其它都不用装。`resources/bin/ffmpeg.exe` 和 `yt-dlp.exe` 不放在 git 仓库里，`1-安装依赖.bat` 或 `npm run prepare:bin` 会自动准备（也可以手动放进去）。
+## 质量流程
 
-```bash
-npm install        # 或双击 1-安装依赖.bat
-npm start          # 或双击 2-启动程序.bat
-npm run dist:win   # 或双击 3-打包exe.bat，产物在 release 目录
-```
+每个功能或修复一个分支，合并前在一台真实的 Windows 电脑上跑完整门禁，全部通过才推送：
 
-> 打包说明：`npm run dist:win` 在 **Windows 上**跑最稳（直接调用系统能力，不需要 wine）。
-> 在 Linux/macOS 上交叉打包 Windows 需要额外装 wine（含 32 位支持），否则会在
-> NSIS 外壳这一步卡住；这种情况下可以用 `npx electron-builder --win zip` 出一个绿色版压缩包。
+- **单元测试**：421 条（`node --test`，含假 AI 服务按 DeepSeek 接口形状回复的协议测试、队列暂停 / 取消 / 重启恢复验收）
+- **界面测试**：86 个界面状态 × 明暗两套主题 = 172 张截图，逐张检查元素存在、预期状态和文字对比度
+- **无障碍**：axe-core（WCAG A / AA，含对比度）扫描 + 键盘操作走查
+- **代码规范**：ESLint 0 警告、Prettier 格式检查
+- **其它**：网页版自检、打包（electron-builder）、删除文件后不锁死的检查；可选的真实 DeepSeek 接口测试 `npm run test:deepseek`（需要你自己的 Key，没设就跳过）
 
-### 首次使用的两个「一次性」等待
+## 下载安装
 
-- **第一次导入 MP3/MP4 或第一次跟读评分**：会下载本地语音识别模型（默认 base.en 约 100MB），进度条会显示百分比。之后就一直用本地缓存，不再联网。
-- **第一次配音**：需要连微软的语音服务（免费），之后同一句话会命中缓存，秒出。
+到 [Releases · v2.0.0-alpha.3](https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3) 下载 的 `M-shadow Studio Setup 2.0.0-alpha.3.exe`（Windows 10 / 11 x64）。
 
----
+> ⚠️ 安装包**没有代码签名**，Windows SmartScreen 可能提示「Windows 已保护你的电脑」：点「更多信息 → 仍要运行」。介意的话可以按下面的步骤从源码自己打包。
+> 这是 alpha 版本，功能还在打磨；数据都存在本机（安装目录旁或用户数据目录），卸载前可以先在设置里备份。
 
-## 三、怎么用最有效
+## 从源码构建
 
-### 1. 导入素材
-左侧「导入文件」支持多选。也可以把视频链接粘进输入框回车。
-
-导入后会自动做三件事：切句 → 翻译 → 配音（可以在设置里关掉自动翻译/自动配音）。
-
-### 2. 精听 + 跟读
-- 点句子左侧的 **▶** ：朗读这一句（配音是合成的标准发音，节奏干净，适合模仿）
-- 点句子右侧的 **麦克风**，或右侧面板的主按钮。面板下方有个「先播一遍再录」开关：
-  - 开着（默认）：先播一遍配音，播完自动开始录音，读完点「停止并评分」
-  - 关掉：点一下按钮立刻开始录音，适合已经很熟的句子
-- 音色就在这个面板的「音色」下拉里换，英式音色排在最前面，选中后下一句朗读就用新音色
-
-评分会给出：
-- **准确度**：有没有漏词、读错词、多词（词级高亮）
-- **流利度**：语速与参考音差多少、有没有长停顿
-- **音量**：麦克风音量是否合适、有没有爆音
-- 以及具体的中文建议，例如「有 3 个词没读出来：…」「语速偏快：录音 2.1s，参考 3.3s」
-
-### 3. 听写拼写
-「听写拼写」页：单词听写 / 整句听写，题目都来自当前素材。可反复点播放，答完逐词比对，错题自动进错题本。
-
-### 4. 导出
-- 右上角选「配音 MP3 / 跟读录音 MP3 / 配音+跟读」→ 点「导出」
-- 「字幕」导出 SRT（可导入剪映、网易云音乐等）
-- 「目录」直接打开导出文件夹
-
----
-
-## 四、免费方案的能力边界（说实话）
-
-1. **评分不是音素级发音分析**。它做的是「识别你说了什么 → 和目标句子做词级对齐 → 叠加语速/停顿/音量」。
-   能可靠指出「哪个词漏了、哪个词听起来不对、语速快慢、停顿太多」，但不能像专业软件那样告诉你「你的 /θ/ 舌尖位置不对」。
-   想升级到音素级评分，需要接 Azure 发音评估或讯飞语音评测的付费接口，代码里已经预留了适配位置（见 `electron/lib/score.js`）。
-2. **翻译免费通道有每日额度**。MyMemory 匿名额度约每天几千字符，长文档可能中途失败。
-   - 解决办法：中文提示会告诉你失败了几句话；点「翻译」只补翻没翻的句子；
-   - 更好的办法：在「设置 → 翻译通道」填一个大模型 Key（DeepSeek、豆包等都行，OpenAI 兼容接口），整篇翻译质量明显更高。
-3. **视频链接依赖 yt-dlp 且受站点限制**。软件不内置 yt-dlp（它更新很频繁），需要你下载 `yt-dlp.exe` 并在设置里填路径。B 站、YouTube 通常没问题；国内访问 YouTube 需要在设置里填代理。
-4. **扫描版 PDF 没文字**。那种 PDF 需要先 OCR 成文字，本软件不做 OCR。
-
----
-
-## 五、常见问题
-
-**Q：导入 MP3 卡在「下载模型 99%」很久？**
-首次下载模型受网络影响。设置里可把「模型下载源」切到 `hf-mirror.com`（国内镜像，默认已是这个）。
-
-**Q：录音评分一直提示「录音太短」？**
-检查系统麦克风权限（Windows 设置 → 隐私 → 麦克风 → 允许桌面应用访问）。录音少于约 0.5 秒会被拦掉。
-
-**Q：配音没声音/报错？**
-配音走微软公开的 Edge TTS 服务，需要网络。公司网络若屏蔽了 `speech.platform.bing.com`，会连不上；换手机热点试一下即可确认。
-
-**Q：打包 exe 失败？**
-`npm run dist:win` 会下载约 100MB 的 Windows 版 Electron 运行时，网络不稳容易中断，重试一次通常就好。国内可先执行：
-```bash
-set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
-```
-
-**Q：数据存在哪里？**
-Windows 下在 `%APPDATA%\shadowing-studio\`：`media`（素材音频）、`tts`（配音缓存）、`recordings`（跟读录音）、`exports`（导出文件）、`models`（语音模型）、`store.json`（素材库与设置）。
-删掉 `models` 目录可以释放几百 MB，下次用会重新下载。
-
----
-
-## 六、项目结构
-
-```
-shadowing-studio/
-├─ electron/                     主进程（Node 侧，做重活）
-│  ├─ main.js                    窗口、自定义 media:// 协议（支持 Range 以便音频精确跳转）、全部 IPC
-│  ├─ preload.js                 contextBridge 暴露给界面的安全 API
-│  ├─ lib/
-│  │  ├─ import.js               txt/pdf/docx/字幕/音频/视频/链接 导入
-│  │  ├─ text.js                 文本清洗、智能断句、时间轴估算、ASR 对齐
-│  │  ├─ asr.js                  调度 Whisper 子进程
-│  │  ├─ ffmpeg.js               抽音轨、转码、拼接、音量与停顿分析
-│  │  ├─ tts.js                  Edge TTS 配音 + 内容哈希缓存
-│  │  ├─ translate.js            翻译适配器链（免费/大模型，自动降级）
-│  │  ├─ score.js                词级对齐 + 多维评分 + 中文建议
-│  │  ├─ export.js               MP3 合成、SRT/LRC 生成
-│  │  ├─ store.js                设置与素材库持久化（JSON）
-│  │  └─ paths.js                数据目录
-│  └─ scripts/asr-worker.mjs     常驻本地 Whisper（transformers.js + ONNX，纯 Node，模型只加载一次）
-├─ src/                          界面（React）
-│  ├─ App.jsx                    框架、标签页、进度条、提示条
-│  ├─ store.js                   zustand 状态与业务动作
-│  ├─ lib/                       播放引擎、录音器、词级 diff、工具
-│  └─ components/                句子列表、播放面板、评分卡、听写页、设置页
-├─ test/smoke.mjs                核心逻辑冒烟测试（16 项，含真实 TTS/翻译/拼接）
-├─ test/e2e.mjs                  音频 → 识别 → 断句 → 翻译 → 配音 全链路测试
-└─ test/make-demo.mjs            生成演示素材，用于界面自检截图
-```
-
-### 技术选型说明
-
-- **Electron + React + Vite**：Windows 上打包成 exe，界面用 React，构建产物是纯静态文件。
-- **本地 ASR 用 transformers.js**：把 Whisper 跑在 ONNX Runtime 上，不需要让用户装 Python、装 CUDA。识别跑在独立子进程里，不会卡住界面。
-- **`asar: false`**：不打 asar 包。这样 ONNX 的 .node 原生库、ffmpeg 可执行文件、ESM 子进程脚本在 Windows 上路径都不会出错——对普通用户来说「能跑」比「包得漂亮」重要。
-- **`media://` 自定义协议**：比 `file://` 更可控，手写了 Range 请求处理，所以点某一句能精准跳到 00:14 播放。
-
-### 跑测试
+需要 Node.js 20+、npm、git（Windows）。
 
 ```bash
-npm test
+npm install
+npm run prepare:bin     # 下载 ffmpeg / yt-dlp 到 resources/bin（按官方校验和核对）
+npm start               # 构建并启动
+npm test                # 单元测试
+npm run lint && npm run format:check
+npm run dist:win        # 打 Windows 安装包，产物在 release/
 ```
-覆盖断句（缩写保护、超长句拆分）、时间轴估算与 ASR 对齐、SRT 解析、评分算法（满分/漏词/空录音）、SRT/LRC 生成，以及真实调用 Edge TTS、ffmpeg 拼接和免费翻译。
 
----
+也可以双击 `1-安装依赖.bat` / `2-启动程序.bat` / `3-打包exe.bat`。详细用法、常见问题和项目结构见 [使用指南](docs/使用指南.md)，开发约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 七、想继续改的话
+## 分叉说明与致谢
 
-- **换评分接口**：`electron/lib/score.js` 的 `scoreReading()` 是纯函数，把 `hypothesis` 换成付费评测接口的音素结果即可接入。
-- **换翻译引擎**：`electron/lib/translate.js` 里加一个 `async function xxxOne(text)`，在 `translateTexts` 的 provider 分支加一路即可，会自动参与降级。
-- **加音色**：`electron/lib/tts.js` 的 `CURATED_VOICES` 里加 `en-XX-XXXXNeural` 即可，音色名可在微软语音库查到。
-- **想加「播放全部 / 逐句循环 N 遍 / AB 段复读」**：都在 `src/components/PlayerPanel.jsx` 的播放回调里扩展，`onEnd` 已经有自动下一句的逻辑。
+本项目是 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，作者 SeanZhou2933，**MIT 许可**，Copyright (c) 2026 01revolution）的二次开发版本，保留原 [LICENSE](LICENSE) 和原作者的版权声明，并在其后加上本分叉的版权行（Copyright (c) 2026 Xilun Wang (MontagneMount)），仍为 MIT 许可。原版已经有导入、断句、翻译、Edge 配音、Whisper 识别、跟读评分、听写、生词本和导出的基本流程；这个分叉在它的基础上主要做了：
+
+- 工程基础：ESLint / Prettier、单元测试和明暗主题界面测试、在真机上跑的提交门禁、数据目录和备份 / 恢复、数据文件原子写、删除时清理媒体文件、英文界面（i18n）
+- 学习功能：背单词改用 FSRS 间隔重复并加多种题型、听写错题复习、我的难词、学习统计和周报 / 月报、打卡目标和徽章、素材库和 `.mspack` 素材包、原创分级素材和场景对话
+- 发音训练：最小对立词对、连读弱读标注、音素级评分（实验）、语速停顿和音高对比
+- AI（自带 Key）：讲解、纠错、对话陪练、雅思模考、复述、生成素材、大模型翻译；多服务商按用途路由，DeepSeek 主用并验证
+- 其它：练习记录、处理队列（暂停 / 取消 / 重启恢复）、链接导入安全检查、日语（试验）、网页版预览、无障碍改进
+
+完整改动见 [CHANGELOG.md](CHANGELOG.md)，第三方组件和许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## English
+
+**M-shadow Studio** is a Windows desktop app for English listening and speaking practice: import any material (text, documents, audio, video, subtitles or a Bilibili / YouTube link), and it splits sentences, translates, adds neural voice-over, then lets you shadow sentence by sentence with scoring (accuracy, fluency, volume, missed words, pace and pitch), dictation, minimal-pair drills and spaced-repetition vocabulary.
+
+- Local speech recognition with Whisper (transformers.js / ONNX Runtime); Edge neural voices for TTS; no API key needed for the core workflow.
+- Optional AI features with **your own API key** (you pay the provider). **DeepSeek is the primary provider and was verified with a real key** on 2026-11-23; other OpenAI-compatible providers can be used but are marked untested. Keys are stored encrypted, never in the settings file or backups.
+- Practice records, Japanese (experimental), a static web preview, English UI, light / dark themes.
+- Quality gate before every push, run on a real Windows machine: 421 unit tests, 172 light / dark UI screenshots with contrast checks, axe-core accessibility scan, ESLint (0 warnings) and Prettier.
+- Download: [v2.0.0-alpha.3 release](https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3) (Windows x64). Try the web preview in the browser: <https://montagnemount.github.io/SayMyName/>. The installer is **not code-signed**, so SmartScreen may warn; choose "More info → Run anyway", or build from source with `npm install && npm run prepare:bin && npm run dist:win`.
+- Fork of [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio) (V1.2.0, MIT License, Copyright (c) 2026 01revolution); the original LICENSE and upstream copyright notice are kept, with a second line for this fork (Copyright (c) 2026 Xilun Wang (MontagneMount)), still MIT. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+- Maintainer contact: **wang19903387297@gmail.com** (security issues: see [SECURITY.md](SECURITY.md)).
