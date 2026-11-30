@@ -78,6 +78,14 @@ module.exports = async ({ capture, eval: rawEv }) => {
   // 只跑部分界面：SHOT_ONLY=sources,queue-pause（调试用）
   const only = (process.env.SHOT_ONLY || '').split(',').filter(Boolean);
   const views = only.length ? VIEWS.filter((v) => only.includes(v.name)) : VIEWS;
+  // 有人在用这台电脑、别的窗口在前台时，测试窗口拿不到系统焦点，:focus 样式和键盘操作会失效；用 CDP 让页面始终当作有焦点
+  try {
+    const wc = require('electron').webContents.getAllWebContents()[0];
+    if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+    await wc.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+  } catch (_) {
+    /* 拿不到调试接口就按原样跑 */
+  }
   await ev(WAIT_JS(`document.querySelector('.lib-item')`));
   for (const theme of ['light', 'dark']) {
     const cur = await ev(`document.documentElement.getAttribute('data-theme') || 'light'`);
