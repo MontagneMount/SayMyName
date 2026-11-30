@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+### 作品集整理（2026-11-30）
+#### 新增
+- 仓库首页 README 重写为项目介绍（截图、功能、技术栈、质量流程、下载与未签名提示、从源码构建、分叉说明、English），原 README 正文挪到 docs/使用指南.md；截图放在 docs/screenshots/（7 张，明暗主题，来自界面测试）
+
+#### 修复
+- 安装包补上许可文件：resources\LICENSE.txt（MIT，保留上游版权声明）、THIRD_PARTY_NOTICES.md、bin\ffmpeg.LICENSE.txt（GPL-3.0）；第三方声明更新为当前的内置素材、msedge-tts（Edge 神经音色，demo 音频不属于 CC0）、kuromoji、字体和依赖许可
+
 ## [2.0.0-alpha.3] - 2026-11-23
 
 ### 第二阶段后续（2026-11-18 起）

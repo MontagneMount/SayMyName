@@ -125,6 +125,18 @@
       {
         "from": "content/exam",
         "to": "exam"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.LICENSE",
+        "to": "bin/ffmpeg.LICENSE.txt"
       }
     ],
     "asarUnpack": [
