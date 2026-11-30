@@ -425,6 +425,7 @@ module.exports = [
     after: `(async () => { const S = window.__msStore; await window.api.removeDoc(window.__pickId); S.setState({ docs: window.__pickDocsPrev }); await S.getState().selectDoc(window.__pickPrev); })()`,
   },
   // Q5 / Q60：第一次启动自动导入的示范素材（带配音，不联网也能播）：学习页标「来自「新手示范」」，引导第 2 步提到它
+  // 2026-11-30：示范配音是 Piper 预录的，ttsStandIn 顶替默认音色
   {
     name: 'demo-seed',
     go: async () => {
@@ -438,7 +439,7 @@ module.exports = [
         S.setState({ docs: await window.api.getDocs() });
         await S.getState().selectDoc(window.__demoId);
         const st = S.getState();
-        window.__demoReady = !!st.doc && st.doc.segments.every((x) => x.ttsFile && x.ttsVoice === st.settings.voice && x.ttsRate === st.settings.rate);
+        window.__demoReady = !!st.doc && st.doc.segments.every((x) => x.ttsFile && (x.ttsVoice === st.settings.voice || x.ttsStandIn === st.settings.voice) && x.ttsRate === st.settings.rate);
         for (let i = 0; i < 30 && !document.querySelector('[data-tour="play"]'); i++) await sleep(100);
         st.startTour();
         for (let i = 0; i < 30 && !document.querySelector('.tour-next'); i++) await sleep(100);
