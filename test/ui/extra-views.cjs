@@ -282,7 +282,7 @@ module.exports = [
         r.tries = n + 1;
         if (r.seen === r.total && r.noRing.length === 0 && r.rowHit === '2' && r.active === '2') break;
       }
-      return `(() => { window.__kb = ${JSON.stringify(r)}; document.activeElement && document.activeElement.blur(); })()`;
+      return `(() => { window.__kb = ${JSON.stringify(r)}; window.__diag = ${JSON.stringify(JSON.stringify(r))}; document.activeElement && document.activeElement.blur(); })()`;
     },
     wait: 300,
     check: ['.tab'],
