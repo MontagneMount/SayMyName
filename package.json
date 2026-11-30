@@ -137,6 +137,10 @@
       {
         "from": "node_modules/ffmpeg-static/ffmpeg.LICENSE",
         "to": "bin/ffmpeg.LICENSE.txt"
+      },
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.exe.LICENSE",
+        "to": "bin/ffmpeg.LICENSE.txt"
       }
     ],
     "asarUnpack": [

@@ -11,6 +11,7 @@
 
 #### 修复
 - 安装包补上许可文件：resources\LICENSE.txt（MIT，保留上游版权声明）、THIRD_PARTY_NOTICES.md、bin\ffmpeg.LICENSE.txt（GPL-3.0）；第三方声明更新为当前的内置素材、msedge-tts（Edge 神经音色，demo 音频不属于 CC0）、kuromoji、字体和依赖许可
+- Windows 打包时 ffmpeg 许可文件名是 ffmpeg.exe.LICENSE，之前没被复制进安装包，现在两种文件名都会复制到 bin\ffmpeg.LICENSE.txt
 
 ## [2.0.0-alpha.3] - 2026-11-23
 

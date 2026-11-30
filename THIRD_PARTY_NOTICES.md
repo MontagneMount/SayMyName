@@ -10,7 +10,7 @@
 - 来源：ffmpeg-static `b6.1.1` 发布的 Windows 构建，即 gyan.dev 的 FFmpeg 6.1.1 essentials build
 - 许可：GNU General Public License v3（GPL-3.0）
 - 源码：<https://github.com/FFmpeg/FFmpeg/commit/e38092ef93>，构建说明：<https://www.gyan.dev/ffmpeg/builds/>
-- 许可证全文：`node_modules/ffmpeg-static/ffmpeg.LICENSE`，打包时复制到安装包的 `resources\bin\ffmpeg.LICENSE.txt`
+- 许可证全文：`node_modules/ffmpeg-static/ffmpeg.LICENSE`（Windows 上叫 `ffmpeg.exe.LICENSE`），打包时复制到安装包的 `resources\bin\ffmpeg.LICENSE.txt`
 - 对应源码：按 GPL-3.0 第 6 条，可从上面的 FFmpeg 源码链接（对应提交）获取；如果链接失效，可以发邮件给维护者索取
 
 ## yt-dlp
