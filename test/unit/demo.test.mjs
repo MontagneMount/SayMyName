@@ -28,7 +28,7 @@ function harness(docs = [], settings = {}) {
   };
 }
 
-test('示范素材包随安装包分发，每句都有配音、译文，音色和默认设置一致（不联网也能直接播）', () => {
+test('示范素材包随安装包分发，每句都有配音、译文，预录配音顶替默认音色（不联网也能直接播）', () => {
   const file = demoPackFile({ resourcesPath: null });
   assert.ok(file && fs.existsSync(file), '缺少 resources/demo/demo.mspack');
   const { manifest, json, entries } = packs.readPack(file);
@@ -39,7 +39,9 @@ test('示范素材包随安装包分发，每句都有配音、译文，音色�
   for (const s of doc.segments) {
     assert.ok(s.zh, `${s.id} 没有译文`);
     assert.ok(s.audio && entries[s.audio] && entries[s.audio].length > 2048, `${s.id} 没有配音`);
-    assert.equal(s.ttsVoice, DEFAULT_SETTINGS.voice);
+    // 2026-11-30：配音改用开源 Piper（en_US-ljspeech-high，训练数据公有领域），顶替默认音色播放
+    assert.equal(s.ttsVoice, 'piper:en_US-ljspeech-high');
+    assert.equal(s.ttsStandIn, DEFAULT_SETTINGS.voice);
     assert.equal(s.ttsRate, DEFAULT_SETTINGS.rate);
     assert.ok(s.ttsDuration > 0);
   }
@@ -82,4 +84,16 @@ test('找不到示范包时不报错、也不标记（下次装好了还能导�
   });
   assert.equal(h.st.settings.demoSeeded, undefined);
   fs.rmSync(h.base, { recursive: true, force: true });
+});
+
+test('示范素材包注明配音来源（Piper + LJ Speech 公有领域），包体保持小巧', () => {
+  const file = demoPackFile({ resourcesPath: null });
+  const { manifest } = packs.readPack(file);
+  assert.match(manifest.author, /Piper/);
+  assert.match(manifest.author, /en_US-ljspeech-high/);
+  assert.match(manifest.author, /公有领域/);
+  assert.ok(fs.statSync(file).size < 160 * 1024, '示范素材包应该很小');
+  const notices = fs.readFileSync(new URL('../../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8');
+  assert.match(notices, /en_US-ljspeech-high/);
+  assert.doesNotMatch(notices, /demo[^\n]*不属于 CC0/);
 });

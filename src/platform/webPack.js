@@ -41,6 +41,7 @@ const SEG_DROP = new Set([
   'audio',
   'ttsKey',
   'ttsVoice',
+  'ttsStandIn',
   'ttsDuration',
 ]);
 const ABS_PATH = /^([A-Za-z]:[\\/]|\\\\|\/)/;
