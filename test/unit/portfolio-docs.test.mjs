@@ -35,5 +35,7 @@ test('安装包带许可文件：LICENSE、THIRD_PARTY_NOTICES、ffmpeg GPL 许�
   assert.ok(extra.includes('LICENSE->LICENSE.txt'));
   assert.ok(extra.includes('THIRD_PARTY_NOTICES.md->THIRD_PARTY_NOTICES.md'));
   assert.ok(extra.includes('node_modules/ffmpeg-static/ffmpeg.LICENSE->bin/ffmpeg.LICENSE.txt'));
+  // Windows 上 ffmpeg-static 下载的是 ffmpeg.exe，许可文件叫 ffmpeg.exe.LICENSE
+  assert.ok(extra.includes('node_modules/ffmpeg-static/ffmpeg.exe.LICENSE->bin/ffmpeg.LICENSE.txt'));
   assert.match(read('LICENSE'), /Copyright \(c\) 2026 01revolution/);
 });
