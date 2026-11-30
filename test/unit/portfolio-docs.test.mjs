@@ -45,13 +45,21 @@ test('安装包带许可文件：LICENSE、THIRD_PARTY_NOTICES、ffmpeg GPL 许�
   );
 });
 
-test('README 链到 v2.0.0-alpha.3 发布页和 GitHub Pages 网页版；Pages 工作流构建 dist-web', () => {
+test('README 链到 v2.0.0-alpha.4 发布页和 GitHub Pages 网页版；Pages 工作流构建 dist-web', () => {
   const md = read('README.md');
-  assert.ok(md.includes('https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.3'));
+  assert.ok(md.includes('https://github.com/MontagneMount/SayMyName/releases/tag/v2.0.0-alpha.4'));
   assert.ok(md.includes('https://montagnemount.github.io/SayMyName/'));
   const wf = read('.github/workflows/pages.yml');
   assert.match(wf, /branches: \[main\]/);
   assert.match(wf, /npm run build:web/);
   assert.match(wf, /path: dist-web/);
   assert.match(wf, /actions\/deploy-pages@v4/);
+});
+
+test('安装包文件名不带空格，和 README 写的一致（GitHub 会把空格换成点）', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.build.nsis.artifactName, 'M-shadow-Studio-Setup-${version}.exe');
+  const name = pkg.build.nsis.artifactName.replace('${version}', pkg.version);
+  assert.ok(!/\s/.test(name));
+  assert.ok(read('README.md').includes('`' + name + '`'), 'README 里要写出实际的安装包文件名');
 });
