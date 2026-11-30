@@ -47,12 +47,18 @@
 - 文件：`resources/packs/cefr-a2.mspack`、`cefr-b1.mspack`、`cefr-b2.mspack`、`scenes.mspack`，源文件在 `content/packs/`
 - 来源：原创（AI 起草），A2–B2 分级短文、中文译文和场景对话；已人工抽查 30 篇并修订，其余仍在抽查
 - 许可：CC0-1.0（公有领域贡献），可以自由使用、修改和再分发
-- 文件：`resources/demo/demo.mspack`（首次启动导入的示范「Welcome to Shadowing」）：文字为原创 CC0；里面的 6 段示范音频由微软 Edge 神经音色在线生成（见下文 msedge-tts），**不属于 CC0**，再分发前请确认微软的相关条款
+- 文件：`resources/demo/demo.mspack`（首次启动导入的示范「Welcome to Shadowing」）：文字为原创 CC0；6 段示范音频由开源 [Piper TTS](https://github.com/OHF-Voice/piper1-gpl) 在本地合成（见下文「示范配音：Piper」），可以随软件再分发
+
+## 示范配音：Piper
+
+- 工具：Piper TTS（`piper-tts` 1.8.0，GPL-3.0-or-later），只在开发时用 `scripts/build-demo.mjs` 生成示范音频，不随软件分发
+- 音色：`en_US-ljspeech-high`（[rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/high)），模型说明里写明从零训练，训练数据为 [LJ Speech](https://keithito.com/LJ-Speech-Dataset/)，许可：公有领域（public domain）
+- 生成的 6 段音频随示范素材按 CC0-1.0 提供；素材包署名里也注明了音色和来源
 
 ## 语音合成：msedge-tts / 微软 Edge 神经音色
 
 - 依赖：`msedge-tts`（MIT），调用微软 Edge 浏览器「大声朗读」使用的在线语音服务；这不是微软公开提供 SLA 的付费 API
-- 软件运行时为用户自己导入的素材在线生成配音，音频保存在用户本机；本仓库只内置上面 demo 里的 6 段
+- 软件运行时为用户自己导入的素材在线生成配音，音频保存在用户本机；本仓库和安装包里不内置任何 Edge 神经音色生成的音频
 
 ## 日语分词注音：kuromoji
 

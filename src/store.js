@@ -7,6 +7,7 @@ import { translate } from './i18n/translate.js';
 import enDict from './i18n/locales/en.json';
 import { getPlatform, platformName } from './platform/index.js';
 import { voiceForDoc } from './lib/learnLang.js';
+import { segVoiceMatches } from './lib/ttsMatch.js';
 
 const api = getPlatform();
 
@@ -465,7 +466,7 @@ export const useStore = create((set, get) => ({
     const voice = wanted;
     const sameRate = seg.ttsFile && Math.abs((seg.ttsRate ?? s.rate) - rate) < 0.001;
     // 必须严格比对音色：老素材没有 ttsVoice 记录时视为「音色未知」，重新合成一次
-    const sameVoice = !!seg.ttsVoice && seg.ttsVoice === voice;
+    const sameVoice = segVoiceMatches(seg, voice); // 预录配音（ttsStandIn）顶替默认音色时也算
     if (sameRate && sameVoice) return { file: seg.ttsFile, duration: seg.ttsDuration };
     const r = await api.ttsOne({
       text: seg.text,
@@ -481,6 +482,7 @@ export const useStore = create((set, get) => ({
         seg2.ttsDuration = r.duration;
         seg2.ttsRate = rate;
         seg2.ttsVoice = voice;
+        delete seg2.ttsStandIn;
         set({ doc: { ...liveDoc }, docs: replaceDocIn(get().docs, liveDoc) });
         api.updateDoc(liveDoc.id, { segments: liveDoc.segments }).catch(() => {});
       }
