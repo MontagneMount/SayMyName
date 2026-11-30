@@ -77,7 +77,7 @@ npm run dist:win        # 打 Windows 安装包，产物在 release/
 
 ## 分叉说明与致谢
 
-本项目是 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，作者 SeanZhou2933，**MIT 许可**，Copyright (c) 2026 01revolution）的二次开发版本，保留原 [LICENSE](LICENSE)。原版已经有导入、断句、翻译、Edge 配音、Whisper 识别、跟读评分、听写、生词本和导出的基本流程；这个分叉在它的基础上主要做了：
+本项目是 [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio)（原版 V1.2.0，作者 SeanZhou2933，**MIT 许可**，Copyright (c) 2026 01revolution）的二次开发版本，保留原 [LICENSE](LICENSE) 和原作者的版权声明，并在其后加上本分叉的版权行（Copyright (c) 2026 Xilun Wang (MontagneMount)），仍为 MIT 许可。原版已经有导入、断句、翻译、Edge 配音、Whisper 识别、跟读评分、听写、生词本和导出的基本流程；这个分叉在它的基础上主要做了：
 
 - 工程基础：ESLint / Prettier、单元测试和明暗主题界面测试、在真机上跑的提交门禁、数据目录和备份 / 恢复、数据文件原子写、删除时清理媒体文件、英文界面（i18n）
 - 学习功能：背单词改用 FSRS 间隔重复并加多种题型、听写错题复习、我的难词、学习统计和周报 / 月报、打卡目标和徽章、素材库和 `.mspack` 素材包、原创分级素材和场景对话
@@ -96,5 +96,5 @@ npm run dist:win        # 打 Windows 安装包，产物在 release/
 - Practice records, Japanese (experimental), a static web preview, English UI, light / dark themes.
 - Quality gate before every push, run on a real Windows machine: 417 unit tests, 172 light / dark UI screenshots with contrast checks, axe-core accessibility scan, ESLint (0 warnings) and Prettier.
 - Download: [Releases](https://github.com/MontagneMount/SayMyName/releases) (v2.0.0-alpha.3, Windows x64). The installer is **not code-signed**, so SmartScreen may warn; choose "More info → Run anyway", or build from source with `npm install && npm run prepare:bin && npm run dist:win`.
-- Fork of [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio) (V1.2.0, MIT License, Copyright (c) 2026 01revolution); the original LICENSE is kept. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+- Fork of [01revolution/M-shadow_studio](https://github.com/01revolution/M-shadow_studio) (V1.2.0, MIT License, Copyright (c) 2026 01revolution); the original LICENSE and upstream copyright notice are kept, with a second line for this fork (Copyright (c) 2026 Xilun Wang (MontagneMount)), still MIT. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - Maintainer contact: **wang19903387297@gmail.com** (security issues: see [SECURITY.md](SECURITY.md)).

@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+### 许可证版权行（2026-11-30）
+#### 修复
+- LICENSE 在保留上游「Copyright (c) 2026 01revolution」的前提下，加上本分叉的版权行「Copyright (c) 2026 Xilun Wang (MontagneMount)」；README 的分叉说明同步
+
 ### 开源示范配音（2026-11-30）
 #### 修复
 - 新手示范素材的 6 段配音改用开源 Piper TTS 音色 en_US-ljspeech-high（训练数据 LJ Speech，公有领域）在本地合成，可以随安装包再分发；之前的 Edge 神经音色音频不能确定可再分发。素材包署名和 THIRD_PARTY_NOTICES.md 注明了音色与来源，包体 124 KB → 113 KB

@@ -38,4 +38,9 @@ test('安装包带许可文件：LICENSE、THIRD_PARTY_NOTICES、ffmpeg GPL 许�
   // Windows 上 ffmpeg-static 下载的是 ffmpeg.exe，许可文件叫 ffmpeg.exe.LICENSE
   assert.ok(extra.includes('node_modules/ffmpeg-static/ffmpeg.exe.LICENSE->bin/ffmpeg.LICENSE.txt'));
   assert.match(read('LICENSE'), /Copyright \(c\) 2026 01revolution/);
+  // 保留上游版权行，在其后加上本分叉的版权行
+  assert.match(
+    read('LICENSE'),
+    /Copyright \(c\) 2026 01revolution\nCopyright \(c\) 2026 Xilun Wang \(MontagneMount\)\n/,
+  );
 });
